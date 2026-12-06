@@ -16,6 +16,8 @@ export interface ClientInfoSources {
   update: { isEmbeddedLaunch: boolean; updateId: string | null };
   store: { getItemAsync(key: string): Promise<string | null>; setItemAsync(key: string, value: string): Promise<void> };
   newId: () => string;
+  /** iPhone only: src/services/iosInstallSource.ts. */
+  installSource?: () => Promise<string>;
 }
 
 export async function startClientInfo(sources?: ClientInfoSources): Promise<void> {
@@ -33,9 +35,13 @@ export async function startClientInfo(sources?: ClientInfoSources): Promise<void
   } catch {
     return; // Without a lasting id every launch would look like a new phone; say nothing instead.
   }
+  let source: 'testflight' | 'app-store' | null = null;
+  if (from.platform === 'ios' && from.installSource) {
+    try { const found = await from.installSource(); source = found === 'testflight' || found === 'app-store' ? found : null; } catch { source = null; }
+  }
   setClientInfo({
     installId, platform: from.platform, version, build: from.build?.trim() || null,
-    updateId: from.update.isEmbeddedLaunch ? null : from.update.updateId,
+    updateId: from.update.isEmbeddedLaunch ? null : from.update.updateId, source,
   });
 }
 
@@ -50,5 +56,6 @@ async function nativeSources(): Promise<ClientInfoSources> {
     platform: Platform.OS, version: Application.nativeApplicationVersion, build: Application.nativeBuildVersion,
     update: { isEmbeddedLaunch: Updates.isEmbeddedLaunch, updateId: Updates.updateId },
     store: SecureStore, newId: Crypto.randomUUID,
+    installSource: async () => (await import('./iosInstallSource')).detectIosInstallSource(),
   };
 }

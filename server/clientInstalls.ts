@@ -22,6 +22,8 @@ export interface ClientInstall {
   build: string | null;
   updateId: string | null;
   lastSeenDate: string;
+  /** iPhone only, from 2026-12-06: 'testflight' or 'app-store'; null when the phone did not say. */
+  source?: 'testflight' | 'app-store' | null;
 }
 
 export interface ClientReport {
@@ -30,6 +32,7 @@ export interface ClientReport {
   version: string;
   build: string | null;
   updateId: string | null;
+  source?: 'testflight' | 'app-store' | null;
 }
 
 export const CLIENT_HEADERS = {
@@ -38,6 +41,7 @@ export const CLIENT_HEADERS = {
   version: 'x-qingmu-client-version',
   build: 'x-qingmu-client-build',
   update: 'x-qingmu-client-update',
+  source: 'x-qingmu-client-source',
 } as const;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -57,6 +61,9 @@ export function ensureClientInstallSchema(db: DatabaseSync): void {
     update_id TEXT,
     last_seen_date TEXT NOT NULL
   ); CREATE INDEX IF NOT EXISTS client_installs_member ON client_installs(member_id, last_seen_date)`);
+  // 2026-12-06: where an iPhone was installed from (TestFlight or App Store). Added in place; old rows stay NULL.
+  const columns = db.prepare('PRAGMA table_info(client_installs)').all() as Array<{ name: string }>;
+  if (!columns.some((column) => column.name === 'install_source')) db.exec('ALTER TABLE client_installs ADD COLUMN install_source TEXT');
 }
 
 function header(headers: Record<string, string | undefined>, name: string): string | undefined {
@@ -71,12 +78,15 @@ export function readClientReport(headers: Record<string, string | undefined>): C
   const version = header(headers, CLIENT_HEADERS.version);
   const build = header(headers, CLIENT_HEADERS.build) || null;
   const updateId = header(headers, CLIENT_HEADERS.update) || null;
+  const rawSource = header(headers, CLIENT_HEADERS.source);
+  // An unknown source is left out rather than refusing the whole report.
+  const source = rawSource === 'testflight' || rawSource === 'app-store' ? rawSource : null;
   if (!installId || !UUID.test(installId)) return null;
   if (platform !== 'android' && platform !== 'ios') return null;
   if (!version || !VERSION.test(version)) return null;
   if (build !== null && !BUILD.test(build)) return null;
   if (updateId !== null && !UUID.test(updateId)) return null;
-  return { installId: installId.toLowerCase(), platform, version, build, updateId: updateId?.toLowerCase() ?? null };
+  return { installId: installId.toLowerCase(), platform, version, build, updateId: updateId?.toLowerCase() ?? null, source: platform === 'ios' ? source : null };
 }
 
 /**
@@ -84,15 +94,16 @@ export function readClientReport(headers: Record<string, string | undefined>): C
  * the database is written at most once a day per phone unless the phone changed version or member.
  */
 export function recordClientInstall(db: DatabaseSync, memberId: string, report: ClientReport, date: string): void {
-  db.prepare(`INSERT INTO client_installs(install_id, member_id, platform, app_version, app_build, update_id, last_seen_date)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+  db.prepare(`INSERT INTO client_installs(install_id, member_id, platform, app_version, app_build, update_id, last_seen_date, install_source)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(install_id) DO UPDATE SET member_id = excluded.member_id, platform = excluded.platform,
       app_version = excluded.app_version, app_build = excluded.app_build, update_id = excluded.update_id,
-      last_seen_date = excluded.last_seen_date
+      last_seen_date = excluded.last_seen_date, install_source = excluded.install_source
     WHERE client_installs.member_id IS NOT excluded.member_id OR client_installs.platform IS NOT excluded.platform
       OR client_installs.app_version IS NOT excluded.app_version OR client_installs.app_build IS NOT excluded.app_build
-      OR client_installs.update_id IS NOT excluded.update_id OR client_installs.last_seen_date IS NOT excluded.last_seen_date`)
-    .run(report.installId, memberId, report.platform, report.version, report.build, report.updateId, date);
+      OR client_installs.update_id IS NOT excluded.update_id OR client_installs.last_seen_date IS NOT excluded.last_seen_date
+      OR client_installs.install_source IS NOT excluded.install_source`)
+    .run(report.installId, memberId, report.platform, report.version, report.build, report.updateId, date, report.source ?? null);
   // The same phone now says its version: its 「舊版」 row from before the update is no longer true.
   db.prepare('DELETE FROM client_installs WHERE install_id = ?').run(legacyInstallId(memberId, report.platform));
 }
@@ -125,8 +136,9 @@ export function recordLegacyClientInstall(db: DatabaseSync, memberId: string, pl
 
 /** The member's most recently opened installation, or null when no app of theirs has reported yet. */
 export function latestClientInstall(db: DatabaseSync, memberId: string): ClientInstall | null {
-  const row = db.prepare(`SELECT platform, app_version, app_build, update_id, last_seen_date FROM client_installs
+  const row = db.prepare(`SELECT platform, app_version, app_build, update_id, last_seen_date, install_source FROM client_installs
     WHERE member_id = ? ORDER BY last_seen_date DESC, install_id LIKE 'legacy:%' ASC, rowid DESC LIMIT 1`).get(memberId) as
-    { platform: 'android' | 'ios'; app_version: string; app_build: string | null; update_id: string | null; last_seen_date: string } | undefined;
-  return row ? { platform: row.platform, version: row.app_version, build: row.app_build, updateId: row.update_id, lastSeenDate: row.last_seen_date } : null;
+    { platform: 'android' | 'ios'; app_version: string; app_build: string | null; update_id: string | null; last_seen_date: string; install_source: string | null } | undefined;
+  const source = row?.install_source === 'testflight' || row?.install_source === 'app-store' ? row.install_source : null;
+  return row ? { platform: row.platform, version: row.app_version, build: row.app_build, updateId: row.update_id, lastSeenDate: row.last_seen_date, ...(source ? { source } : {}) } : null;
 }

@@ -56,8 +56,9 @@ export async function checkAppUpdate(
     // On iOS the build number is the Android versionCode (app.config.js), so installedVersionCode compares as is.
     let source: IosInstallSource;
     try { source = await iosSource(); } catch { return NO_UPDATE; }
-    if (source === 'testflight') return testflight(installedVersionCode, true);
-    if (source === 'store-unknown') return testflight(installedVersionCode, false);
+    // 2026-12-06: the app is on the App Store. A TestFlight iPhone is asked to move there by the quiet banner
+    // (src/ui/AppStoreMoveBanner.tsx), never offered another TestFlight build or a full-screen prompt.
+    if (source === 'testflight' || source === 'store-unknown') return NO_UPDATE;
     // App Store, simulator, development: no request, no prompt, never a TestFlight link.
     return NO_UPDATE;
   }

@@ -11,6 +11,8 @@
 - JS/圖片 OTA: 0.5.35 起隨商店建置啟用 EAS Update; 畫面掛載後背景檢查一次，背景下載，失敗/離線不擋使用。下載好的更新在兩種時候生效：下一次冷啟動，或 App 離開 30 分鐘以上後回到前景 (2026-10-21, 見下面「OTA 回前景自動換上」)。管理者在帳戶頁管理區可切「先收到測試版更新」，說明「只給管理者：先拿到還沒發給大家的修正，驗收用。」一般成員看不到。切換只改這支手機的頻道，下次開啟下載，再下一次開啟套用；關閉回到 production. 登出、換別的成員登入，或伺服器說已不是管理者時，App 自動把這支手機切回 production. 詳見 [操作與回復](../eas-update.md)。
 - 更新請求中的隨機安裝識別碼與必要更新資訊，見 [隱私權政策](../play/privacy-policy.md) 的 Expo EAS Update 說明。
 - 版本紀錄 (2026-10-21)：App 每次連後端都帶上平台、商店版本、build, 正在跑的 OTA 更新編號和隨機安裝識別碼；後端每支安裝只留最新一筆和最後打開的日期，只有管理者看得到：「全體 (管理)」和獎品試算表讀經統計頁的手機、版本、最後打開 ([points.md](points.md))。
+- 換裝 App Store (2026-12-06)：App 12/06 在 App Store 上架。從 TestFlight 裝的 iPhone 不再收到 TestFlight 的更新提示 (全螢幕提示、公告卡、讀經頁那一行都不出現)，改成讀經頁工具列下面和公告頁地址列上面各一條橫幅：「你現在用的是測試版。竹科聖經已正式上架，換裝一次之後就會自動更新，積分都留著。」按「到 App Store 安裝」開 App Store 的竹科聖經頁；按「3 天後再提醒」兩頁一起收起 3 天。換成 App Store 版後收據變成 App Store 的，橫幅就不再出現 (`src/services/appStoreMove.ts`、`src/ui/AppStoreMoveBanner.tsx`)。光佑：「不要這麼暴力」，所以不用全螢幕提示。
+- 誰換了 (2026-12-06)：iPhone 多回報從哪裡裝的 (TestFlight 或 App Store)，獎品試算表讀經統計頁的版本欄寫成「0.5.35 · App Store」或「0.5.35 · TestFlight」(光佑：「要記錄一下誰換了」)。Android 和沒回報的手機照舊只寫版本。
 - 舊版也列出來 (2026-10-31)：沒帶版本的登入請求 (10/21 以前的 App，或剛裝好、還沒換上 OTA 的商店版) 記成「舊版」，平台看手機網路元件的 User-Agent (Android okhttp、iPhone CFNetwork/Darwin)，認不出來就用這個人的推播登記；都沒有就不記。同一支手機之後回報了版本，「舊版」那列就拿掉。
 
 - 還沒登入、或登入過期時：`app/sign-in.tsx`（`src/ui/SignInScreen.tsx`）。整個 App 在路由層就被鎖住——`src/ui/AppStack.tsx` 用 `Stack.Protected` 把 `(tabs)`、`account` 都鎖在「已登入」條件下，還原本機登入狀態時，只顯示與原生開機畫面相同的白色背景及 App 圖示，不顯示文字、分頁或登入頁。本機有有效帳號直接進 App，沒有則直接進 `sign-in`；不等待 profile 網路請求，已登入者不會閃過登入頁。
