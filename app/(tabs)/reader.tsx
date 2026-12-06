@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Alert, Linking, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { YouVersionReader } from '../../src/ui/YouVersionReader';
 import { FullscreenReaderLayout, readerCanvasInsets, useReaderChrome } from '../../src/ui/FullscreenReaderLayout';
@@ -23,6 +23,7 @@ import { isWithinCompletionWindow, taipeiDate } from '../../src/domain/gamificat
 import { AccountEntryButton } from '../../src/ui/AccountEntryButton';
 import { TodayAuthGate } from '../../src/ui/TodayAuthGate';
 import { UpdateBanner } from '../../src/ui/UpdateBanner';
+import { AppStoreMoveBanner } from '../../src/ui/AppStoreMoveBanner';
 import { runtimeConfig } from '../../src/config/runtime';
 import { useCompletionController } from '../../src/services/useCompletionController';
 import type { CompletionAwardEvent } from '../../src/services/completionController';
@@ -427,6 +428,7 @@ export default function ReaderScreen() {
           accountEntry={<AccountEntryButton />}
           loginGate={auth.status === 'signed-in' ? undefined : <TodayAuthGate baseUrl={runtimeConfig({ QINGMU_API_BASE_URL: process.env.EXPO_PUBLIC_QINGMU_API_BASE_URL }).apiBaseUrl} />}
           updateBanner={<UpdateBanner />}
+          topNotice={<AppStoreMoveBanner platform={Platform.OS} />}
           narrationSpeed={narrationSpeed}
           onSelectNarrationSpeed={(speed) => { if (isReaderSpeed(speed)) { setNarrationSpeed(speed); void speedStore.update(memberId, speed); } }}
           metadata={contentMetadata}

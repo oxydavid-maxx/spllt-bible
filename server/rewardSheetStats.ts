@@ -34,11 +34,13 @@ export type RewardSheetReadingStats = Record<Congregation, RewardSheetReadingRow
 const dayLabel = (date: string) => `${date.replaceAll('-', '')} (${'日一二三四五六'[new Date(`${date}T12:00:00Z`).getUTCDay()]})`;
 
 /** The 手機, 版本 and 最後打開 columns for one phone (光佑 2026-10-21); blank when it never reported. */
-export function sheetClientColumns(client: Pick<ClientInstall, 'platform' | 'version' | 'updateId' | 'lastSeenDate'> | null): Pick<RewardSheetReadingRow, 'phone' | 'version' | 'lastOpened'> {
+export function sheetClientColumns(client: (Pick<ClientInstall, 'platform' | 'version' | 'updateId' | 'lastSeenDate'> & Pick<Partial<ClientInstall>, 'source'>) | null): Pick<RewardSheetReadingRow, 'phone' | 'version' | 'lastOpened'> {
   if (!client) return { phone: '', version: '', lastOpened: '' };
   // The end of the update id, as on the account page and 全體 (管理) (tests/ui/peopleClientVersion.test.ts holds them together).
   const update = client.updateId ? ` · 更新 ${client.updateId.replace(/-/g, '').slice(-6)}` : '';
-  return { phone: client.platform === 'ios' ? 'iPhone' : 'Android', version: `${client.version}${update}`, lastOpened: dayLabel(client.lastSeenDate) };
+  // 2026-12-06 (光佑 「要記錄一下誰換了」): an iPhone says whether it still runs the TestFlight build.
+  const from = client.platform === 'ios' && client.source ? (client.source === 'app-store' ? ' · App Store' : ' · TestFlight') : '';
+  return { phone: client.platform === 'ios' ? 'iPhone' : 'Android', version: `${client.version}${update}${from}`, lastOpened: dayLabel(client.lastSeenDate) };
 }
 
 /**

@@ -13,6 +13,7 @@ import { AccountEntryButton } from '../../src/ui/AccountEntryButton';
 import { checkAppUpdate, startAppUpdate } from '../../src/services/appUpdate';
 import { NO_UPDATE, type UpdateState } from '../../src/services/updateCheck';
 import { UpdateCard } from '../../src/ui/UpdateCard';
+import { AppStoreMoveBanner } from '../../src/ui/AppStoreMoveBanner';
 import { PLACES, PlacePin } from '../../src/ui/PlacePin';
 import { installedVersionCode } from '../../src/ui/UpdatePrompt';
 import { theme } from '../../src/ui/Theme';
@@ -136,6 +137,7 @@ export default function AnnouncementsScreen() {
         <Text style={[styles.sideText, side === item.value && styles.sideTextActive]}>{item.name}</Text>
       </Pressable>)}
     </View>
+    <AppStoreMoveBanner platform={Platform.OS} />
     <PlacePin key={`${side}:${visits}`} place={PLACES[side]} />
     <UpdateCard state={update} onUpdate={() => { void startAppUpdate(update, (url) => Linking.openURL(url)); }} />
     {side === 'main'

@@ -210,11 +210,13 @@ export interface FullscreenReaderLayoutProps {
   accountEntry?: ReactNode;
   loginGate?: ReactNode;
   updateBanner?: ReactNode;
+  /** Shown under the tools row while the tools are open: the App Store 換裝 banner (2026-12-06). */
+  topNotice?: ReactNode;
   narrationSpeed?: number;
   onSelectNarrationSpeed?: (speed: number) => void;
   devotion?: ReaderDevotion;
 }
-export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerActive = chrome.focused, selectionSource = 'ASSIGNED', activeReferenceIndex = 0, chapterUsfm, versionId, references, onSelectReference, selectedDate, previousDate, nextDate, onSelectDate, onOpenReadingPlan, completed = false, completionDisabled = false, completionPending = false, completionFailed = false, completionLabel, completionFeedback, onComplete, onUndo, noPlanMessage, statusMessage, canOpenYouVersion = false, onOpenYouVersion, versionOptions, onSelectVersion, metadata, accountEntry, loginGate, updateBanner, narrationSpeed = 1, onSelectNarrationSpeed, devotion }: FullscreenReaderLayoutProps) {
+export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerActive = chrome.focused, selectionSource = 'ASSIGNED', activeReferenceIndex = 0, chapterUsfm, versionId, references, onSelectReference, selectedDate, previousDate, nextDate, onSelectDate, onOpenReadingPlan, completed = false, completionDisabled = false, completionPending = false, completionFailed = false, completionLabel, completionFeedback, onComplete, onUndo, noPlanMessage, statusMessage, canOpenYouVersion = false, onOpenYouVersion, versionOptions, onSelectVersion, metadata, accountEntry, loginGate, updateBanner, topNotice, narrationSpeed = 1, onSelectNarrationSpeed, devotion }: FullscreenReaderLayoutProps) {
   const insets = chrome.settledInsets;
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const [versionPageOpen, setVersionPageOpen] = useState(false);
@@ -352,6 +354,7 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
             <MaterialCommunityIcons name="dots-horizontal" size={24} color={theme.colors.ink} />
           </Pressable>
         </View>
+        {topNotice}
       </SafeAreaView>}
       {/* A selected verse's action sheet takes the bottom; these step aside but stay mounted (▶ owns the audio). */}
       <View pointerEvents="box-none" style={[styles.aboveActions, { left: theme.spacing.lg + insets.left, right: theme.spacing.lg + insets.right, bottom: aboveActions }, chrome.verseSelected && styles.stepAside]}>

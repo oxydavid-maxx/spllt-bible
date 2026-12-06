@@ -54,6 +54,17 @@ describe('where the app learns it', () => {
     newId: () => INSTALL, ...overrides,
   });
 
+  it('an iPhone also says whether it is the TestFlight or the App Store build (光佑 2026-12-06)', async () => {
+    await startClientInfo(sources(new Map(), { platform: 'ios', installSource: async () => 'testflight' }));
+    expect(clientHeaders()['x-qingmu-client-source']).toBe('testflight');
+    await startClientInfo(sources(new Map(), { platform: 'ios', installSource: async () => 'app-store' }));
+    expect(clientHeaders()['x-qingmu-client-source']).toBe('app-store');
+    await startClientInfo(sources(new Map(), { platform: 'ios', installSource: async () => 'other' }));
+    expect(clientHeaders()['x-qingmu-client-source']).toBeUndefined();
+    await startClientInfo(sources(new Map(), { platform: 'android', installSource: async () => 'app-store' }));
+    expect(clientHeaders()['x-qingmu-client-source']).toBeUndefined();
+  });
+
   it('creates one random installation id, keeps it on the phone and reuses it', async () => {
     const store = new Map<string, string>();
     await startClientInfo(sources(store));

@@ -73,18 +73,15 @@ describe('which iPhones ask', () => {
   const play = vi.fn(async () => ({ updateAvailable: true }));
   const manifest = vi.fn(async () => NO_UPDATE);
 
-  it('a TestFlight iPhone asks the version file and offers TestFlight', async () => {
-    const testflight = vi.fn(async () => compareTestflight(readPublishedIos(FILE).testflight, 60));
-    const state = await checkAppUpdate(60, 'ios', { play, manifest, iosSource: async () => 'testflight', testflight });
-    expect(state).toMatchObject({ available: true, url: TESTFLIGHT_APP_URL, viaTestflight: true });
-    expect(testflight).toHaveBeenCalledWith(60, true);
+  // 2026-12-06: the app is on the App Store. TestFlight and unproven store installs are asked to move by the banner
+  // (src/services/appStoreMove.ts), never offered another TestFlight build.
+  it('a TestFlight iPhone, or one with no receipt yet, is no longer offered TestFlight and asks nobody', async () => {
+    for (const source of ['testflight', 'store-unknown'] as const) {
+      const testflight = vi.fn(async () => compareTestflight(readPublishedIos(FILE).testflight, 60));
+      expect(await checkAppUpdate(60, 'ios', { play, manifest, iosSource: async () => source, testflight })).toEqual(NO_UPDATE);
+      expect(testflight).not.toHaveBeenCalled();
+    }
     expect(play).not.toHaveBeenCalled(); expect(manifest).not.toHaveBeenCalled();
-  });
-
-  it('an iPhone with no receipt but a store signature asks too, without the receipt proof', async () => {
-    const testflight = vi.fn(async () => NO_UPDATE);
-    await checkAppUpdate(60, 'ios', { play, manifest, iosSource: async () => 'store-unknown', testflight });
-    expect(testflight).toHaveBeenCalledWith(60, false);
   });
 
   it('an App Store iPhone, a simulator or a development build asks nobody and never sees TestFlight', async () => {

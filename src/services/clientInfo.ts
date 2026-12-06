@@ -12,6 +12,8 @@ export interface ClientInfo {
   version: string;
   build: string | null;
   updateId: string | null;
+  /** iPhone only (光佑 2026-12-06 「要記錄一下誰換了」): where it was installed from, so the sheet shows who moved to the App Store. */
+  source?: 'testflight' | 'app-store' | null;
 }
 
 let current: ClientInfo | null = null;
@@ -29,6 +31,7 @@ export function clientHeaders(): Record<string, string> {
     'x-qingmu-client-version': current.version,
     ...(current.build ? { 'x-qingmu-client-build': current.build } : {}),
     ...(current.updateId ? { 'x-qingmu-client-update': current.updateId } : {}),
+    ...(current.source ? { 'x-qingmu-client-source': current.source } : {}),
   };
 }
 
