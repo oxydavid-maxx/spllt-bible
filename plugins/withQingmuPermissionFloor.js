@@ -7,9 +7,8 @@ const { withAndroidManifest } = require('@expo/config-plugins');
  * dependency, never from anything this app does, and on a store listing aimed at a youth group it
  * is the permission that makes a parent close the page.
  *
- * WRITE_EXTERNAL_STORAGE has been unnecessary since Android 10 scoped storage, and the one place
- * this app writes outside itself — the journal folder mirror — goes through the Storage Access
- * Framework, where the grant is the folder the member picked and nothing else.
+ * WRITE_EXTERNAL_STORAGE has been unnecessary since Android 10 scoped storage, and this app
+ * writes nothing outside itself.
  *
  * A config plugin rather than a manifest edit because android/ is generated and untracked: an edit
  * there lasts until the next prebuild and then quietly comes back.

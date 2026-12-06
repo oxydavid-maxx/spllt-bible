@@ -31,7 +31,6 @@ appId: org.qingmu.youth
 - assertVisible: "讀經進度、積分和好友資料也會刪除。"
 - assertVisible: "刪除完成後會登出，回到登入頁。"
 - assertVisible: "確認刪除"
-- assertNotVisible: "先匯出日記"
 - takeScreenshot: 45-delete-confirmation
 - tapOn: "取消"
 - assertVisible: "登出"

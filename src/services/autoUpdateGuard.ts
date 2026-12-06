@@ -1,7 +1,7 @@
 /**
  * What a downloaded update must not interrupt (光佑 2026-10-21). src/ui/admin/OtaUpdates.tsx puts a downloaded
  * update in place when the app comes back after 30 minutes away; before it reloads it asks here whether
- * anything is in use: narration or other playback running, a journal entry or other input not saved yet, a
+ * anything is in use: narration or other playback running, an input not saved yet, a
  * panel open. Panels and inputs hold the update while they are open or unsaved (useAutoUpdateHold); players
  * register a probe that reads the real player when asked, so a track that ends by itself needs no event.
  *

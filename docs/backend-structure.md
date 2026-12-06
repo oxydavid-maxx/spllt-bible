@@ -51,13 +51,12 @@
 | `server/fcmSender.ts` | 呼叫 FCM HTTP v1，傳聚會或一般 data-only 訊息並要求 provider message ID | `remoteConfiguration.ts` |
 | `server/fixtureVersionNotice.ts` | 從 App 設定產生高一版的 Android/TestFlight 測試更新資訊 | `http.ts` 的 fixture 分支 |
 | `server/friendPush.ts` | 加好友後非同步通知 QR 擁有人所有有效裝置；Android FCM、iOS APNs；失效 APNs token 撤銷 | `routes.ts`；`http.ts`、`remoteConfiguration.ts` 引用 sender 型別 |
-| `server/gamification.ts` | 積分 schema、讀經計畫、完成交易、得分/錢包、個人/好友權限、圖表、QR、目標與重放收據 | `db.ts`、`routes.ts`、`rewardSheetStats.ts`、`scripts/migrate-gamification.ts`；`journal.ts` 僅引用錯誤型別 |
+| `server/gamification.ts` | 積分 schema、讀經計畫、完成交易、得分/錢包、個人/好友權限、圖表、QR、目標與重放收據 | `db.ts`、`routes.ts`、`rewardSheetStats.ts`、`scripts/migrate-gamification.ts` |
 | `server/genericChapterAudio.ts` | 即時問 YouVersion 章節音訊 metadata、解析時間/歸屬、記憶體快取與去重、有限並行預熱 | `routes.ts` |
 | `server/googleVerifier.ts` | 用 Google JWKS 驗 ID token；提供指定 audience 與同步腳本用的任意 audience 驗證 | `http.ts` 注入認證函式 |
 | `server/groups.ts` | 建立小組/RPG profile 種子；依連結與聚會狀態投影可公開給會員的資料 | `http.ts`、`routes.ts`；`membership.ts` 留有未使用的 import；現行主要 UI 不提供小組入口 |
 | `server/http.ts` | 組裝服務、分流 HTTP、可選啟動聚會 worker、停止時先收 worker 再關資料庫 | `npm run server` 直接執行；`scripts/server-smoke.ts` 匯入測試服務 |
 | `server/importMeetingSchedules.ts` | CLI 讀既有資料庫與 JSON；預設 dry-run，`--apply` 必須匹配輸入 SHA-256 | 直接以 `tsx server/importMeetingSchedules.ts` 執行；無其他產品模組匯入 |
-| `server/journal.ts` | 建立舊日記表，只提供本人日期/區間讀取；目前沒有寫入函式 | `db.ts`、`routes.ts`；日記不上傳的產品決定見 [journal.md](features/journal.md) |
 | `server/legacyPointMigration.ts` | 對舊 point events/完成紀錄做來源與目標快照驗證，套用有效得分、期初錢包及遷移收據 | `scripts/migrate-gamification.ts`；`gamification.ts` 匯出/使用遷移相關定義 |
 | `server/lineContent.ts` | 換取短效 LINE token、只 GET 圖片內容與群組摘要 | `http.ts` 注入週刊 collector 與群組目錄 |
 | `server/lineGroups.ts` | 首次查群組名稱，依名稱前綴辨別用途；群組 ID/名稱存選配 JSON，查不到不接收內容 | `http.ts` 建立目錄；`lineWebhook.ts` 引用目錄型別並使用注入介面 |
@@ -110,7 +109,7 @@
 | `friendships` | 排序後兩位會員的雙向關係、建立者與 operation；`gamification.ts` | `gamification.ts` 加/刪好友 | `gamification.ts`、`eventRegistrations.ts` | `member_low` 或 `member_high` 是本人就刪 |
 | `mutation_receipts` | actor/operation、payload hash、結果 JSON；`gamification.ts` | `gamification.ts` 好友 claim | `gamification.ts` 重放 | 刪本人 actor；其他列若 `result_json` 含精確會員 ID 值也刪 |
 | `migration_receipts` | migration ID、輸入 digest、結果 JSON 與時間；`gamification.ts` | `legacyPointMigration.ts` | `legacyPointMigration.ts` 重放/驗證 | 無會員欄，通常保留；`result_json` 若含精確會員 ID 值才刪 |
-| `journal_entries` | 舊日記 body、日期、plan/revision、operation；`journal.ts` | 目前沒有產品寫入函式；`PUT /api/me/journal/:date` 回 405 | `journal.ts`，路由只供本人 GET 舊資料 | 依 `member_id` 刪本人；不表示 App 日記正在上傳 |
+| `journal_entries` | 舊版留下的本人筆記資料，2026-12-06 起 App 不再使用 | 無寫入；`/api/me/journal*` 一律回 410 | 不再讀取 | 依 `member_id` 刪本人 |
 | `event_registrations` | 報名日期與已匹配的會員，不存原始未匹配姓名；`eventRegistrations.ts` | `eventRegistrations.ts` 表單同步替換 | `eventRegistrations.ts` 的本人/好友查詢 | 依 `member_id` 刪本人 |
 | `event_registration_totals` | 各活動日期去重總人數，含未匹配者；`eventRegistrations.ts` | `eventRegistrations.ts` 同步 | `eventRegistrations.ts` | 無會員欄，保留總數，不因刪帳重算 |
 | `form_sync_audience` | 首次核准同步腳本的 audience 與時間；`eventRegistrations.ts` | `eventRegistrations.ts` 身分驗證的首次釘選 | `eventRegistrations.ts` | 整合設定保留，不屬會員資料 |

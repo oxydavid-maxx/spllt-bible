@@ -57,7 +57,7 @@ export function createReadingProgressCache(storage: Storage) {
   };
 }
 
-// The same legacy file API as journalShare. Loaded only for progress I/O, never at screen import.
+// The legacy file API. Loaded only for progress I/O, never at screen import.
 export const readingProgressCache = createReadingProgressCache({
   async read(key) {
     const fs = await import('expo-file-system/legacy');

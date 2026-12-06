@@ -3,7 +3,6 @@ import { Alert, Linking, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { YouVersionReader } from '../../src/ui/YouVersionReader';
 import { FullscreenReaderLayout, readerCanvasInsets, useReaderChrome } from '../../src/ui/FullscreenReaderLayout';
-import { createJournalFolderMirror } from '../../src/services/journalFolderMirror';
 import { createReaderSpeedStore, DEFAULT_READER_SPEED, isReaderSpeed, type ReaderSpeed } from '../../src/services/readerSpeedPreference';
 import { formatReadingDateLabel } from '../../src/ui/ReadingDateNavigator';
 import { openQingmuReaderPositionStore } from '../../src/storage/mobileDatabase';
@@ -16,7 +15,7 @@ import { createNativeReaderPreferencesStore } from '../../src/services/nativeRea
 import { createReaderAutoplayPreferencesStore } from '../../src/services/readerAutoplayPreferences';
 import type { ReaderPreferencesPatch } from '../../src/services/readerPreferences';
 import { useReaderPreferences } from '../../src/ui/useReaderPreferences';
-import { setPendingJournalQuote, setSelectedReadingDate, useReadingDateRollover, useReadingSession } from '../../src/ui/readingSession';
+import { setSelectedReadingDate, useReadingDateRollover, useReadingSession } from '../../src/ui/readingSession';
 import { useAuthSnapshot } from '../../src/services/authSession';
 import * as SecureStore from 'expo-secure-store';
 import { isWithinCompletionWindow, taipeiDate } from '../../src/domain/gamificationV1';
@@ -53,11 +52,6 @@ export default function ReaderScreen() {
     setItem: (key, value) => SecureStore.setItemAsync(key, value),
   }));
   const [narrationSpeed, setNarrationSpeed] = useState<ReaderSpeed>(DEFAULT_READER_SPEED);
-  const [journalMirror] = useState(() => createJournalFolderMirror({
-    getItem: key => SecureStore.getItemAsync(key),
-    setItem: (key, value) => SecureStore.setItemAsync(key, value),
-  }));
-  useEffect(() => { void journalMirror.load(memberId); }, [journalMirror, memberId]);
   useEffect(() => {
     let current = true;
     void speedStore.load(memberId).then(() => { if (current) setNarrationSpeed(speedStore.getSpeed(memberId)); });
@@ -380,9 +374,6 @@ export default function ReaderScreen() {
       clearVerseSelectionSignal={chrome.verseClearSignal}
       retrySignal={retrySignal}
       canvasInsets={readerCanvasInsets(chrome.settledInsets)}
-      // Held whether or not the journal is open: the panel covers the reader, so a verse is always
-      // copied with it closed. The panel offers it on the next open rather than inserting it.
-      onVerseCopied={setPendingJournalQuote}
       narrationSpeed={narrationSpeed}
       onLastChapterNarrated={readerDevotion.onLastChapterNarrated}
       renderScreen={(reader, controls) => (
@@ -391,7 +382,7 @@ export default function ReaderScreen() {
           controls={controls}
           chrome={chrome}
           // The Reader route stays mounted under every other tab (freezeOnBlur: false), so its one native
-          // player and its queue keep reading on 公告, 積分 and 日記, in another app and on a locked screen
+          // player and its queue keep reading on 公告, 積分, in another app and on a locked screen
           // (光佑 2026-09-28). Narration stops on an explicit pause, a chapter or version change, sign-out,
           // or another app taking audio focus - never merely because a different tab is showing.
           audioOwnerActive

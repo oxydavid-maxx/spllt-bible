@@ -45,9 +45,9 @@ vi.mock('../../src/services/reminderScheduler', () => ({ createReminderScheduler
 vi.mock('../../src/services/reminderCompletion', () => ({ syncReadingReminderForCompletion: vi.fn() }));
 vi.mock('../../src/services/useOutboxRecovery', () => ({ useOutboxRecovery: () => undefined }));
 vi.mock('../../src/services/apiClient', () => ({ createApiClient: vi.fn() }));
-vi.mock('../../src/storage/mobileDatabase', () => ({ openQingmuRepository: vi.fn(), openQingmuReaderPositionStore: vi.fn(), openQingmuJournalStore: vi.fn(() => ({ get: () => null, save: (command: Record<string, unknown>) => command })) }));
+vi.mock('../../src/storage/mobileDatabase', () => ({ openQingmuRepository: vi.fn(), openQingmuReaderPositionStore: vi.fn() }));
 vi.mock('../../src/ui/routes', () => ({ buildFixtureModels: () => ({ reader: { references: ['PSA.90', 'PSA.91'] } }) }));
-vi.mock('../../src/ui/readingSession', () => ({ useReadingDateRollover: () => undefined, useReadingSession: () => ({ selectedDate: '2026-09-12', planId: 'church-2026-09', day: { references: ['PSA.90', 'PSA.91'] }, period: 'week' }), setSelectedReadingDate: vi.fn(), setPendingJournalQuote: vi.fn() }));
+vi.mock('../../src/ui/readingSession', () => ({ useReadingDateRollover: () => undefined, useReadingSession: () => ({ selectedDate: '2026-09-12', planId: 'church-2026-09', day: { references: ['PSA.90', 'PSA.91'] }, period: 'week' }), setSelectedReadingDate: vi.fn() }));
 vi.mock('../../src/ui/CompletionAwardFeedback', () => ({ CompletionAwardFeedback: () => null }));
 // Keep the real preload host out of Node: the SDK core imports its native registry.
 vi.mock('@youversion/platform-react-native-expo-core', () => ({ useYouVersion: () => ({ fetchBibleContent: vi.fn(async () => ({ content: '' })) }) }));
