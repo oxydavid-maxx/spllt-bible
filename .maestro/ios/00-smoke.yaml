@@ -1,6 +1,6 @@
 # .maestro/ios/00-smoke.yaml
 # Tab buttons are matched by their accessibility labels (app/(tabs)/_layout.tsx): 公告, 讀經入口, 積分.
-# 日記 left the tab bar in 0.5.27 (href: null), so no flow looks for its 靈修日記 button.
+# The tab bar has 公告, 讀經 and 積分 only.
 appId: org.qingmu.youth
 ---
 # The app was just installed and granted notifications by run-flows.sh; no clearState, which would reinstall it.

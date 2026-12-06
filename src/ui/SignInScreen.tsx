@@ -14,7 +14,7 @@ const FEATURES = [
 ] as const;
 
 /**
- * The first screen when nobody is signed in. Everything the app keeps (completion, the journal,
+ * The first screen when nobody is signed in. Everything the app keeps (completion,
  * points, friends) belongs to an account, so sign-in comes before the tabs instead of hiding in the
  * reader's ⋯ menu. The same Google sign-in as everywhere else; the first sign-in creates the member.
  */

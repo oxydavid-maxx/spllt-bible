@@ -80,7 +80,7 @@ const REVISED_DAYS: Record<string, number> = {
 
 /**
  * data/reading-plan-2026.json: September exactly as it has been in use, then the sheet from October on.
- * The plan id stays church-2026-09 because completions, progress and journal entries are keyed by it;
+ * The plan id stays church-2026-09 because completions and progress are keyed by it;
  * it names the plan that started in September. The sheet's January to August predate the app and are
  * left out, so they cannot show up as books the church read together.
  */

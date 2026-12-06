@@ -2,7 +2,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const boundary = vi.hoisted(() => ({ replace: vi.fn(), setDate: vi.fn(), todayTabPress: vi.fn(), setDiaryDate: vi.fn(), selectedDate: '2026-09-12', pathname: '/today' }));
+const boundary = vi.hoisted(() => ({ replace: vi.fn(), setDate: vi.fn(), todayTabPress: vi.fn(), selectedDate: '2026-09-12', pathname: '/today' }));
 vi.mock('react-native', () => ({ Pressable: 'Pressable', Text: 'Text' }));
 vi.mock('expo-router', () => {
   const runtime = require('react') as typeof React;
@@ -16,7 +16,6 @@ vi.mock('../../src/ui/AccountEntryButton', () => ({ AccountEntryButton: () => Re
 vi.mock('../../src/ui/readingSession', () => ({
   setSelectedReadingDate: boundary.setDate,
   requestTodayReaderTabPress: boundary.todayTabPress,
-  setJournalEntryDate: boundary.setDiaryDate,
   preserveReadingDateOnReturn: () => false, getReadingSessionSnapshot: () => ({ selectedDate: boundary.selectedDate }),
 }));
 vi.mock('../../src/services/authSession', () => ({ useAuthSnapshot: () => ({ status: 'signed-out', session: null, epoch: 0 }) }));
@@ -52,14 +51,14 @@ describe('reading tab entry', () => {
     act(() => renderer.unmount());
   });
 
-  it('keeps three visible tabs (日記 hidden, 2026-10-14) and leaves the hidden Reader route able to show the tab bar', () => {
+  it('keeps three visible tabs (日記 removed, 2026-12-06) and leaves the hidden Reader route able to show the tab bar', () => {
     let renderer!: TestRenderer.ReactTestRenderer;
     act(() => { renderer = TestRenderer.create(React.createElement(TabsLayout)); });
     const screens = all(renderer, 'Screen');
     const visibleScreens = screens.filter(node => node.props.options.href !== null);
     expect(visibleScreens.map(node => node.props.name)).toEqual(['announcements', 'today', 'progress']);
     expect(visibleScreens.map(node => node.props.options.title)).toEqual(['公告', '讀經', '積分']);
-    expect(screens.find(node => node.props.name === 'journal')?.props.options.href).toBeNull();
+    expect(screens.find(node => node.props.name === 'journal')).toBeUndefined();
     expect(all(renderer, 'Tabs')[0].props.initialRouteName).toBe('today');
     const reader = screens.find(node => node.props.name === 'reader');
     expect(reader?.props.options.href).toBeNull();
@@ -67,38 +66,4 @@ describe('reading tab entry', () => {
     act(() => renderer.unmount());
   });
 
-  it('returns from Diary to the existing Reader session without resetting it to today', () => {
-    boundary.pathname = '/journal';
-    let renderer!: TestRenderer.ReactTestRenderer;
-    act(() => { renderer = TestRenderer.create(React.createElement(TabsLayout)); });
-    const tabs = all(renderer, 'Tabs')[0];
-    const listeners = tabs.props.screenListeners as (input: { route: { name: string } }) => { tabPress?: (event: { defaultPrevented: boolean; preventDefault?: () => void }) => void };
-    const press = listeners({ route: { name: 'today' } }).tabPress;
-    expect(press).toBeDefined();
-    const event = { defaultPrevented: false, preventDefault: vi.fn() };
-    act(() => press!(event));
-    expect(event.preventDefault).toHaveBeenCalledOnce();
-    expect(boundary.replace).toHaveBeenCalledExactlyOnceWith('/reader');
-    expect(boundary.todayTabPress).not.toHaveBeenCalled();
-    act(() => renderer.unmount());
-  });
-
-  it('opens Diary on the selected Reader task date, but on Taipei today from other tabs', () => {
-    let renderer!: TestRenderer.ReactTestRenderer;
-    act(() => { renderer = TestRenderer.create(React.createElement(TabsLayout)); });
-    const tabs = all(renderer, 'Tabs')[0];
-    const listeners = tabs.props.screenListeners as (input: { route: { name: string } }) => { tabPress?: (event: { defaultPrevented: boolean }) => void };
-    boundary.pathname = '/reader';
-    act(() => renderer.update(React.createElement(TabsLayout)));
-    const readerListener = all(renderer, 'Tabs')[0].props.screenListeners as typeof listeners;
-    act(() => readerListener({ route: { name: 'journal' } }).tabPress!({ defaultPrevented: false }));
-    expect(boundary.setDiaryDate).toHaveBeenLastCalledWith('2026-09-12');
-
-    boundary.pathname = '/progress';
-    act(() => renderer.update(React.createElement(TabsLayout)));
-    const progressListener = all(renderer, 'Tabs')[0].props.screenListeners as typeof listeners;
-    act(() => progressListener({ route: { name: 'journal' } }).tabPress!({ defaultPrevented: false }));
-    expect(boundary.setDiaryDate).toHaveBeenLastCalledWith('2026-09-23');
-    act(() => renderer.unmount());
-  });
 });

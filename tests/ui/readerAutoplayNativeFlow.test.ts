@@ -28,7 +28,6 @@ vi.mock('../../src/ui/BibleContentPreloadHost', () => ({ BibleContentPreloadHost
 
 import { ChapterAudioAutoplayNotice, ChapterAudioAutoplayToggle, ChapterAudioControls, useChapterAudioAutoplay } from '../../src/ui/ChapterAudioControls';
 import { YouVersionReader } from '../../src/ui/YouVersionReader';
-import { ReaderAudioBridgeButton } from '../../src/ui/ReaderAudioBridgeButton';
 import type { CapabilityCoordinator, CapabilityOutcome } from '../../src/services/contentCapabilityClient';
 import { clearAuthSession, setAuthSession } from '../../src/services/authSession';
 
@@ -56,7 +55,7 @@ function AudioFromReader({ chapterUsfm }: { chapterUsfm: string }) {
     children: undefined,
     'data-autoplay-notice': autoplay.notice,
   } as never);
-  return React.createElement(React.Fragment, null, control, React.createElement(ChapterAudioAutoplayToggle), React.createElement(ChapterAudioAutoplayNotice), React.createElement(ReaderAudioBridgeButton));
+  return React.createElement(React.Fragment, null, control, React.createElement(ChapterAudioAutoplayToggle), React.createElement(ChapterAudioAutoplayNotice));
 }
 
 function Harness({ routeReferences = references, book, chapter, uncontrolled = false }: { routeReferences?: string[]; book?: string; chapter?: string; uncontrolled?: boolean }) {
@@ -102,19 +101,6 @@ describe('Reader continuous playback through the real chapter control', () => {
     await act(async () => { native.player.finish(); await Promise.resolve(); });
     expect(index).toBe(1);
     expect(native.player.calls).toContain('replace:https://example.test/TIT.2.mp3');
-  });
-
-  it('uses the shared Diary command against the mounted Reader player', async () => {
-    await mount();
-    const audioOwners = renderer!.root.findAll(node => typeof node.props?.accessibilityLabel === 'string'
-      && String(node.type) === 'View' && (node.props.accessibilityLabel as string).startsWith('章節語音'));
-    expect(audioOwners).toHaveLength(1);
-    const playInDiary = renderer!.root.findAll(node => node.props?.accessibilityLabel === '播放朗讀' && typeof node.props?.onPress === 'function')[0];
-    expect(playInDiary).toBeDefined();
-    await act(async () => { playInDiary.props.onPress(); await Promise.resolve(); });
-    expect(native.player.calls).toContain('play');
-    expect(renderer!.root.findAll(node => typeof node.props?.accessibilityLabel === 'string'
-      && String(node.type) === 'View' && (node.props.accessibilityLabel as string).startsWith('章節語音'))).toHaveLength(1);
   });
 
   it('moves to the next visible reference and uses the same player for the next source', async () => {

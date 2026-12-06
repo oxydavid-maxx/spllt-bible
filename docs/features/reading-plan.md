@@ -190,7 +190,7 @@ App 每天顯示當天該讀的經文段落，讀完按一下就完成打卡並�
 | `tests/ui/completionProfileSync.test.ts` | 完成事件同步進積分頁面的總積分/餘額 |
 | `tests/ui/completionTodayButton.test.ts` | 完成按鈕在各種狀態下的文字與是否可按 |
 | `tests/ui/readingDateNavigator.test.ts` | 日期列文字格式化與跳頁邏輯 |
-| `tests/ui/readingSessionDynamic.test.ts` | 讀經 session store（選取日期、外部跳轉、日記借用日期） |
+| `tests/ui/readingSessionDynamic.test.ts` | 讀經 session store（選取日期、外部跳轉） |
 | `tests/ui/readingTaskCard.test.ts` | 舊版讀經卡片元件（`ReadingTaskCard`） |
 | `tests/ui/readingCalendar.test.ts` | 積分頁讀經月曆模型（狀態、預設選取日） |
 | `tests/ui/progressCalendar.test.ts` | 積分頁月曆卡片畫面 |

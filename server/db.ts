@@ -4,7 +4,6 @@ import { ensureMeetingSchema } from './meetingSchedules';
 import { LOCAL_SCHEMA } from '../src/storage/schema';
 import { buildCompletionOperationFingerprint } from './operationFingerprint';
 import { defaultReadingDays, ensureGamificationSchema, seedReadingDays, syncReadingDays, type ReadingDaySeed } from './gamification';
-import { ensureJournalSchema } from './journal';
 
 export interface ServerMember {
   id: string;
@@ -205,7 +204,10 @@ export function createDatabase(options: { filename?: string; members?: ServerMem
   ensureMeetingSchema(db);
   ensureMobileSessionSchema(db);
   ensureGamificationSchema(db);
-  ensureJournalSchema(db);
+  // 日記 was removed (光佑 2026-12-06). The old table stays only so account deletion can still erase old rows.
+  db.exec(`CREATE TABLE IF NOT EXISTS journal_entries (member_id TEXT NOT NULL, task_date TEXT NOT NULL, plan_id TEXT NOT NULL,
+    body TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision > 0), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+    last_operation_id TEXT, PRIMARY KEY (member_id, task_date))`);
   const readingDayCount = Number((db.prepare('SELECT COUNT(*) AS count FROM reading_days').get() as { count: number }).count);
   if (readingDayCount === 0) seedReadingDays(db, options.readingDays ?? defaultReadingDays());
   else if (!options.readingDays) syncReadingDays(db, defaultReadingDays());

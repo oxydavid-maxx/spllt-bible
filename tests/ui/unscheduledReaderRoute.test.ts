@@ -60,7 +60,6 @@ vi.mock('../../src/storage/mobileDatabase', () => ({
     const record = boundary.completionRecord;
     return record && record.memberId === identity.memberId && record.planId === identity.planId && record.taskDate === identity.taskDate ? record : undefined;
   }, hasPendingCompletion: () => boundary.completionRecord?.syncStatus === 'SAVE_FAILED', flush: boundary.flush, saveCompletion: boundary.completions }),
-  openQingmuJournalStore: () => ({ get: () => null, save: (command: Record<string, unknown>) => command }),
   openQingmuReaderPositionStore: () => ({
     get: (memberId: string, _plan: string, date: string) => boundary.positions.get(`${memberId}:${date}`),
     save: (position: ReaderPosition) => { boundary.positions.set(`${position.memberId}:${position.taskDate}`, position); }, resetToAssigned: vi.fn(),

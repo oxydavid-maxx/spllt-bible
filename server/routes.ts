@@ -13,7 +13,6 @@ import { createSessionToken } from './session';
 import { parseCapabilityQuery } from './contentCapabilities';
 import { createChapterAudioResolver, prewarmChapterAudio } from './genericChapterAudio';
 import { getMemberGroupProfile } from './groups';
-import { ensureJournalSchema, getJournalEntry, listJournalEntries } from './journal';
 import { ensureEventRegistrationSchema, formRegistrationKeyMatches, formSyncIdentityMatches, getEventRegistrationView, readFormRegistrationPush, replaceEventRegistrations, type FormSyncIdentity } from './eventRegistrations';
 import { getCommunityProgress } from './communityProgress';
 import { readReminderPreferences, saveReminderPreferences, registerDeviceDeliveryToken, revokeDeviceDeliveryToken } from './reminderPreferences';
@@ -322,7 +321,6 @@ function handleProgress(db: DatabaseSync, viewerId: string, date: string, policy
 
 export function createApiHandler(options: ApiHandlerOptions) {
   ensureGamificationSchema(options.db.db);
-  ensureJournalSchema(options.db.db);
   ensureEventRegistrationSchema(options.db.db);
   ensureDevotionSchema(options.db.db);
   ensureCongregationSchema(options.db.db);
@@ -693,27 +691,14 @@ export function createApiHandler(options: ApiHandlerOptions) {
         if (scope === 'all' && !adminMembers.includes(auth.memberId)) delete profile.private;
         return gamificationJson(200, profile as unknown as Record<string, unknown>);
       }
-      // The journal family takes no member parameter, by design: there is no shape of request
-      // that names someone else, so there is no access rule to get wrong. See server/journal.ts.
       if (url.pathname === '/api/me/event-registrations' && request.method === 'GET') {
         const date = url.searchParams.get('date') ?? '';
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json(400, { error: 'INVALID_DATE' });
         return json(200, { ...getEventRegistrationView(options.db.db, auth.memberId, date) });
       }
-      if (url.pathname === '/api/me/journal' && request.method === 'GET') {
-        const entries = listJournalEntries(options.db.db, auth.memberId, url.searchParams.get('from') ?? '', url.searchParams.get('to') ?? '');
-        return isGamificationError(entries) ? gamificationError(entries) : gamificationJson(200, entries);
-      }
-      if (url.pathname.startsWith('/api/me/journal/')) {
-        const taskDate = decodeURIComponent(url.pathname.slice('/api/me/journal/'.length));
-        if (request.method === 'GET') {
-          const entry = getJournalEntry(options.db.db, auth.memberId, taskDate);
-          return isGamificationError(entry) ? gamificationError(entry) : gamificationJson(200, entry as unknown as Record<string, unknown>);
-        }
-        if (request.method === 'PUT') {
-          // journal.md「決定」: journals stay on the phone. GET remains for 0.5.21 compatibility.
-          return gamificationJson(405, { error: { code: 'JOURNAL_LOCAL_ONLY' } });
-        }
+      // 日記 was removed (光佑 2026-12-06). Apps from 0.5.21 that still ask get a plain 410, never a crash.
+      if (url.pathname === '/api/me/journal' || url.pathname.startsWith('/api/me/journal/')) {
+        return gamificationJson(410, { error: { code: 'JOURNAL_REMOVED' } });
       }
       if (request.method === 'GET' && url.pathname === '/api/points/community') {
         return gamificationJson(200, getCommunityProgress(options.db.db, taipeiDate(now())) as unknown as Record<string, unknown>);

@@ -25,7 +25,7 @@ const primitive = vi.hoisted(() => (name: string) => (props: { children?: unknow
 });
 
 /** requests the REAL ChapterAudioControls actually issued, in order */
-const recorded = vi.hoisted(() => ({ requests: [] as { versionId: number; usfm: string }[], cancels: 0, audioPlayCalls: 0, audioPauseCalls: 0, audioOwnerMounts: 0, livePlayer: false, native: [] as string[], journalSaves: [] as Array<Record<string, unknown>>, completionWrites: 0 }));
+const recorded = vi.hoisted(() => ({ requests: [] as { versionId: number; usfm: string }[], cancels: 0, audioPlayCalls: 0, audioPauseCalls: 0, audioOwnerMounts: 0, livePlayer: false, native: [] as string[], completionWrites: 0 }));
 const completionController = vi.hoisted(() => ({
   record: { memberId: 'fixture:self', planId: 'church-2026-09', taskDate: '2026-09-12', status: 'UNREPORTED', revision: 0, syncStatus: 'CONFIRMED' },
   pending: false,
@@ -132,7 +132,6 @@ vi.mock('../../src/services/authSession', () => ({
 }));
 vi.mock('../../src/services/reminderScheduler', () => ({ createReminderScheduler: () => ({}) }));
 vi.mock('../../src/services/reminderCompletion', () => ({ syncReadingReminderForCompletion: vi.fn() }));
-vi.mock('../../src/services/journalApiClient', () => ({ createJournalApiClient: () => ({ listEntries: async () => null }) }));
 vi.mock('../../src/services/useOutboxRecovery', () => ({ useOutboxRecovery: () => undefined }));
 vi.mock('../../src/services/useCompletionController', () => ({
   useCompletionController: (options: Record<string, unknown>) => {
@@ -170,14 +169,6 @@ vi.mock('../../src/storage/mobileDatabase', () => {
   return {
     openQingmuRepository: vi.fn(() => ({ get: vi.fn(() => undefined), flush: vi.fn(async () => []), saveCompletion: vi.fn((command: Record<string, unknown>) => { recorded.completionWrites += 1; return command; }) })),
     openQingmuReaderPositionStore: vi.fn(() => store),
-    openQingmuJournalStore: vi.fn(() => ({
-      get: (identity: { memberId: string; taskDate: string }) => {
-        const saved = recorded.journalSaves.find(command => command.memberId === identity.memberId && command.taskDate === identity.taskDate);
-        return saved ? { ...saved, revision: 1, syncStatus: 'CONFIRMED', updatedAt: 'test' } : null;
-      },
-      list: (memberId: string) => recorded.journalSaves.filter(command => command.memberId === memberId).map(command => ({ taskDate: command.taskDate, body: command.body })),
-      save: (command: Record<string, unknown>) => { recorded.journalSaves.push(command); return { ...command, revision: 1, syncStatus: 'CONFIRMED', updatedAt: 'test' }; },
-    })),
   };
 });
 
@@ -242,7 +233,6 @@ vi.mock('../../src/services/contentCapabilityClient', async (importOriginal) => 
 });
 
 import ReaderScreen from '../../app/(tabs)/reader';
-import JournalScreen from '../../app/(tabs)/journal';
 import TabsLayout from '../../app/(tabs)/_layout';
 import { FullscreenReaderLayout } from '../../src/ui/FullscreenReaderLayout';
 import { YouVersionReader } from '../../src/ui/YouVersionReader';
@@ -391,7 +381,6 @@ beforeEach(async () => {
   recorded.livePlayer = false;
   recorded.native.length = 0;
   recorded.audioOwnerMounts = 0;
-  recorded.journalSaves.length = 0;
   completionController.record = { memberId: 'fixture:self', planId: 'church-2026-09', taskDate: BASE_DATE, status: 'UNREPORTED', revision: 0, syncStatus: 'CONFIRMED' };
   completionController.pending = false;
   completionController.syncError = false;
@@ -412,8 +401,6 @@ beforeEach(async () => {
       : day);
   rs.setReadingPlan({ ...calendar.canonicalSeptemberPlan, days, uniqueReferences: [...new Set(days.flatMap(day => day.references))] });
   rs.setSelectedReadingDate(BASE_DATE);
-  rs.setJournalEntryDate(BASE_DATE);
-  rs.consumePendingJournalQuote();
 });
 
 afterEach(() => { vi.useRealTimers(); });
@@ -430,42 +417,8 @@ describe('the chapter the audio asks for follows the ACTUAL reader selection (12
   });
   afterAll(() => { console.error = originalError; process.env = env; });
 
-  it('keeps one Reader audio owner mounted and makes that same player controllable in Diary', async () => {
-    readerAuth.memberId = 'fixture:self';
-    readerAuth.status = 'signed-in';
-    let renderer!: TestRenderer.ReactTestRenderer;
-    const readerAndDiary = (showDiary: boolean) => React.createElement(React.Fragment, null,
-      React.createElement(ReaderScreen),
-      showDiary ? React.createElement(JournalScreen) : null,
-    );
-    await act(async () => { renderer = TestRenderer.create(readerAndDiary(false)); await Promise.resolve(); });
-    const ownerMountsBeforeDiary = recorded.audioOwnerMounts;
-
-    navigationState.pathname = '/journal';
-    await act(async () => {
-      renderer.update(readerAndDiary(true));
-      for (let step = 0; step < 8; step += 1) await Promise.resolve();
-    });
-    const diaryHost = renderer.root.findAll((node: Node) => node.props?.accessibilityLabel === '日記朗讀控制')[0];
-    expect(diaryHost).toBeDefined();
-    expect(recorded.audioOwnerMounts).toBe(ownerMountsBeforeDiary);
-
-    const play = diaryHost.findAll((node: Node) => node.props?.accessibilityRole === 'button' && typeof node.props.onPress === 'function')[0];
-    expect(play).toBeDefined();
-    expect(play.props.disabled).not.toBe(true);
-    expect(recorded.completionWrites).toBe(0);
-    expect(recorded.audioOwnerMounts).toBe(ownerMountsBeforeDiary);
-    const readerChapterBeforeDiaryDate = audioChapter(renderer);
-    const nextDiaryDate = renderer.root.findAll((node: Node) => node.props?.accessibilityLabel === '後一天日記')[0];
-    await act(async () => { nextDiaryDate.props.onPress(); await Promise.resolve(); });
-    expect(readerLayout(renderer).props.selectedDate).toBe(BASE_DATE);
-    expect(audioChapter(renderer)).toBe(readerChapterBeforeDiaryDate);
-    expect(recorded.audioOwnerMounts).toBe(ownerMountsBeforeDiary);
-    await act(async () => { renderer.unmount(); });
-  });
-
-  // 光佑 2026-09-28 (mock jhuke-audio-bg-mock-0928): narration keeps going on 公告 and 積分 too, not only on
-  // 日記. The Reader route stays mounted under every tab (freezeOnBlur: false), so its one audio owner
+  // 光佑 2026-09-28 (mock jhuke-audio-bg-mock-0928): narration keeps going on 公告 and 積分 too.
+  // The Reader route stays mounted under every tab (freezeOnBlur: false), so its one audio owner
   // simply stays active; nothing on those tabs shows a player.
   it('keeps reading when the member leaves the Reader for another tab, and shows the same player on return', async () => {
     readerAuth.memberId = 'fixture:self';
@@ -499,47 +452,6 @@ describe('the chapter the audio asks for follows the ACTUAL reader selection (12
     await act(async () => { renderer.unmount(); });
   });
 
-  it('flushes a Diary draft before changing its editor date without changing Reader taskDate', async () => {
-    readerAuth.memberId = 'fixture:self';
-    readerAuth.status = 'signed-in';
-    const session = await import('../../src/ui/readingSession');
-    session.setJournalEntryDate('2026-09-22');
-    navigationState.pathname = '/journal';
-    let renderer!: TestRenderer.ReactTestRenderer;
-    await act(async () => { renderer = TestRenderer.create(React.createElement(JournalScreen)); });
-    const input = renderer.root.findAll((node: Node) => node.props?.accessibilityLabel === '靈修日記')[0];
-    expect(input).toBeDefined();
-    act(() => input.props.onChangeText('換日之前先保存這段'));
-    const nextDay = renderer.root.findAll((node: Node) => node.props?.accessibilityLabel === '後一天日記')[0];
-    expect(nextDay).toBeDefined();
-    await act(async () => { nextDay.props.onPress(); await Promise.resolve(); });
-    expect(recorded.journalSaves[0]).toMatchObject({ taskDate: '2026-09-22', body: '換日之前先保存這段' });
-    expect(renderer.root.findAll((node: Node) => String(node.type) === 'Text').map(node => String(node.props.children)).join(' ')).toContain('9/23');
-    expect(session.getReadingSessionSnapshot().selectedDate).toBe(BASE_DATE);
-    await act(async () => { renderer.unmount(); });
-  });
-
-  it('refreshes Diary history after the first debounced save', async () => {
-    // Replace the Date-only clock with a full timer clock for this debounce-specific case.
-    vi.useRealTimers();
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(FIXTURE_NOW));
-    readerAuth.memberId = 'fixture:self';
-    readerAuth.status = 'signed-in';
-    navigationState.pathname = '/journal';
-    let renderer!: TestRenderer.ReactTestRenderer;
-    await act(async () => { renderer = TestRenderer.create(React.createElement(JournalScreen)); await Promise.resolve(); });
-    const input = renderer.root.findAll((node: Node) => node.props?.accessibilityLabel === '靈修日記')[0];
-    act(() => { input.props.onChangeText('第一篇日記'); });
-    expect(renderer.root.findAll((node: Node) => String(node.type) === 'Pressable' && node.props?.accessibilityLabel === '匯出靈修日記')).toHaveLength(0);
-    await act(async () => { vi.advanceTimersByTime(2_100); await Promise.resolve(); });
-    expect(renderer.root.findAll((node: Node) => String(node.type) === 'Pressable' && node.props?.accessibilityLabel === '匯出靈修日記')).toHaveLength(1);
-    expect(renderer.root.findAll((node: Node) => String(node.type) === 'Pressable' && typeof node.props?.accessibilityLabel === 'string'
-      && node.props.accessibilityLabel.startsWith('開啟 ') && node.props.accessibilityLabel.endsWith(' 的日記'))).toHaveLength(1);
-    await act(async () => { renderer.unmount(); });
-    vi.useRealTimers();
-  });
-
   it('keeps the daily chapter chips in the header and icon-only completion with play in the Reader action row', async () => {
     const { taipeiDate } = await import('../../src/domain/gamificationV1');
     (await import('../../src/ui/readingSession')).setSelectedReadingDate(taipeiDate());
@@ -549,7 +461,6 @@ describe('the chapter the audio asks for follows the ACTUAL reader selection (12
     const bottom = renderer.root.findAll((node: Node) => node.props?.accessibilityLabel === '讀經動作')[0];
     expect(bottom).toBeDefined();
     const actions = bottom.findAll((node: Node) => String(node.type) === 'Pressable' && node.props.accessibilityRole === 'button');
-    expect(actions.some((node: Node) => node.props.accessibilityLabel === '靈修日記')).toBe(false);
     const completion = actions.find((node: Node) => node.props.accessibilityState?.checked === false
       && String(node.props.accessibilityHint).includes('長按查看完成狀態說明'));
     expect(completion).toBeDefined();
@@ -608,25 +519,6 @@ describe('the chapter the audio asks for follows the ACTUAL reader selection (12
     await act(async () => { renderer.unmount(); });
   });
 
-  it('offers a Reader-copied verse in Diary and inserts it only after an explicit tap', async () => {
-    readerAuth.memberId = 'fixture:self';
-    readerAuth.status = 'signed-in';
-    const session = await import('../../src/ui/readingSession');
-    session.setJournalEntryDate(BASE_DATE);
-    session.setPendingJournalQuote('「主所賜的不是膽怯的心」提後 1:7');
-    navigationState.pathname = '/journal';
-    let renderer!: TestRenderer.ReactTestRenderer;
-    await act(async () => { renderer = TestRenderer.create(React.createElement(JournalScreen)); });
-    const input = renderer.root.findAll((node: Node) => node.props?.accessibilityLabel === '靈修日記')[0];
-    expect(input.props.value).toBe('');
-    const offer = renderer.root.findAll((node: Node) => node.props?.accessibilityLabel === '插入剛複製的經文')[0];
-    expect(offer).toBeDefined();
-    await act(async () => { offer.props.onPress(); });
-    expect(input.props.value).toContain('「主所賜的不是膽怯的心」提後 1:7');
-    expect(session.getReadingSessionSnapshot().pendingJournalQuote).toBeNull();
-    await act(async () => { renderer.unmount(); });
-  });
-
   it('returns same-day FREE_BROWSE GEN.1 to today TIT.1 only on an explicit tabPress', async () => {
     const calendar = await import('../../src/domain/calendar');
     const session = await import('../../src/ui/readingSession');
@@ -671,65 +563,6 @@ describe('the chapter the audio asks for follows the ACTUAL reader selection (12
     expect(lastRequest()?.usfm).toBe('TIT.1');
     expect(await savedRow()).toMatchObject({ mode: 'ASSIGNED', taskDate: today, reference: 'TIT.1' });
     expect(recorded.audioPlayCalls).toBe(0);
-    expect(recorded.completionWrites).toBe(0);
-    await act(async () => { renderer.unmount(); });
-  });
-
-  it('preserves EOF-advanced PSA.100 and its shared audio binding on Diary return, then resets on Points→Today', async () => {
-    readerAuth.memberId = 'fixture:self';
-    readerAuth.status = 'signed-in';
-    const { today } = await configureTodayReferences(['TIT.1', 'PSA.99', 'PSA.100']);
-    await act(async () => { for (let step = 0; step < 8; step += 1) await Promise.resolve(); });
-    const readerAndDiary = (showDiary: boolean) => React.createElement(React.Fragment, null,
-      React.createElement(ReaderScreen),
-      showDiary ? React.createElement(JournalScreen) : null,
-    );
-    let renderer!: TestRenderer.ReactTestRenderer;
-    await act(async () => { renderer = TestRenderer.create(readerAndDiary(false)); await Promise.resolve(); });
-    selectAssigned(renderer, '詩99');
-    const audioOwnerMountsBeforeDiary = recorded.audioOwnerMounts;
-
-    navigationState.pathname = '/journal';
-    await act(async () => { renderer.update(readerAndDiary(true)); await Promise.resolve(); });
-    const reader = renderer.root.findByType(YouVersionReader);
-    expect(reader.props.activeReferenceIndex).toBe(1);
-    // handlePlaybackEnded's real EOF branch emits this controlled-selection callback; its
-    // end-to-end emission is covered by readerAutoplayNativeFlow.test.ts.
-    await act(async () => {
-      reader.props.onActiveReferenceChange(2);
-    });
-    await act(async () => { await Promise.resolve(); });
-    const playsBeforeDiaryReturn = recorded.audioPlayCalls;
-    expect(`${bibleReader(renderer).props.book}.${bibleReader(renderer).props.chapter}`).toBe('PSA.100');
-    expect(readerLayout(renderer).props.chapterUsfm).toBe('PSA.100');
-    expect(await savedRow()).toMatchObject({ mode: 'ASSIGNED', taskDate: today, reference: 'PSA.100' });
-    expect(recorded.audioPlayCalls).toBe(0);
-
-    const session = await import('../../src/ui/readingSession');
-    const beforeDiaryReturnRevision = session.getReadingSessionSnapshot().todayReaderTabPressRevision;
-    let tabsRenderer!: TestRenderer.ReactTestRenderer;
-    await act(async () => { tabsRenderer = TestRenderer.create(React.createElement(TabsLayout)); });
-    const tabs = tabsRenderer.root.findAll((node: Node) => String(node.type) === 'Tabs')[0];
-    const listeners = tabs.props.screenListeners as (input: { route: { name: string } }) => { tabPress?: (event: { defaultPrevented: boolean; preventDefault?: () => void }) => void };
-    const diaryReturn = { defaultPrevented: false, preventDefault: vi.fn() };
-    act(() => { listeners({ route: { name: 'today' } }).tabPress!(diaryReturn); });
-    expect(diaryReturn.preventDefault).toHaveBeenCalledOnce();
-    await act(async () => { tabsRenderer.unmount(); });
-    navigationState.pathname = '/reader';
-    await act(async () => { renderer.update(readerAndDiary(false)); await Promise.resolve(); });
-    expect(`${bibleReader(renderer).props.book}.${bibleReader(renderer).props.chapter}`).toBe('PSA.100');
-    expect(readerLayout(renderer).props.chapterUsfm).toBe('PSA.100');
-    expect(session.getReadingSessionSnapshot().todayReaderTabPressRevision).toBe(beforeDiaryReturnRevision);
-    expect(recorded.audioPlayCalls).toBe(playsBeforeDiaryReturn);
-    expect(recorded.audioOwnerMounts).toBe(audioOwnerMountsBeforeDiary);
-
-    await pressTodayTabFrom('/progress');
-    await act(async () => { await Promise.resolve(); });
-    expect(`${bibleReader(renderer).props.book}.${bibleReader(renderer).props.chapter}`).toBe('TIT.1');
-    expect(readerLayout(renderer).props.chapterUsfm).toBe('TIT.1');
-    expect(lastRequest()?.usfm).toBe('TIT.1');
-    expect(await savedRow()).toMatchObject({ mode: 'ASSIGNED', taskDate: today, reference: 'TIT.1' });
-    expect(recorded.audioPlayCalls).toBe(playsBeforeDiaryReturn);
     expect(recorded.completionWrites).toBe(0);
     await act(async () => { renderer.unmount(); });
   });
@@ -931,46 +764,6 @@ describe('the chapter the audio asks for follows the ACTUAL reader selection (12
     await act(async () => { session.setReadingPlan({ ...calendar.canonicalSeptemberPlan, days, dates: days.map(day => day.date), uniqueReferences: [] }); await Promise.resolve(); });
     expect(session.getReadingSessionSnapshot().todayReaderTabPressRevision).toBe(tabPressRevision);
     expect(`${bibleReader(renderer).props.book}.${bibleReader(renderer).props.chapter}`).toBe('GEN.1');
-    await act(async () => { renderer.unmount(); });
-  });
-
-  it('keeps FREE_BROWSE GEN.1 after YouVersion and Diary return without a Today-entry reset', async () => {
-    const renderer = await mount();
-    const session = await import('../../src/ui/readingSession');
-    const reader = bibleReader(renderer);
-    await act(async () => { await reader.props.onBookChange('GEN'); });
-    await act(async () => { await reader.props.onChapterChange('1'); });
-    await act(async () => { await Promise.resolve(); });
-    expect(lastRequest()?.usfm).toBe('GEN.1');
-
-    await act(async () => {
-      (readerLayout(renderer).props.onOpenYouVersion as (() => void) | undefined)?.();
-      await Promise.resolve();
-    });
-    await act(async () => { renderer.update(React.createElement(ReaderScreen)); await Promise.resolve(); });
-    expect(`${bibleReader(renderer).props.book}.${bibleReader(renderer).props.chapter}`).toBe('GEN.1');
-    expect(await savedRow()).toMatchObject({ mode: 'FREE_BROWSE', reference: 'GEN.1' });
-
-    const beforeDiaryReturn = session.getReadingSessionSnapshot().todayReaderTabPressRevision;
-    navigationState.pathname = '/journal';
-    await act(async () => { renderer.update(React.createElement(ReaderScreen)); await Promise.resolve(); });
-    expect(`${bibleReader(renderer).props.book}.${bibleReader(renderer).props.chapter}`).toBe('GEN.1');
-
-    let tabsRenderer!: TestRenderer.ReactTestRenderer;
-    await act(async () => { tabsRenderer = TestRenderer.create(React.createElement(TabsLayout)); });
-    const tabs = tabsRenderer.root.findAll((node: Node) => String(node.type) === 'Tabs')[0];
-    const listeners = tabs.props.screenListeners as (input: { route: { name: string } }) => { tabPress?: (event: { defaultPrevented: boolean; preventDefault?: () => void }) => void };
-    const returnToReader = { defaultPrevented: false, preventDefault: vi.fn() };
-    act(() => listeners({ route: { name: 'today' } }).tabPress!(returnToReader));
-    expect(returnToReader.preventDefault).toHaveBeenCalledOnce();
-    await act(async () => { tabsRenderer.unmount(); });
-    navigationState.pathname = '/reader';
-    await act(async () => { renderer.update(React.createElement(ReaderScreen)); await Promise.resolve(); });
-    expect(`${bibleReader(renderer).props.book}.${bibleReader(renderer).props.chapter}`).toBe('GEN.1');
-    expect(await savedRow()).toMatchObject({ mode: 'FREE_BROWSE', reference: 'GEN.1' });
-    expect(session.getReadingSessionSnapshot().todayReaderTabPressRevision).toBe(beforeDiaryReturn);
-    expect(recorded.audioPlayCalls).toBe(0);
-    expect(recorded.completionWrites).toBe(0);
     await act(async () => { renderer.unmount(); });
   });
 

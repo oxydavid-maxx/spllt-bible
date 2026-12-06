@@ -26,7 +26,7 @@ import { bulletinPageSource, fetchBulletins, type BulletinWeek } from '../../src
 /**
  * The one tab that does not need the backend.
  *
- * Everything else here — the plan, the points, the journal sync — goes through a server running on
+ * Everything else here — the plan, the points — goes through a server running on
  * one person's machine. This reads a few kilobytes of published JSON, so the notice board stays up
  * when that machine is off, which is exactly when somebody is most likely to be checking where to
  * be on Sunday.

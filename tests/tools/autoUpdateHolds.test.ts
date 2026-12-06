@@ -17,9 +17,8 @@ const files = [...sources('src'), ...sources('app')].map((path) => ({ path, text
 
 describe('everything the reload must not interrupt tells the guard', () => {
   it('every text input holds the update while its content is unsaved', () => {
-    const missing = files.filter((file) => /<TextInput\b/.test(file.text) && !/useAutoUpdateHold\(|useJournalEntry\(/.test(file.text)).map((file) => file.path);
-    expect(missing, 'a TextInput screen must call useAutoUpdateHold(unsaved, …) or keep its text in useJournalEntry').toEqual([]);
-    expect(readFileSync('src/ui/useJournalEntry.ts', 'utf8')).toMatch(/useAutoUpdateHold\(saveStatus === 'unsaved'/);
+    const missing = files.filter((file) => /<TextInput\b/.test(file.text) && !/useAutoUpdateHold\(/.test(file.text)).map((file) => file.path);
+    expect(missing, 'a TextInput screen must call useAutoUpdateHold(unsaved, …)').toEqual([]);
   });
 
   it('every modal panel holds the update while it is open', () => {

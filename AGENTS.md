@@ -20,7 +20,7 @@
 - 規格寫「App 現在怎麼做」：什麼情況 → 看到什麼，含離線、錯誤和平台差異。討論過程和決定留在 `docs/design/`、`docs/superpowers/plans/`，規格連過去，不重抄。
 - **新增或改變功能的 PR，同一個 PR 更新清單和規格。** 還沒做完的功能寫在規格的「規劃中」段落。
 - 每份規格都有「決定（為什麼這樣做）」段，刻意不做的事放最前面。維護者在對話裡做的決定，由同一個 PR 寫進去。
-- **看到像「沒做完」或「怪怪的」地方，先讀那份規格的「決定」段**；沒有記錄就問維護者是不是刻意的，不要直接當成 bug 修。commit 說明記錄的是當時實作者的打算，不是決定的來源：日記「不上傳伺服器」是隱私決定，早期 commit 說明卻寫伺服器是本體，曾因此被誤判成 bug。
+- **看到像「沒做完」或「怪怪的」地方，先讀那份規格的「決定」段**；沒有記錄就問維護者是不是刻意的，不要直接當成 bug 修。commit 說明記錄的是當時實作者的打算，不是決定的來源：曾有隱私決定只寫在對話裡，早期 commit 說明卻寫相反，因此被誤判成 bug。
 - 守衛測試 `tests/tools/featureDocs.test.ts`：每個規格檔都要被清單連到、都要有「決定」段，清單也不能連到不存在的檔案。
 - 這個 repo 是公開的：規格裡不放成員名字、帳號、金鑰和私人網址。
 
@@ -71,7 +71,7 @@
 3. 模擬器建置要 ad-hoc 簽章（`scripts/ios/build-simulator.sh`），不然沒有 keychain，SecureStore 會失敗。
 4. `plugins/withGoogleSignInPods.js` 讓沒有 Google iOS 設定檔的建置也能通過 `pod install`。
 5. 會員登入後，如果讀經提醒是開的，App 會要求通知權限（兩個平台都一樣）。
-6. 日記的「同時存到我選的資料夾」只在 Android 顯示（`src/ui/journalFolderSync.ts`）：它靠 Android 的 StorageAccessFramework 取得長期的資料夾權限，iOS 沒有對應功能。iPhone 用「匯出全部」，系統分享面板可以存到「檔案」。`tests/ui/journalFolderSync.test.ts` 守這件事；iOS 流程 `41-journal` 在日記沒有入口期間 (2026-10-14 起) 暫停，入口回來時從 commit `cd5ec05` 拿回來。分頁列藏起來的分頁 (`href: null`)，流程不能再找它的按鈕 (`tests/tools/iosFlowReadiness.test.ts`)。
+6. 分頁列藏起來的分頁 (`href: null`)，流程不能再找它的按鈕 (`tests/tools/iosFlowReadiness.test.ts`)。
 7. 面板和選單**不可**包在可以按的背景（`Pressable`）裡：iOS 把可以按的元件當成一整顆按鈕，裡面的選項對 VoiceOver 和 XCUITest 都看不到。用共用的 `src/ui/SheetBackdrop.tsx`，背景和面板並排。守衛測試：`tests/ui/sheetBackdrop.test.ts`。
 8. 關閉中的底部面板要對輔助工具隱藏（`src/ui/sheet/bottomSheet.tsx`），不然 VoiceOver 和自動化測試會點到看不見的按鈕。
 9. 推播：Android 用 FCM 的 data-only 訊息；iPhone 用 APNs 的可見通知，自訂資料放在 `body` 裡（expo-notifications 只把 `userInfo.body` 交給 JS）。後端的 `server/apnsSender.ts` 只有設了 `QINGMU_APNS_KEY_FILE`、`QINGMU_APNS_KEY_ID`、`QINGMU_APNS_TEAM_ID` 才會載入，所以舊的後端套件目錄也起得來（`tests/server/apnsLazyLoad.test.ts`）。模擬器用 `xcrun simctl push` 驗，流程 30、31。

@@ -101,11 +101,10 @@ describe('iOS flow readiness and semantic interaction targets', () => {
   });
 
   it('never taps or asserts a tab the tab bar hides', () => {
-    // 0.5.27 hid 日記 (href: null) and 00-smoke and 41-journal still looked for its 靈修日記 button; only
-    // the 40-minute iOS run found out, after the merge.
+    // 0.5.27 hid a tab (href: null) and two flows still looked for its button; only the 40-minute iOS run
+    // found out, after the merge. Any tab hidden later must not appear in a flow either.
     const layout = readFileSync(new URL('../../app/(tabs)/_layout.tsx', import.meta.url), 'utf8');
     const hidden = [...layout.matchAll(/<Tabs\.Screen name="[^"]+" options=\{\{ href: null,[^\n]*?tabBarAccessibilityLabel: '([^']+)'/g)].map(match => match[1]);
-    expect(hidden).toContain('靈修日記');
     const flows = readdirSync(new URL('../../.maestro/ios/', import.meta.url)).filter(name => name.endsWith('.yaml'));
     for (const name of flows) {
       const source = flow(name.replace(/\.yaml$/, ''));

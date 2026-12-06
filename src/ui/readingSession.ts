@@ -54,9 +54,6 @@ let todayReaderTabPressAuthEpoch = 0;
 let todayReaderTabPressSameDate = false;
 let todayReaderTabPressTargetDate: string | null = null;
 let todayReaderTabPressResetToAssignedStart = false;
-let journalEntryDate: string | null = null;
-let journalEntryRevision = 0;
-let pendingJournalQuote: string | null = null;
 
 export function setSelectedReadingDate(date: string): void {
   if (!validDateOnly(date)) return;
@@ -88,27 +85,6 @@ export function requestTodayReaderTabPress(date: string, memberId: string | null
   todayReaderTabPressAuthEpoch = authEpoch;
   todayReaderTabPressTargetDate = date;
   todayReaderTabPressResetToAssignedStart = resetToAssignedStart;
-  publish();
-}
-
-/** A journal tab entry borrows the current Reader task date without changing Reader selection. */
-export function setJournalEntryDate(date: string): void {
-  if (!validDateOnly(date)) return;
-  journalEntryDate = date;
-  journalEntryRevision += 1;
-  publish();
-}
-
-export function setPendingJournalQuote(quote: string): void {
-  const next = quote.trim();
-  if (!next || next === pendingJournalQuote) return;
-  pendingJournalQuote = next;
-  publish();
-}
-
-export function consumePendingJournalQuote(): void {
-  if (pendingJournalQuote === null) return;
-  pendingJournalQuote = null;
   publish();
 }
 
@@ -196,7 +172,7 @@ export function getReadingSessionSnapshot() {
   // 維護者 2026-10-31 (選 A)：手機只留前後一天的經文。The reader warms the previous and next scheduled day as well,
   // so moving one day back or ahead shows text from the phone instead of waiting on the network.
   const adjacentReferences = [adjacent.previous, adjacent.next].flatMap((date) => (date ? getReadingDay(activePlan, date)?.references ?? [] : []));
-  return { selectedDate, planId: planIdByDate.get(selectedDate) ?? activePlan.planId, day, period, previousDate: adjacent.previous, nextDate: adjacent.next, adjacentReferences, todayReaderTabPressRevision, todayReaderTabPressMemberId, todayReaderTabPressAuthEpoch, todayReaderTabPressSameDate, todayReaderTabPressTargetDate, todayReaderTabPressResetToAssignedStart, journalEntryDate, journalEntryRevision, pendingJournalQuote };
+  return { selectedDate, planId: planIdByDate.get(selectedDate) ?? activePlan.planId, day, period, previousDate: adjacent.previous, nextDate: adjacent.next, adjacentReferences, todayReaderTabPressRevision, todayReaderTabPressMemberId, todayReaderTabPressAuthEpoch, todayReaderTabPressSameDate, todayReaderTabPressTargetDate, todayReaderTabPressResetToAssignedStart };
 }
 
 export function getReadingPlanId(taskDate: string): string | null {

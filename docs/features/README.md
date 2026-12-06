@@ -13,7 +13,6 @@
 | [narration.md](narration.md) | 朗讀：播放、速度、接續讀經、背景播放、朗讀跟著走 (靈修朗讀見 reader.md) |
 | [reading-plan.md](reading-plan.md) | 讀經計畫與每日完成：開啟日期、日期列、整份計畫清單、當日章節、完成打卡、靈修打勾、補登、撤銷、積分月曆 |
 | [points.md](points.md) | 積分與社群：團體 (青少一起讀經、團體獎)、個人 (月曆、積分圖、目標獎品)、好友、全體 (管理)、兌換 |
-| [journal.md](journal.md) | 靈修日記：寫、存、匯出、存到自選資料夾 (2026-10-14 起分頁列不顯示) |
 | [reminders.md](reminders.md) | 讀經提醒與推播 |
 | [account.md](account.md) | Google/Apple 登入 (含開機分流與登入中斷提示)、帳戶頁、青少/主堂、永久刪除帳號、登出、App 更新提示 |
 
@@ -62,7 +61,6 @@
 | 接續讀經 | 念完一章自動接當天下一段，最後一段念完就停 | 更多閱讀工具 (⋯) | Android、iOS | [narration.md](narration.md) |
 | 背景與鎖定畫面播放 | 離開讀經頁、關螢幕都繼續念，鎖定畫面可以控制 | 播放後自動 | Android、iOS | [narration.md](narration.md) |
 | 朗讀跟著走 | 畫面跟著念到的經節走並反白；手指滑開就停，按「回到朗讀處」再跟上 | 朗讀時的讀經頁 | Android、iOS | [narration.md](narration.md) |
-| 日記頁的朗讀控制 | 在日記頁控制同一段朗讀 (日記分頁 2026-10-14 起不在分頁列) | 日記頁播放鍵 | Android、iOS | [narration.md](narration.md) |
 | 靈修朗讀 | Azure 男聲/女聲逐段朗讀、共用速度；單段失敗退回手機語音，念到的段落反白 | 靈修分頁 ▶ | Android、iOS | [reader.md](reader.md) |
 
 ## 積分
@@ -83,15 +81,6 @@
 | 全體排名 (管理) | 管理者從帳戶頁「管理者」卡片進來，解鎖後看全體積分，每個人旁邊標主堂或青少，第二行是他的手機用哪一版、哪天打開 | 帳戶頁「管理者」卡片「全體 ›」| Android, iOS | [points.md](points.md) |
 | 獎品與兌換 | 獎品清單和兌換紀錄在 Google 試算表；紙本兌換後同工寫一列，可兌換積分跟著扣 | 試算表；App 的積分「自己」和「我的領取紀錄」 | Android、iOS | [points.md](points.md) |
 | 讀經統計與管理者 (試算表) | 試算表青少、主堂各一頁，每人一列讀經數字和手機、版本、最後打開；「管理者」打勾就是管理者，取消就撤銷 | 獎品試算表的讀經統計頁 | Android, iOS | [points.md](points.md) |
-
-## 日記
-
-| 功能 | 一句話 | 從哪裡進 | 平台 | 規格 |
-|---|---|---|---|---|
-| 靈修日記 | 每天一篇，**只存在自己的手機，不上傳伺服器**（隱私決定）；在讀經頁複製的經文可以一鍵插入 | 目前沒有入口 (2026-10-14 起分頁列不顯示；手機裡的日記都保留) | Android、iOS | [journal.md](journal.md) |
-| 歷史記錄 | 列出寫過的日子，點一天回去編輯 | 日記頁 | Android、iOS | [journal.md](journal.md) |
-| 匯出全部 | 把全部日記整理成一份 Markdown，用系統分享存起來或傳出去 | 日記頁「匯出全部」 | Android、iOS | [journal.md](journal.md) |
-| 同時存到我選的資料夾 | 每次存檔另外寫一份 Markdown 到自選資料夾 | 日記頁 | 只有 Android | [journal.md](journal.md) |
 
 ## 提醒
 

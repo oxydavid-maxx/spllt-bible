@@ -16,19 +16,15 @@ describe('feature list', () => {
     expect([...linked].filter((name) => !specs.includes(name))).toEqual([]);
   });
 
-  // The journal stays on the phone for privacy, a decision that lived only in conversation until an audit
-  // read the unused upload code as an unfinished bug. Each spec says why, not only what.
+  // A decision that lived only in conversation was once read as an unfinished bug by an audit. Each spec says why, not only what.
   it('gives every spec a decisions section', () => {
     expect(specs.filter((name) => !/^## 決定/m.test(readFileSync(`docs/features/${name}`, 'utf8')))).toEqual([]);
   });
 
-  it('documents the delivered 0.5.22 behavior and the journal privacy guard', () => {
+  it('documents the delivered 0.5.22 behavior', () => {
     const plan = readFileSync('docs/features/reading-plan.md', 'utf8');
-    const journal = readFileSync('docs/features/journal.md', 'utf8');
     expect(list).not.toContain('## 規劃中（0.5.22）');
     expect(plan).not.toContain('## 規劃中（0.5.22）');
     expect(plan).toContain('ReadingPlanSheet');
-    expect(journal).toContain('tests/tools/journalPrivacy.test.ts');
-    expect(journal).not.toContain('src/services/journalApiClient.ts');
   });
 });
