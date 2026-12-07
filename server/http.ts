@@ -12,7 +12,7 @@ import { seedMemberInvite, type MemberInviteSeed } from './membership';
 import type { PointPolicy } from '../src/domain/points';
 import { seedMemberGroupProfile, type MemberGroupProfileSeed } from './groups';
 import { createRemoteConfiguration } from './remoteConfiguration';
-import { createAdminAlert, devotionalRejectedText } from './adminAlert';
+import { createAdminAlert, devotionalPartialText, devotionalRejectedText } from './adminAlert';
 import { createDevotionalWatch } from './devotionalWatch';
 import { createReminderWorker, type ReminderWorkerTimer } from './reminderWorker';
 import type { PushDataSender } from './friendPush';
@@ -233,6 +233,7 @@ export function createHttpServer(options: { fixtureToken?: string; database?: Se
         lookup: lineApi ? lineApi.groupSummary : async () => { throw new Error('LINE_CHANNEL_ID_MISSING'); },
       }),
       ...(devotionalAudio ? { onSaved: (date: string) => { void warmDevotionalAudio(devotionalAudio, devotionalDir, date); } } : {}),
+      onPartial: (partial) => { void adminAlert({ ...devotionalPartialText(partial), key: `devotional-partial:${partial.date}` }); },
       onRejected: (rejection) => { void adminAlert({ ...devotionalRejectedText(rejection), key: `devotional-rejected:${rejection.date ?? 'unknown'}` }); },
       ...(bulletins ? { onImage: (image: LineImage) => bulletins.receive(image) } : {}) })
     : null;

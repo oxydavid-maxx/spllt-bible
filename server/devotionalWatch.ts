@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { devotionalMissingText, type AdminAlert } from './adminAlert';
 
@@ -23,12 +23,15 @@ export function devotionalMissingToday(devotionalDir: string, now: Date): string
 
 export function createDevotionalWatch(options: { devotionalDir: string; alert: AdminAlert; now?: () => Date; intervalMs?: number }) {
   const now = options.now ?? (() => new Date());
+  // Remembered on disk, so a restart after 08:00 does not tell the admins a second time.
+  const toldFile = (date: string) => join(options.devotionalDir, '.watch', `missing-${date}`);
   let told: string | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   const tick = async (): Promise<string | null> => {
     const missing = devotionalMissingToday(options.devotionalDir, now());
-    if (!missing || missing === told) return null;
+    if (!missing || missing === told || existsSync(toldFile(missing))) return null;
     told = missing;
+    try { mkdirSync(join(options.devotionalDir, '.watch'), { recursive: true }); writeFileSync(toldFile(missing), new Date().toISOString()); } catch { /* Telling once more beats not telling. */ }
     await options.alert({ ...devotionalMissingText(missing), key: `devotional-missing:${missing}` }).catch(() => undefined);
     return missing;
   };

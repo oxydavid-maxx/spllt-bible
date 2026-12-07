@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { LineImage } from './bulletins';
-import { readDevotionalPost, type DevotionalRejection } from './devotional';
+import { DEVOTIONAL_SECTION_NAMES, readDevotionalPost, type DevotionalRejection } from './devotional';
 import type { LineGroupDirectory } from './lineGroups';
 
 /**
@@ -40,6 +40,8 @@ export interface LineWebhookConfig {
    * files and this tells the admins at once, instead of a reader noticing the day is missing; not awaited.
    */
   onRejected?: (rejection: { reason: DevotionalRejection | 'UNREADABLE'; date: string | null }) => void;
+  /** A day saved with fewer than the usual three sections: shown as posted, and the admins hear which are missing. */
+  onPartial?: (partial: { date: string; missing: string[] }) => void;
 }
 
 export interface LineDelivery {
@@ -114,6 +116,11 @@ export function createLineWebhook(config: LineWebhookConfig) {
     await writeFile(partial, text, 'utf8');
     await rename(partial, target);
     log(`LINE_DEVOTIONAL_SAVED date=${post.date}`);
+    const missing = DEVOTIONAL_SECTION_NAMES.filter((heading) => !post.sections.some((section) => section.heading === heading));
+    if (missing.length > 0) {
+      log(`LINE_DEVOTIONAL_PARTIAL date=${post.date} sections=${post.sections.length}`);
+      try { config.onPartial?.({ date: post.date, missing }); } catch { /* Telling the admins never changes what LINE is told. */ }
+    }
     try { config.onSaved?.(post.date); } catch { /* Audio preparation never changes what LINE is told. */ }
   }
 

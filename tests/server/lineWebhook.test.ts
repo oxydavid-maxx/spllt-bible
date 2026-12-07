@@ -81,7 +81,16 @@ describe('LINE webhook for the pastor\'s daily 靈修', () => {
     expect(parseDevotionalPost(onlyMemory)?.sections.map((section) => section.heading)).toEqual(['背誦經文']);
     await deliver(groupText(onlyMemory));
     expect(readFileSync(join(dir, 'devotionals', '20300102.txt'), 'utf8')).toBe(onlyMemory);
-    expect(logs).toEqual(['LINE_DEVOTIONAL_SAVED date=2030-01-02']);
+    expect(logs).toEqual(['LINE_DEVOTIONAL_SAVED date=2030-01-02', 'LINE_DEVOTIONAL_PARTIAL date=2030-01-02 sections=1']);
+  });
+
+  it('tells the admins which sections a saved day is missing (a heading typed wrong lands here too)', async () => {
+    const partial: unknown[] = [];
+    webhook = createLineWebhook({ channelSecret: SECRET, devotionalDir: join(dir, 'devotionals'), groups: BOARD_ONLY, log: (line) => logs.push(line), onPartial: (item) => partial.push(item) });
+    await deliver(groupText(POST.replace('默想經文：', '默想：')));
+    expect(partial).toEqual([{ date: '2030-01-02', missing: ['默想經文'] }]);
+    await deliver(groupText(POST.replace('這是測試禱告。', '更正。')));
+    expect(partial).toHaveLength(1);
   });
 
   it('keeps the text of a post it cannot show and tells the admins why, without logging its words', async () => {

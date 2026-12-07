@@ -33,6 +33,7 @@ export interface DevotionalView extends Omit<DevotionalPost, 'youtubeId'> {
 const HEADER = /^📖🌾\s*《\s*(.+?)\s*》\s*$/u;
 const DATE_LINE = /^(\d{4})\.(\d{1,2})\.(\d{1,2})\s*\((.)\)\s*讀經[:：]\s*(.+?)\s*$/u;
 const SECTION_NAMES = ['背誦經文', '默想經文', '用經文禱告'] as const;
+export const DEVOTIONAL_SECTION_NAMES: readonly string[] = SECTION_NAMES;
 const SECTION_LINE = /^(背誦經文|默想經文|用經文禱告)\s*[:：]\s*(.*)$/u;
 const YOUTUBE = /https?:\/\/(?:youtu\.be\/|(?:www\.|m\.)?youtube\.com\/watch\?v=)([\w-]{11})\S*/gu;
 const YOUTUBE_ID = /^[\w-]{11}$/;

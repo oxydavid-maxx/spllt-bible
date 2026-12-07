@@ -17,6 +17,7 @@ export function createAdminAlert(options: { db: DatabaseSync; adminMemberIds: ()
   return async ({ title, body, key }) => {
     const ids = [...new Set(options.adminMemberIds())];
     if (ids.length === 0) { log(`ADMIN_ALERT_NO_ADMIN key=${key}`); return { sent: 0, failed: 0 }; }
+    if (!options.senders.android && !options.senders.ios) { log(`ADMIN_ALERT_NO_SENDER key=${key}`); return { sent: 0, failed: 0 }; }
     const tokens = options.db.prepare(`SELECT token, platform FROM device_delivery_tokens WHERE revoked_at IS NULL AND member_id IN (${ids.map(() => '?').join(',')})`)
       .all(...ids) as Array<{ token: string; platform: string }>;
     let sent = 0;
@@ -32,7 +33,8 @@ export function createAdminAlert(options: { db: DatabaseSync; adminMemberIds: ()
         log(`ADMIN_ALERT_FAILED ${(error instanceof Error ? /^[A-Z][A-Z0-9_]*/.exec(error.message)?.[0] : null) ?? 'TRANSPORT_ERROR'}`);
       }
     }));
-    log(`ADMIN_ALERT key=${key} sent=${sent} failed=${failed}`);
+    // Nobody reached is the very problem this exists for, so it gets its own word in the log.
+    log(sent === 0 ? `ADMIN_ALERT_NO_DEVICE key=${key} tokens=${tokens.length} failed=${failed}` : `ADMIN_ALERT key=${key} sent=${sent} failed=${failed}`);
     return { sent, failed };
   };
 }
@@ -48,6 +50,10 @@ export function devotionalRejectedText(rejection: { reason: string; date: string
     UNREADABLE: '開頭不是《標題》',
   };
   return { title: `${day}靈修沒收進 App`, body: `${why[rejection.reason] ?? rejection.reason}。原文已存在後台 .rejected 資料夾。` };
+}
+
+export function devotionalPartialText(partial: { date: string; missing: string[] }): { title: string; body: string } {
+  return { title: `${Number(partial.date.slice(5, 7))}/${Number(partial.date.slice(8, 10))} 靈修只收到部分段落`, body: `缺${partial.missing.join('、')}，已照傳道的原文顯示。如果是段落標題打錯，請更正後重貼。` };
 }
 
 /** Monday to Saturday, the day's 靈修 is expected by 08:00 Taipei; Sunday has none. */

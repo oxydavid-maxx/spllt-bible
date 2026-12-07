@@ -40,6 +40,9 @@ describe('telling the admins when a day\'s 靈修 did not arrive (2026-12-07)', 
     expect(await watch.tick()).toBe('2026-12-07');
     expect(await watch.tick()).toBeNull();
     expect(alert).toHaveBeenCalledWith({ title: '12/7 靈修 08:00 還沒進 App', body: expect.any(String), key: 'devotional-missing:2026-12-07' });
+    // A restart the same morning remembers it already told.
+    expect(await createDevotionalWatch({ devotionalDir: dir, alert, now: () => now }).tick()).toBeNull();
+    expect(alert).toHaveBeenCalledTimes(1);
     writeFileSync(join(dir, '20261208.txt'), 'x');
     now = new Date('2026-12-08T00:05:00Z');
     expect(await watch.tick()).toBeNull();
