@@ -58,8 +58,8 @@ describe('reading the pastor\'s post by rule', () => {
     expect(parseDevotionalPost(`${POST}\nhttps://youtu.be/ARTKg-qWnZU`)?.youtubeId).toBe('hMjd_SqVje8');
   });
 
-  it('takes a heading with 今日 or 今天 in front (2026-12-08 was 「今日背誦經文：」)', () => {
-    const today = POST.replace('背誦經文： ', '今日背誦經文：').replace('默想經文：', '今天默想經文：');
+  it('takes a heading with a few characters in front (2026-12-08 was 「今日背誦經文：」)', () => {
+    const today = POST.replace('背誦經文： ', '今日背誦經文：').replace('默想經文：', '本週默想經文:').replace('用經文禱告：', '今天的用經文禱告：');
     expect(parseDevotionalPost(today)?.sections.map((section) => section.heading)).toEqual(['背誦經文', '默想經文', '用經文禱告']);
     expect(parseDevotionalPost(today)?.sections[0].paragraphs[0]).toBe('測試書 1:1 第一節背誦。');
   });
