@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDatabase } from '../../server/db';
 import { createApiHandler } from '../../server/routes';
-import { createSongTitleLookup, devotionalPlayerPage, devotionalPlayerResponse, parseDevotionalPost, shortSongTitle } from '../../server/devotional';
+import { createSongTitleLookup, devotionalPlayerPage, devotionalPlayerResponse, parseDevotionalPost, readDevotionalPost, shortSongTitle } from '../../server/devotional';
 
 // A made-up post in the pastor's format. The real posts live only on the backend host.
 const POST = [
@@ -42,11 +42,20 @@ describe('reading the pastor\'s post by rule', () => {
     expect(parseDevotionalPost(POST.replace(/\n/g, '\r\n'))?.date).toBe('2026-10-14');
   });
 
-  it('treats a post that does not match the format as missing', () => {
+  it('treats a post the app could not show as missing, and says why', () => {
     expect(parseDevotionalPost(POST.replace('📖🌾 《 溪邊的樹 》', '早安'))).toBeNull();
-    expect(parseDevotionalPost(POST.replace('默想經文：', '想一想：'))).toBeNull();
-    expect(parseDevotionalPost(POST.replace('https://youtu.be/hMjd_SqVje8?si=abc', ''))).toBeNull();
-    expect(parseDevotionalPost(`${POST}\nhttps://youtu.be/ARTKg-qWnZU`)).toBeNull();
+    expect(readDevotionalPost(POST.replace('📖🌾 《 溪邊的樹 》', '早安'))).toBeNull();
+    expect(readDevotionalPost(POST.replace('2026.10.14 (三) 讀經：彼前5、詩118', '今天'))).toEqual({ rejected: 'DATE_LINE', date: null });
+    expect(readDevotionalPost(POST.replace('https://youtu.be/hMjd_SqVje8?si=abc', ''))).toEqual({ rejected: 'NO_SONG', date: '2026-10-14' });
+    const noSection = POST.replace('背誦經文：', '背誦').replace('默想經文：', '默想').replace('用經文禱告：', '禱告');
+    expect(readDevotionalPost(noSection)).toEqual({ rejected: 'NO_SECTIONS', date: '2026-10-14' });
+  });
+
+  it('shows whatever sections the pastor posted, in the usual order (2026-12-07 had only 背誦經文)', () => {
+    const onlyMemory = POST.split('\n').slice(0, 7).concat('https://youtu.be/hMjd_SqVje8').join('\n');
+    expect(parseDevotionalPost(onlyMemory)?.sections).toEqual([{ heading: '背誦經文', paragraphs: ['測試書 1:1 第一節背誦。', '1:2 第二節背誦。'] }]);
+    expect(parseDevotionalPost(POST.replace('默想經文：', '想一想：'))?.sections.map((section) => section.heading)).toEqual(['背誦經文', '用經文禱告']);
+    expect(parseDevotionalPost(`${POST}\nhttps://youtu.be/ARTKg-qWnZU`)?.youtubeId).toBe('hMjd_SqVje8');
   });
 
   it('shortens the YouTube title to the song', () => {

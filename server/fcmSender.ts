@@ -19,6 +19,8 @@ export interface FcmDataMessage {
 export interface FcmSender {
   send: (token: string, payload: FcmReminderPayload, options?: { ttlSeconds?: number }) => Promise<{ messageId: string | null }>;
   sendData: (token: string, message: FcmDataMessage) => Promise<{ messageId: string | null }>;
+  /** A plain notification the phone shows by itself, for the admins' own alerts (server/adminAlert.ts). */
+  sendNotification: (token: string, notification: { title: string; body: string; collapseKey?: string }) => Promise<{ messageId: string | null }>;
 }
 
 export function createFcmSender(config: { projectId: string; getAccessToken: () => Promise<string>; fetchImpl?: typeof fetch; enabled?: boolean }): FcmSender {
@@ -52,6 +54,14 @@ export function createFcmSender(config: { projectId: string; getAccessToken: () 
         token,
         data: message.data,
         android: { ttl: ttl(message.ttlSeconds, 300), ...(message.collapseKey ? { collapse_key: message.collapseKey } : {}), ...(message.priority ? { priority: message.priority } : {}) },
+      });
+    },
+    sendNotification(token, notification) {
+      // A notification block, so Android shows it without the app's code: older apps then show it too.
+      return post({
+        token,
+        notification: { title: notification.title, body: notification.body },
+        android: { ttl: ttl(3600, 3600), priority: 'HIGH', ...(notification.collapseKey ? { collapse_key: notification.collapseKey } : {}) },
       });
     },
   };

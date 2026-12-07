@@ -12,6 +12,8 @@ import { seedMemberInvite, type MemberInviteSeed } from './membership';
 import type { PointPolicy } from '../src/domain/points';
 import { seedMemberGroupProfile, type MemberGroupProfileSeed } from './groups';
 import { createRemoteConfiguration } from './remoteConfiguration';
+import { createAdminAlert, devotionalRejectedText } from './adminAlert';
+import { createDevotionalWatch } from './devotionalWatch';
 import { createReminderWorker, type ReminderWorkerTimer } from './reminderWorker';
 import type { PushDataSender } from './friendPush';
 import type { ApnsAlertSender } from './apnsSender';
@@ -134,6 +136,19 @@ export function createHttpServer(options: { fixtureToken?: string; database?: Se
   const remoteStatus = reminderDelivery?.enabled && autostart ? 'REMOTE_READY' as const : 'REMOTE_PENDING' as const;
   const worker = reminderDelivery?.enabled ? createReminderWorker({ db: database.db, send: reminderDelivery.send, now: options.reminderWorker?.now, intervalMs: options.reminderWorker?.intervalMs, timer: options.reminderWorker?.timer }) : null;
 
+  // The owner's own devices hear when a day's 靈修 did not make it into the app (server/adminAlert.ts, 2026-12-07).
+  const alertAdminMemberIds = (): string[] => {
+    const ids = new Set(process.env.QINGMU_ADMIN_MEMBER_IDS?.split(',').map((value) => value.trim()).filter(Boolean) ?? []);
+    if (adminGoogleSubjects && adminGoogleSubjects.length > 0) {
+      const rows = database.db.prepare(`SELECT member_id FROM identity_bindings WHERE provider='google' AND subject IN (${adminGoogleSubjects.map(() => '?').join(',')})`).all(...adminGoogleSubjects) as Array<{ member_id: string }>;
+      for (const row of rows) ids.add(row.member_id);
+    }
+    return [...ids];
+  };
+  const adminAlert = createAdminAlert({ db: database.db, adminMemberIds: alertAdminMemberIds,
+    senders: { ...(remoteConfig.pushAlert ? { android: remoteConfig.pushAlert } : {}), ...(pushIos ? { ios: pushIos } : {}) } });
+  const devotionalWatch = devotionalDir && !options.fixtureToken ? createDevotionalWatch({ devotionalDir, alert: adminAlert }) : null;
+
   const appleKeyFile = process.env.QINGMU_APPLE_SIGNIN_KEY_FILE;
   const appleKeyId = process.env.QINGMU_APPLE_SIGNIN_KEY_ID;
   const appleTeamId = process.env.QINGMU_APPLE_SIGNIN_TEAM_ID;
@@ -218,6 +233,7 @@ export function createHttpServer(options: { fixtureToken?: string; database?: Se
         lookup: lineApi ? lineApi.groupSummary : async () => { throw new Error('LINE_CHANNEL_ID_MISSING'); },
       }),
       ...(devotionalAudio ? { onSaved: (date: string) => { void warmDevotionalAudio(devotionalAudio, devotionalDir, date); } } : {}),
+      onRejected: (rejection) => { void adminAlert({ ...devotionalRejectedText(rejection), key: `devotional-rejected:${rejection.date ?? 'unknown'}` }); },
       ...(bulletins ? { onImage: (image: LineImage) => bulletins.receive(image) } : {}) })
     : null;
   const server = createServer(async (request, response) => {
@@ -270,8 +286,10 @@ export function createHttpServer(options: { fixtureToken?: string; database?: Se
     response.end(result.binaryBody ?? JSON.stringify(result.body));
   });
   if (worker && autostart) worker.start();
+  devotionalWatch?.start();
   let databaseClosing: Promise<void> | null = null;
   const closeDatabase = () => {
+    devotionalWatch?.stop();
     databaseClosing ??= Promise.allSettled([worker?.stop()]).then(() => { database.close(); });
     return databaseClosing;
   };

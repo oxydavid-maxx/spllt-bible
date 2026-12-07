@@ -33,6 +33,7 @@
 | `server/authBoundary.ts` | 驗 fixture、Google、裝置/舊 session，回傳會員身分或認證錯誤 | `routes.ts` |
 | `server/bibleCacheBackfill.ts` | 照書卷清單把一個譯本的每一章經由 `officialBibleAdapter.ts` 讀一次，寫進後端讀的 `bible-cache/<譯本>/`；已存的不問 bible.com，每抓一章停一下，連續失敗就停 | `scripts/bible-cache-backfill.ts` (手動跑一次，不在 HTTP 請求內) |
 | `server/bulletinAccess.ts` | 簽發與驗證週刊相容 cookie，供不帶圖片 Bearer 的舊版 App 使用 | `routes.ts` 的週刊清單/圖片路徑 |
+| `server/adminAlert.ts` | 推播給設定檔裡的管理員 (Android 一般通知、iPhone APNs)；靈修收不進來、早上還沒進來的提醒文字 | `http.ts`、`devotionalWatch.ts`、`remoteConfiguration.ts` 引用型別 |
 | `server/bulletins.ts` | 聚合同發送者、時間相近的 A4 圖為週刊；檔案儲存、保留最近 8 週、讀清單與原圖 | `http.ts`、`routes.ts`、`bulletinsResize.ts`；`lineWebhook.ts` 引用圖片型別；`scripts/ios/make-bulletin-fixture.ts`、`scripts/ios/check-bulletin-requests.ts` |
 | `server/bulletinsImage.ts` | 尋找與載入純 JS `jimp-compact`，提供週刊圖片工具型別 | `bulletinsResize.ts` 尋找套件；`scripts/ios/make-bulletin-fixture.ts`、`scripts/ios/check-bulletin-viewer.ts` 載入工具 |
 | `server/bulletinsResize.ts` | 以 worker thread 串行製作 720/1080/1440 寬週刊副本，存原圖旁；等待超時或不可解碼退回原圖 | `routes.ts`；`scripts/ios/make-bulletin-fixture.ts` 預製 fixture 副本 |
@@ -44,6 +45,7 @@
 | `server/contentRegistry.ts` | 保存章節音訊觀測資料與有效期限，按譯本/USFM 查能力證據 | `contentCapabilities.ts` |
 | `server/db.ts` | 建庫、加欄、回填舊 operation fingerprint、建立計畫與選配種子資料；提供關閉函式 | `http.ts`；其他 API 模組引用資料庫/種子型別 |
 | `server/devotional.ts` | 解析靈修原文與詩歌連結、讀每日文字檔、查快取歌名/頻道；提供公開 YouTube 播放器頁 | `routes.ts`、`http.ts`、`lineWebhook.ts`、`devotionalAudio.ts` |
+| `server/devotionalWatch.ts` | 週一到週六台北 08:00 起，今天的靈修檔還沒有就推播管理員一次 | `http.ts` |
 | `server/devotionalAudio.ts` | Azure Speech 合成段落、以內容雜湊快取 MP3、全程序串行佇列、雙聲音預熱 | `http.ts` 啟動/收文預熱；`routes.ts` 音訊 API |
 | `server/devotionProgress.ts` | 靈修完成讀寫、群體每日讀經人數/團體獎與歷史分數；靈修不寫積分帳 | `routes.ts`；`rewardSheetStats.ts` 取每月讀經天數 |
 | `server/eventRegistrations.ts` | 驗表單同步 key 或 Google 身分與 audience；解析日期、比對姓名、替換報名與總數，只回自己的好友 | `http.ts` 組裝同步身分；`routes.ts` 同步/會員報名 API |

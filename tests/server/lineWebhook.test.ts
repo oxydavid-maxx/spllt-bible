@@ -76,11 +76,25 @@ describe('LINE webhook for the pastor\'s daily 靈修', () => {
     expect(readdirSync(dir)).toEqual([]);
   });
 
-  it('notes a post that looks like a 靈修 but does not parse, without writing its text anywhere', async () => {
-    const broken = POST.replace('用經文禱告：', '禱告：');
-    expect((await deliver(groupText(broken))).status).toBe(200);
-    expect(readdirSync(dir)).toEqual([]);
-    expect(logs).toEqual(['LINE_DEVOTIONAL_REJECTED reason=FORMAT']);
+  it('saves a day that has only 背誦經文, as the pastor posted it (2026-12-07)', async () => {
+    const onlyMemory = POST.split('\n').filter((_, index) => index < 4 || index === 9).join('\n');
+    expect(parseDevotionalPost(onlyMemory)?.sections.map((section) => section.heading)).toEqual(['背誦經文']);
+    await deliver(groupText(onlyMemory));
+    expect(readFileSync(join(dir, 'devotionals', '20300102.txt'), 'utf8')).toBe(onlyMemory);
+    expect(logs).toEqual(['LINE_DEVOTIONAL_SAVED date=2030-01-02']);
+  });
+
+  it('keeps the text of a post it cannot show and tells the admins why, without logging its words', async () => {
+    const rejected: unknown[] = [];
+    webhook = createLineWebhook({ channelSecret: SECRET, devotionalDir: join(dir, 'devotionals'), groups: BOARD_ONLY, log: (line) => logs.push(line), onRejected: (rejection) => rejected.push(rejection) });
+    const noSong = POST.replace('https://youtu.be/abcdefghijk', '');
+    expect((await deliver(groupText(noSong))).status).toBe(200);
+    expect(readdirSync(join(dir, 'devotionals'))).toEqual(['.rejected']);
+    const kept = readdirSync(join(dir, 'devotionals', '.rejected'));
+    expect(kept).toHaveLength(1);
+    expect(readFileSync(join(dir, 'devotionals', '.rejected', kept[0]), 'utf8')).toBe(noSong.trim());
+    expect(logs).toEqual(['LINE_DEVOTIONAL_REJECTED reason=NO_SONG date=2030-01-02']);
+    expect(rejected).toEqual([{ reason: 'NO_SONG', date: '2030-01-02' }]);
     expect(logs.join('\n')).not.toContain('測試');
   });
 
@@ -100,7 +114,7 @@ describe('LINE webhook for the pastor\'s daily 靈修', () => {
     await deliver(groupText(POST));
     await deliver(groupText(POST));
     await deliver(groupText(POST.replace('這是測試禱告。', '這是更正後的測試禱告。')));
-    await deliver(groupText(POST.replace('背誦經文：', '')));
+    await deliver(groupText(POST.replace('https://youtu.be/abcdefghijk', '')));
     expect(saved).toEqual(['2030-01-02', '2030-01-02']);
   });
 
