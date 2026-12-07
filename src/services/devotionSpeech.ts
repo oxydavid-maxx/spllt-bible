@@ -88,6 +88,8 @@ export function createDevotionSpeech(engine: SpeechEngine, onFinished: (date: st
       token += 1; engine.stop();
       units = speechUnits(post);
       spoken = units.map((unit) => isSpokenSection(post.sections[unit.section]?.heading ?? ''));
+      // A day with only 背誦經文 (2026-12-07) is read aloud too; skipping it would leave nothing to hear.
+      if (!spoken.some(Boolean)) spoken = units.map(() => true);
       plan = readAlongPlan(post);
       snapshot = Object.freeze({ status: 'idle', index: -1, date, part: -1 });
       speakFrom(Math.max(0, Math.min(from, units.length)));

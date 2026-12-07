@@ -52,6 +52,15 @@ describe('reading the 靈修 aloud', () => {
     expect(finished).toHaveBeenCalledExactlyOnceWith('2026-10-14');
   });
 
+  // 2026-12-07 had only 背誦經文: skipping it would leave nothing to hear, so a day like that is read whole.
+  it('reads 背誦經文 when it is the only section', () => {
+    const { engine, spoken } = fakeEngine();
+    const speech = createDevotionSpeech(engine, vi.fn());
+    speech.start('2026-12-07', { ...post, sections: [post.sections[0]] });
+    expect(speech.getSnapshot()).toMatchObject({ status: 'speaking', index: 0 });
+    expect(spoken.map((item) => item.text)).toEqual(['測試題目。背誦經文。第一段']);
+  });
+
   it('pauses by stopping the paragraph, ignores its late report, and resumes from that paragraph’s start', () => {
     const { engine, spoken } = fakeEngine();
     const finished = vi.fn();

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { LineImage } from './bulletins';
-import { parseDevotionalPost } from './devotional';
+import { DEVOTIONAL_SECTION_NAMES, readDevotionalPost, type DevotionalRejection } from './devotional';
 import type { LineGroupDirectory } from './lineGroups';
 
 /**
@@ -35,6 +35,13 @@ export interface LineWebhookConfig {
   onSaved?: (date: string) => void;
   /** A photo posted in the 公布欄 group (the 週刊, server/bulletins.ts); not awaited, so LINE is answered at once. */
   onImage?: (image: LineImage) => Promise<void>;
+  /**
+   * A post that looks like the 靈修 but cannot be shown (2026-12-07). Its text is kept in .rejected/ beside the days'
+   * files and this tells the admins at once, instead of a reader noticing the day is missing; not awaited.
+   */
+  onRejected?: (rejection: { reason: DevotionalRejection | 'UNREADABLE'; date: string | null }) => void;
+  /** A day saved with fewer than the usual three sections: shown as posted, and the admins hear which are missing. */
+  onPartial?: (partial: { date: string; missing: string[] }) => void;
 }
 
 export interface LineDelivery {
@@ -83,11 +90,20 @@ export function createLineWebhook(config: LineWebhookConfig) {
 
   async function save(message: string): Promise<void> {
     const text = message.trim();
-    const post = parseDevotionalPost(text);
-    if (!post) {
-      log('LINE_DEVOTIONAL_REJECTED reason=FORMAT');
+    const reading = readDevotionalPost(text);
+    if (!reading || 'rejected' in reading) {
+      const reason = reading ? reading.rejected : 'UNREADABLE';
+      const date = reading ? reading.date : null;
+      log(`LINE_DEVOTIONAL_REJECTED reason=${reason}${date ? ` date=${date}` : ''}`);
+      try {
+        const dir = join(config.devotionalDir, '.rejected');
+        await mkdir(dir, { recursive: true });
+        await writeFile(join(dir, `${new Date().toISOString().replace(/[:.]/g, '-')}-${reason}.txt`), text, 'utf8');
+      } catch { log('LINE_DEVOTIONAL_REJECTED_NOT_KEPT'); }
+      try { config.onRejected?.({ reason, date }); } catch { /* Telling the admins never changes what LINE is told. */ }
       return;
     }
+    const { post } = reading;
     const target = join(config.devotionalDir, `${post.date.replace(/-/g, '')}.txt`);
     const previous = await readFile(target, 'utf8').catch(() => null);
     if (previous === text) {
@@ -100,6 +116,11 @@ export function createLineWebhook(config: LineWebhookConfig) {
     await writeFile(partial, text, 'utf8');
     await rename(partial, target);
     log(`LINE_DEVOTIONAL_SAVED date=${post.date}`);
+    const missing = DEVOTIONAL_SECTION_NAMES.filter((heading) => !post.sections.some((section) => section.heading === heading));
+    if (missing.length > 0) {
+      log(`LINE_DEVOTIONAL_PARTIAL date=${post.date} sections=${post.sections.length}`);
+      try { config.onPartial?.({ date: post.date, missing }); } catch { /* Telling the admins never changes what LINE is told. */ }
+    }
     try { config.onSaved?.(post.date); } catch { /* Audio preparation never changes what LINE is told. */ }
   }
 

@@ -33,6 +33,7 @@ export interface DevotionalView extends Omit<DevotionalPost, 'youtubeId'> {
 const HEADER = /^📖🌾\s*《\s*(.+?)\s*》\s*$/u;
 const DATE_LINE = /^(\d{4})\.(\d{1,2})\.(\d{1,2})\s*\((.)\)\s*讀經[:：]\s*(.+?)\s*$/u;
 const SECTION_NAMES = ['背誦經文', '默想經文', '用經文禱告'] as const;
+export const DEVOTIONAL_SECTION_NAMES: readonly string[] = SECTION_NAMES;
 const SECTION_LINE = /^(背誦經文|默想經文|用經文禱告)\s*[:：]\s*(.*)$/u;
 const YOUTUBE = /https?:\/\/(?:youtu\.be\/|(?:www\.|m\.)?youtube\.com\/watch\?v=)([\w-]{11})\S*/gu;
 const YOUTUBE_ID = /^[\w-]{11}$/;
@@ -43,15 +44,25 @@ export function isDevotionalDate(value: string): boolean {
   return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(value);
 }
 
-export function parseDevotionalPost(text: string): DevotionalPost | null {
+/** Why a post that starts like the 靈修 could not be shown; the server keeps its text and tells the admins. */
+export type DevotionalRejection = 'DATE_LINE' | 'DATE' | 'NO_SECTIONS' | 'NO_SONG';
+
+export type DevotionalReading = { post: DevotionalPost } | { rejected: DevotionalRejection; date: string | null };
+
+/**
+ * Whatever the pastor posts is what the app shows (維護者 2026-12-07): the sections present are kept in their
+ * usual order and a missing one is left out. 2026-11-27 and 2026-12-07 had only 背誦經文 and were thrown away whole.
+ * Only a post the app could not show at all is refused: no date line, no section, or no song (older apps need one).
+ * With more than one song link the first is the day's song.
+ */
+export function readDevotionalPost(text: string): DevotionalReading | null {
   const lines = text.replace(/\r\n?/g, '\n').split('\n').map((line) => line.trim());
   const header = lines[0] ? HEADER.exec(lines[0]) : null;
+  if (!header) return null;
   const dateLine = lines[1] ? DATE_LINE.exec(lines[1]) : null;
-  if (!header || !dateLine) return null;
-  const videos = [...text.matchAll(YOUTUBE)].map((match) => match[1]);
-  if (new Set(videos).size !== 1) return null;
+  if (!dateLine) return { rejected: 'DATE_LINE', date: null };
   const date = `${dateLine[1]}-${dateLine[2].padStart(2, '0')}-${dateLine[3].padStart(2, '0')}`;
-  if (!isDevotionalDate(date)) return null;
+  if (!isDevotionalDate(date)) return { rejected: 'DATE', date: null };
   const bodies = new Map<string, string[]>();
   let current: string | null = null;
   for (const line of lines.slice(2)) {
@@ -66,10 +77,17 @@ export function parseDevotionalPost(text: string): DevotionalPost | null {
   const sections: DevotionalSection[] = [];
   for (const heading of SECTION_NAMES) {
     const paragraphs = joinParagraphs(bodies.get(heading) ?? []);
-    if (paragraphs.length === 0) return null;
-    sections.push({ heading, paragraphs });
+    if (paragraphs.length > 0) sections.push({ heading, paragraphs });
   }
-  return { date, weekday: dateLine[4], passages: dateLine[5], title: header[1], sections, youtubeId: videos[0] };
+  if (sections.length === 0) return { rejected: 'NO_SECTIONS', date };
+  const videos = [...text.matchAll(YOUTUBE)].map((match) => match[1]);
+  if (videos.length === 0) return { rejected: 'NO_SONG', date };
+  return { post: { date, weekday: dateLine[4], passages: dateLine[5], title: header[1], sections, youtubeId: videos[0] } };
+}
+
+export function parseDevotionalPost(text: string): DevotionalPost | null {
+  const reading = readDevotionalPost(text);
+  return reading && 'post' in reading ? reading.post : null;
 }
 
 function joinParagraphs(lines: string[]): string[] {

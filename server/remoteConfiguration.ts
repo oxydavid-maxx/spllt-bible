@@ -1,3 +1,4 @@
+import type { AndroidAlertSender } from './adminAlert';
 import { statSync } from 'node:fs';
 import { createServiceAccountAccessTokenProvider, resolveFcmCredentialFile } from './fcmAuth';
 import { createFcmSender } from './fcmSender';
@@ -24,7 +25,7 @@ function createApnsConfiguration(env: Record<string, string | undefined>): ApnsA
     return (await sender).send(token, alert);
   };
 }
-export function createRemoteConfiguration(env: Record<string, string | undefined> = process.env): { status: 'REMOTE_PENDING' | 'REMOTE_READY'; senderConfigured: boolean; dispatcherEnabled: boolean; pendingReasons: string[]; delivery: { enabled: true; send: MeetingSender } | null; push: PushDataSender | null; pushIos: ApnsAlertSender | null } {
+export function createRemoteConfiguration(env: Record<string, string | undefined> = process.env): { status: 'REMOTE_PENDING' | 'REMOTE_READY'; senderConfigured: boolean; dispatcherEnabled: boolean; pendingReasons: string[]; delivery: { enabled: true; send: MeetingSender } | null; push: PushDataSender | null; pushIos: ApnsAlertSender | null; pushAlert?: AndroidAlertSender } {
   const pushIos = createApnsConfiguration(env);
   const projectId = env.QINGMU_FCM_PROJECT_ID?.trim();
   const credentialFile = resolveFcmCredentialFile(env);
@@ -41,5 +42,6 @@ export function createRemoteConfiguration(env: Record<string, string | undefined
   // App events (a new friend) need only the sender, not the meeting dispatcher: they are sent when
   // they happen, never on a schedule. An hour is long enough for a phone that was briefly offline.
   const push: PushDataSender = (token, data) => sender.sendData(token, { data, ttlSeconds: 3600, priority: 'HIGH', ...(data.friendMemberId ? { collapseKey: `friend:${data.friendMemberId}` } : {}) });
-  return { status: dispatcherEnabled ? 'REMOTE_READY' : 'REMOTE_PENDING', senderConfigured: true, dispatcherEnabled, pendingReasons: reasons, delivery: { enabled: true, send: (token, payload) => sender.send(token, payload, { ttlSeconds: 300 }) }, push, pushIos };
+  const pushAlert: AndroidAlertSender = (token, alert) => sender.sendNotification(token, alert);
+  return { status: dispatcherEnabled ? 'REMOTE_READY' : 'REMOTE_PENDING', senderConfigured: true, dispatcherEnabled, pendingReasons: reasons, delivery: { enabled: true, send: (token, payload) => sender.send(token, payload, { ttlSeconds: 300 }) }, push, pushIos, pushAlert };
 }
