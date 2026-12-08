@@ -34,7 +34,8 @@ const HEADER = /^📖🌾\s*《\s*(.+?)\s*》\s*$/u;
 const DATE_LINE = /^(\d{4})\.(\d{1,2})\.(\d{1,2})\s*\((.)\)\s*讀經[:：]\s*(.+?)\s*$/u;
 const SECTION_NAMES = ['背誦經文', '默想經文', '用經文禱告'] as const;
 export const DEVOTIONAL_SECTION_NAMES: readonly string[] = SECTION_NAMES;
-const SECTION_LINE = /^(背誦經文|默想經文|用經文禱告)\s*[:：]\s*(.*)$/u;
+// 「今日背誦經文：」 (2026-12-08) is the same heading: up to four characters in front (今日、本週、今天的) are dropped.
+const SECTION_LINE = /^[^\s:：]{0,4}?(背誦經文|默想經文|用經文禱告)\s*[:：]\s*(.*)$/u;
 const YOUTUBE = /https?:\/\/(?:youtu\.be\/|(?:www\.|m\.)?youtube\.com\/watch\?v=)([\w-]{11})\S*/gu;
 const YOUTUBE_ID = /^[\w-]{11}$/;
 // A line this short ends the previous one (「阿們！」 under 「…奉主耶穌基督的名。」).
