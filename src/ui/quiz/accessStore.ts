@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { subscribeAppActive } from '../../services/appVisibility';
 import { runtimeConfig } from '../../config/runtime';
-import { useAuthSnapshot } from '../../services/authSession';
+import { registerAuthLifecycleListener, useAuthSnapshot } from '../../services/authSession';
 import { createQuizClient, type QuizClient } from '../../services/quizClient';
-import { LEGACY_ACCESS, readMemberAccess, type MemberAccess } from '../../domain/quiz';
+import { failedAccessStatus, LEGACY_ACCESS, readMemberAccess, type AccessStatus, type MemberAccess } from '../../domain/quiz';
+export type { AccessStatus };
 
 /**
  * What the signed-in member sees (光佑 2026-12-12): which tabs, 答題, the 加入 screen, the testers' switch. Shared by
@@ -11,18 +12,38 @@ import { LEGACY_ACCESS, readMemberAccess, type MemberAccess } from '../../domain
  *
  * Until the first answer the phone uses what it last saw of this member, and with nothing seen, the app as it
  * always was (three tabs). A failed read keeps what is shown: nobody loses a tab to a bad connection.
+ *
+ * One case is different (`unreadable`): the member signed in just now, on this phone, and the server never said
+ * what they see. They may be a new member who belongs at the 加入 screen, for whom the three tabs would only show
+ * refusals. So the app shows the reader and a line to try again, not the three tabs. An account that was already
+ * signed in before (a restored session) is an account from before, and keeps the app as it always was.
  */
-export interface AccessSnapshot { key: string | null; status: 'idle' | 'loading' | 'ready' | 'error'; access: MemberAccess; waiting: boolean; }
+export interface AccessSnapshot { key: string | null; status: AccessStatus; access: MemberAccess; waiting: boolean; }
+
+
+// Members who signed in during this run of the app (not restored from the phone's saved session).
+const signedInHere = new Set<string>();
+let listening = false;
+function listenForSignIn(): void {
+  if (listening) return;
+  listening = true;
+  registerAuthLifecycleListener((change) => {
+    // A session of the same member replaced by a newer one (the credential upgrade) is not a sign-in.
+    if ((change.reason === 'session-start' || change.reason === 'session-switch') && change.current && change.previous?.memberId !== change.current.memberId) signedInHere.add(change.current.memberId);
+  });
+}
 
 const IDLE: AccessSnapshot = Object.freeze({ key: null, status: 'idle', access: LEGACY_ACCESS, waiting: false });
 let snapshot: AccessSnapshot = IDLE;
 let generation = 0;
 let pending: string | null = null;
+/** The key whose access is known, from the server or from what this phone remembered. */
+let known: string | null = null;
 const listeners = new Set<() => void>();
 const publish = (next: AccessSnapshot) => { snapshot = Object.freeze(next); listeners.forEach((listener) => listener()); };
 
 /** For tests: forget the member. */
-export function resetAccessStore(): void { generation++; pending = null; snapshot = IDLE; if (retryTimer) clearTimeout(retryTimer); retryTimer = null; listeners.forEach((listener) => listener()); }
+export function resetAccessStore(): void { generation++; pending = null; snapshot = IDLE; known = null; signedInHere.clear(); if (retryTimer) clearTimeout(retryTimer); retryTimer = null; listeners.forEach((listener) => listener()); }
 
 const KEY_PREFIX = 'qingmu.access.v1.';
 // SecureStore keys take only alphanumerics, '.', '-' and '_'; member IDs include ':' (same rule as congregationMemory).
@@ -59,13 +80,14 @@ function load(key: string, memberId: string, client: Client, revision: number | 
   void (async () => {
     if (first) {
       const seen = await recall(memberId);
-      if (seen && generation === request && snapshot.key === key && snapshot.status === 'loading') publish({ ...snapshot, access: seen });
+      if (seen && generation === request && snapshot.key === key && snapshot.status === 'loading') { known = key; publish({ ...snapshot, access: seen }); }
     }
     try {
       const access = await client.getAccess();
       // The red dot: one small read, only for a member who has the tab.
       const waiting = access.quiz ? await client.isWaiting().catch(() => snapshot.key === key && snapshot.waiting) : false;
       if (generation !== request || snapshot.key !== key) return;
+      known = key;
       publish({ key, status: 'ready', access, waiting });
       void remember(memberId, access);
     } catch (reason) {
@@ -75,7 +97,7 @@ function load(key: string, memberId: string, client: Client, revision: number | 
         retryTimer = setTimeout(() => { retryTimer = null; if (generation === request && snapshot.key === key) load(key, memberId, client, revision, attempt + 1); }, delay);
         return;
       }
-      publish({ ...snapshot, status: snapshot.status === 'ready' ? 'ready' : 'error' });
+      publish({ ...snapshot, status: failedAccessStatus(snapshot.status, known === key, signedInHere.has(memberId)) });
     } finally { if (generation === request && !retryTimer) pending = null; }
   })();
 }
@@ -119,6 +141,8 @@ export function useMemberAccess(): AccessBinding {
   const key = session ? `${session.memberId}:${session.sessionToken}` : null;
   const client = useQuizClient();
   const mine = useAccessSnapshot();
+  // Before anyone signs in: the listener must already be there when they do.
+  useEffect(listenForSignIn, []);
   useEffect(() => {
     if (!key || !client || !session) return;
     load(key, session.memberId, client, null);
@@ -129,7 +153,7 @@ export function useMemberAccess(): AccessBinding {
     client,
     accept(access) {
       if (!key || !session) return;
-      generation++; pending = null;
+      generation++; pending = null; known = key;
       publish({ key, status: 'ready', access, waiting: access.quiz ? snapshot.key === key && snapshot.waiting : false });
       void remember(session.memberId, access);
       // The dot for a member who just got the tab.

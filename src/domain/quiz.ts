@@ -31,6 +31,12 @@ export interface MemberAccess {
   tester: boolean;
 }
 
+/**
+ * Sent with a sign-in by an app that has the 加入 screen. A new member is started there only when it is present:
+ * an app from before has no such screen, and its new members stay as members always were.
+ */
+export const JOIN_SCREEN_HEADER = 'x-qingmu-join-screen';
+
 export const LEGACY_ACCESS: MemberAccess = Object.freeze({ joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: false, previewUpdates: false, tester: false }) as MemberAccess;
 
 const TABS: readonly AppTab[] = ['announcements', 'reader', 'quiz', 'progress'];
@@ -44,11 +50,19 @@ export function readMemberAccess(value: unknown, isAdministrator = false): Membe
   return { joinState: item.joinState as JoinState, tabs, quiz: item.quiz === true && tabs.includes('quiz'), previewUpdates: item.previewUpdates === true || isAdministrator, tester: item.tester === true };
 }
 
+/** `unreadable`: signed in just now and the server never said what this member sees (src/ui/quiz/accessStore.ts). */
+export type AccessStatus = 'idle' | 'loading' | 'ready' | 'error' | 'unreadable';
+/** What a read that finally failed leaves on screen. `known`: the server or this phone's memory has said what the member sees. */
+export function failedAccessStatus(current: AccessStatus, known: boolean, signedInHere: boolean): AccessStatus {
+  if (current === 'ready') return 'ready';
+  return !known && signedInHere ? 'unreadable' : 'error';
+}
+
 export function readingOnly(access: Pick<MemberAccess, 'tabs'>): boolean {
   return access.tabs.length === 1 && access.tabs[0] === 'reader';
 }
 
-export interface QuizQuestionView { id: string; title: string; options: string[]; }
+export interface QuizQuestionView { id: string; title: string; options: string[]; /** The form refuses an answer without this question. */ required: boolean; }
 export interface QuizWrongAnswer { title: string; options: string[]; chosen: string | null; correct: string | null; }
 export interface QuizResultView {
   /** null while the form has taken the answers but the score could not be read yet, or when the form shows none. */
@@ -72,6 +86,11 @@ export interface QuizDayView {
   groupOptions: string[];
   result: QuizResultView | null;
   week: QuizWeekView;
+  /**
+   * An earlier send got no answer from the form: it may or may not be there. The app says so, and sends again only
+   * when the member asks for it knowing the form may then hold two.
+   */
+  sendUncertain: boolean;
 }
 export interface QuizMonthSummary { month: string; readingPoints: number; quizPoints: number; quizDays: number; formDays: number; }
 
@@ -88,7 +107,7 @@ export function readQuizDay(value: unknown): QuizDayView | null {
     state: item.state as QuizDayView['state'],
     scope: typeof item.scope === 'string' ? item.scope : '',
     questions: (Array.isArray(item.questions) ? item.questions : []).map(object).filter((question): question is Record<string, unknown> => question !== null && typeof question.id === 'string')
-      .map((question) => ({ id: question.id as string, title: typeof question.title === 'string' ? question.title : '', options: strings(question.options) })),
+      .map((question) => ({ id: question.id as string, title: typeof question.title === 'string' ? question.title : '', options: strings(question.options), required: question.required === true })),
     identity: { name: typeof identity.name === 'string' ? identity.name : '', group: typeof identity.group === 'string' ? identity.group : null },
     groupOptions: strings(item.groupOptions),
     result: result ? {
@@ -102,6 +121,7 @@ export function readQuizDay(value: unknown): QuizDayView | null {
         .map((day) => ({ date: day.date as string, hasForm: day.hasForm === true, answered: day.answered === true, score: numberOrNull(day.score), maxScore: numberOrNull(day.maxScore) })),
       answeredDays: numberOrNull(week.answeredDays) ?? 0, formDays: numberOrNull(week.formDays) ?? 0, score: numberOrNull(week.score) ?? 0,
     },
+    sendUncertain: item.sendUncertain === true,
   };
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LEGACY_ACCESS, readMemberAccess, readQuizDay, readingOnly, shortDateLabel, SMALL_GROUPS } from '../../src/domain/quiz';
-import { identityLabel, othersLine, pickedLine, scopeLine, scoreLine, submitLabel, todayLabel, weekDayLine, weekLine, wrongHeading } from '../../src/ui/quiz/quizModel';
+import { failedAccessStatus, LEGACY_ACCESS, readMemberAccess, readQuizDay, readingOnly, shortDateLabel, SMALL_GROUPS } from '../../src/domain/quiz';
+import { identityLabel, missingRequired, othersLine, pickedLine, requiredLine, scopeLine, scoreLine, submitLabel, SUBMIT_UNCERTAIN, todayLabel, weekDayLine, weekLine, wrongHeading } from '../../src/ui/quiz/quizModel';
 import questions from '../fixtures/quiz/questions.json';
 
 // 答題頁的字 (光佑 2026-12-12, mock t1–t3).
@@ -20,6 +20,26 @@ describe('答題頁的字', () => {
     expect(submitLabel({ picked: 3, total: 10, confirming: true, sending: false, failed: false })).toBe('還有 7 題沒選，仍要送出');
     expect(submitLabel({ picked: 3, total: 10, confirming: false, sending: false, failed: true })).toBe('重送');
     expect(submitLabel({ picked: 3, total: 10, confirming: false, sending: true, failed: true })).toBe('送出中…');
+  });
+
+  it('不確定表單收到沒：講清楚再送可能有兩份，按鈕是「仍要再送一次」', () => {
+    expect(submitLabel({ picked: 10, total: 10, confirming: false, sending: false, failed: false, uncertain: true })).toBe('仍要再送一次');
+    expect(SUBMIT_UNCERTAIN).toContain('可能會有兩份');
+  });
+
+  it('必答題沒選：說是第幾題', () => {
+    const questions = [{ id: 'a', required: true }, { id: 'b', required: false }, { id: 'c', required: true }];
+    expect(missingRequired(questions, { b: 'x' })).toEqual([1, 3]);
+    expect(missingRequired(questions, { a: 'x', c: 'y' })).toEqual([]);
+    expect(requiredLine([1, 3])).toBe('第 1、3 題是必答，選好再送出。');
+  });
+
+  it('讀不到這個人看得到什麼：剛登入的人不退回三個分頁；原本就登入的舊帳號照舊', () => {
+    expect(failedAccessStatus('loading', false, true)).toBe('unreadable');
+    expect(failedAccessStatus('loading', false, false)).toBe('error'); // restored session: an account from before
+    expect(failedAccessStatus('loading', true, true)).toBe('error');   // this phone remembers what they see
+    expect(failedAccessStatus('ready', true, true)).toBe('ready');
+    expect(failedAccessStatus('unreadable', false, true)).toBe('unreadable');
   });
 
   it('分數照表單的滿分：20 分、10 分都一樣寫', () => {

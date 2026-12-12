@@ -7,7 +7,8 @@ import { readMemberAccess, readQuizDay, readQuizMonthSummary, type MemberAccess,
  * talks to Google; the server sends the answers to the church's form and reads the score back.
  */
 export class QuizApiError extends Error {
-  constructor(readonly code: string, readonly retryable: boolean, readonly status: number) { super(code); }
+  /** `missing`: the numbers of the required questions left unanswered (QUIZ_REQUIRED_MISSING). */
+  constructor(readonly code: string, readonly retryable: boolean, readonly status: number, readonly missing: number[] = []) { super(code); }
 }
 
 export interface QuizFormDay { date: string; url: string | null; title: string | null; questionCount: number | null; }
@@ -36,7 +37,8 @@ export function createQuizClient(options: QuizClientOptions) {
     const body: unknown = await response.json().catch(() => null);
     if (!response.ok) {
       const detail = object(object(body)?.error);
-      throw new QuizApiError(typeof detail?.code === 'string' ? detail.code : 'API_ERROR', detail?.retryable === true || response.status >= 500, response.status);
+      const missing = Array.isArray(detail?.missing) ? detail.missing.filter((item): item is number => typeof item === 'number') : [];
+      throw new QuizApiError(typeof detail?.code === 'string' ? detail.code : 'API_ERROR', detail?.retryable === true || response.status >= 500, response.status, missing);
     }
     return body;
   }
@@ -54,7 +56,11 @@ export function createQuizClient(options: QuizClientOptions) {
     async replayJoin(): Promise<MemberAccess> { return accessOf(await request('/api/me/join/replay', { method: 'POST', body: {} })); },
     async getToday(): Promise<QuizDayView> { return day(await request('/api/quiz/today')); },
     async isWaiting(): Promise<boolean> { return object(await request('/api/quiz/status'))?.waiting === true; },
-    async submit(date: string, answers: Record<string, string>): Promise<QuizDayView> { return day(await request(`/api/quiz/${date}/answers`, { method: 'POST', body: { answers }, timeoutMs: 45_000 })); },
+    /**
+     * `resend`: the member was told an earlier send may already be on the form and asked to send again. The server
+     * waits for the form three times at most (the questions, the answer, the score: 15 s each), so this waits longer.
+     */
+    async submit(date: string, answers: Record<string, string>, resend = false): Promise<QuizDayView> { return day(await request(`/api/quiz/${date}/answers`, { method: 'POST', body: resend ? { answers, resend: true } : { answers }, timeoutMs: 50_000 })); },
     async saveIdentity(name: string, group: string): Promise<void> { await request('/api/me/quiz-identity', { method: 'PUT', body: { name, group } }); },
     async getMonthSummary(month: string): Promise<QuizMonthSummary> {
       const summary = readQuizMonthSummary(await request(`/api/me/quiz-summary?month=${month}`));

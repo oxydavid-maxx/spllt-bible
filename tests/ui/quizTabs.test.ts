@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   access: { joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: false, previewUpdates: false, tester: false } as { joinState: string; tabs: string[]; quiz: boolean; previewUpdates: boolean; tester: boolean },
   waiting: false,
+  status: 'ready',
 }));
 vi.mock('react-native', () => ({ Pressable: 'Pressable', Text: 'Text' }));
 vi.mock('expo-router', () => {
@@ -16,8 +17,11 @@ vi.mock('expo-router', () => {
   Object.assign(Tabs, { Screen });
   return { Tabs, router: { replace: vi.fn() }, usePathname: () => '/reader' };
 });
-vi.mock('../../src/ui/quiz/accessStore', () => ({ useMemberAccess: () => ({ access: state.access, waiting: state.waiting }) }));
-vi.mock('../../src/ui/quiz/InviteBar', () => ({ InviteBar: (props: Record<string, unknown>) => require('react').createElement('InviteBar', props) }));
+vi.mock('../../src/ui/quiz/accessStore', () => ({ useMemberAccess: () => ({ access: state.access, waiting: state.waiting, status: state.status }) }));
+vi.mock('../../src/ui/quiz/InviteBar', () => ({
+  InviteBar: (props: Record<string, unknown>) => require('react').createElement('InviteBar', props),
+  AccessRetryBar: (props: Record<string, unknown>) => require('react').createElement('AccessRetryBar', props),
+}));
 vi.mock('@expo/vector-icons/MaterialCommunityIcons', () => ({ default: () => React.createElement('Icon') }));
 vi.mock('../../src/ui/AccountEntryButton', () => ({ AccountEntryButton: () => React.createElement('AccountEntryButton') }));
 vi.mock('../../src/ui/readingSession', () => ({ requestTodayReaderTabPress: vi.fn(), preserveReadingDateOnReturn: () => false }));
@@ -38,6 +42,7 @@ function render() {
     options,
     tabs: renderer!.root.findByType('Tabs' as never).props as { screenOptions: Record<string, unknown> },
     inviteBars: renderer!.root.findAll((node) => String(node.type) === 'InviteBar').length,
+    retryBars: renderer!.root.findAll((node) => String(node.type) === 'AccessRetryBar').length,
   };
 }
 
@@ -75,5 +80,15 @@ describe('分頁列', () => {
     expect(layout.tabs.screenOptions.tabBarStyle).toEqual({ display: 'none' });
     expect(layout.options('reader').tabBarStyle).toEqual({ display: 'none' });
     expect(layout.inviteBars).toBe(1);
+  });
+
+  it('剛登入、讀不到這個人看得到什麼：只有讀經和「再試一次」，不是三個都被拒絕的分頁', () => {
+    state.access = { joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: false, previewUpdates: false, tester: false };
+    state.status = 'unreadable';
+    const layout = render();
+    state.status = 'ready';
+    expect(layout.visible).toEqual(['today']);
+    expect(layout.tabs.screenOptions.tabBarStyle).toEqual({ display: 'none' });
+    expect([layout.retryBars, layout.inviteBars]).toEqual([1, 0]);
   });
 });

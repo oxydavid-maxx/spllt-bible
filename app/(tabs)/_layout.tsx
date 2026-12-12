@@ -12,7 +12,7 @@ import { useReaderImmersionSnapshot } from '../../src/ui/readerImmersionState';
 import { getReaderAudioSnapshot } from '../../src/services/readerAudioBridge';
 import { readingOnly } from '../../src/domain/quiz';
 import { useMemberAccess } from '../../src/ui/quiz/accessStore';
-import { InviteBar } from '../../src/ui/quiz/InviteBar';
+import { AccessRetryBar, InviteBar } from '../../src/ui/quiz/InviteBar';
 
 export default function TabsLayout() {
   const readerImmersed = useReaderImmersionSnapshot();
@@ -25,8 +25,10 @@ export default function TabsLayout() {
   // 答題 and the invitation code (光佑 2026-12-12). The server says which tabs this member has: four with 答題,
   // the three there always were, or the reader alone for a member without the code, whose tab bar is one line
   // asking for it. A hidden tab is `href: null`, the same as the reader's own hidden routes.
-  const { access, waiting } = useMemberAccess();
-  const onlyReading = readingOnly(access);
+  const { access, waiting, status } = useMemberAccess();
+  // Just signed in and the server never said what this member sees: the reader, and a line to try again (accessStore).
+  const unreadable = status === 'unreadable';
+  const onlyReading = unreadable || readingOnly(access);
   const hiddenWhenReading = onlyReading ? { href: null } : {};
   return (
     <>
@@ -93,7 +95,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="reader" options={{ href: null, title: '讀經閱讀器', headerShown: false, tabBarAccessibilityLabel: '讀經閱讀器', freezeOnBlur: false, tabBarStyle: readerImmersed || onlyReading ? { display: 'none' } : { position: 'absolute' } }} />
       <Tabs.Screen name="groups" options={{ href: null, title: '讀經', headerShown: false }} />
     </Tabs>
-    {onlyReading ? <InviteBar hidden={readerImmersed} /> : null}
+    {unreadable ? <AccessRetryBar hidden={readerImmersed} /> : onlyReading ? <InviteBar hidden={readerImmersed} /> : null}
     </>
   );
 }

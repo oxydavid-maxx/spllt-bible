@@ -9,6 +9,8 @@ import { loadForm, readScore, sendFormResponse, QuizFormError, type FormFetch, t
  * - quiz_forms: the day's form, pasted by an administrator (the teachers make a new form every day). No Sundays.
  * - quiz_submissions: one answer per member per day. The answers go to the church's form (server/quizForm.ts);
  *   the score is whatever the form says. 答題積分 is the sum of those scores and is never added to 讀經積分.
+ * - quiz_send_attempts: a send that is on its way to the form, or that got no answer back. Written before the POST,
+ *   so a lost reply (or a restart mid-send) is known and never silently sent a second time.
  * - quiz_members: the name and small group written on the form, and where the member stands with the
  *   invitation code. No row means an account from before: every tab, as always.
  *
@@ -45,6 +47,13 @@ export function ensureQuizSchema(db: DatabaseSync): void {
       review_json TEXT,
       question_count INTEGER NOT NULL,
       submitted_at TEXT NOT NULL,
+      PRIMARY KEY (member_id, task_date)
+    );
+    CREATE TABLE IF NOT EXISTS quiz_send_attempts (
+      member_id TEXT NOT NULL,
+      task_date TEXT NOT NULL,
+      state TEXT NOT NULL CHECK(state IN ('sending', 'uncertain')),
+      started_at TEXT NOT NULL,
       PRIMARY KEY (member_id, task_date)
     );
     CREATE TABLE IF NOT EXISTS quiz_members (
@@ -88,9 +97,13 @@ export function memberAccess(db: DatabaseSync, memberId: string, settings: QuizS
   };
 }
 
-/** A member created after the launch starts at the 加入 screen; before it, nothing is recorded and they are as before. */
-export function startNewMember(db: DatabaseSync, memberId: string, settings: QuizSettings, nowIso: string): void {
-  if (settings.launched) saveMember(db, memberId, { joinState: 'pending' }, nowIso);
+/**
+ * A member created after the launch starts at the 加入 screen, when the app signing in has that screen. Before the
+ * launch, or from an app without it, nothing is recorded and they are as members always were: an older app shows
+ * its three tabs whatever the server says, and would only get refusals.
+ */
+export function startNewMember(db: DatabaseSync, memberId: string, settings: QuizSettings, nowIso: string, appHasJoinScreen: boolean): void {
+  if (settings.launched && appHasJoinScreen) saveMember(db, memberId, { joinState: 'pending' }, nowIso);
 }
 
 /** A tester walks through the 加入 screen again on their own account. */
@@ -130,6 +143,15 @@ export function acceptInvite(db: DatabaseSync, memberId: string, nowIso: string)
 
 export function saveQuizIdentity(db: DatabaseSync, memberId: string, identity: { name: string; group: string }, nowIso: string): void {
   saveMember(db, memberId, identity, nowIso);
+}
+
+/**
+ * The small groups a member may save: the day's form's own list when it is known (a teacher may add or rename one),
+ * otherwise the list the 加入 screen offers.
+ */
+export function quizGroupOptions(db: DatabaseSync, date: string): readonly string[] {
+  const form = parsedForm(formRow(db, date));
+  return form?.groupEntry && form.groupOptions.length > 0 ? form.groupOptions : SMALL_GROUPS;
 }
 
 export function quizIdentity(db: DatabaseSync, memberId: string): { name: string; group: string | null } {
@@ -209,8 +231,36 @@ function weekView(db: DatabaseSync, memberId: string, date: string): QuizWeekVie
   return { days, answeredDays: days.filter((day) => day.answered).length, formDays: days.filter((day) => day.hasForm).length, score: days.reduce((total, day) => total + (day.score ?? 0), 0) };
 }
 
+const attempt = (db: DatabaseSync, memberId: string, date: string) => db.prepare('SELECT state FROM quiz_send_attempts WHERE member_id = ? AND task_date = ?').get(memberId, date) as { state: 'sending' | 'uncertain' } | undefined;
+
+const SCORE_RETRY_MS = 60_000;
+const scoreTried = new Map<string, number>();
+/**
+ * Scores the form took but the server could not read at the time (the score page timed out) are read again when the
+ * member opens 答題 or the points card, any later day: otherwise that day's 答題積分 would stay empty for good. At
+ * most three rows a call, each at most once a minute; the answers are never sent again.
+ */
+export async function readPendingScores(db: DatabaseSync, fetchPage: FormFetch, memberId: string, now: Date): Promise<void> {
+  const rows = db.prepare('SELECT task_date, answers_json, score_url FROM quiz_submissions WHERE member_id = ? AND score IS NULL AND score_url IS NOT NULL ORDER BY task_date DESC LIMIT 3').all(memberId) as Array<{ task_date: string; answers_json: string; score_url: string }>;
+  for (const row of rows) {
+    const key = `${memberId}|${row.task_date}`;
+    if (now.getTime() - (scoreTried.get(key) ?? -Infinity) < SCORE_RETRY_MS) continue;
+    scoreTried.set(key, now.getTime());
+    // The day's form names the questions; without it the score page's own titles are used.
+    const form = parsedForm(formRow(db, row.task_date)) ?? { questions: [] };
+    try {
+      const score = await readScore(fetchPage, row.score_url, form);
+      let sentAnswers: Record<string, string> = {};
+      try { sentAnswers = JSON.parse(row.answers_json) as Record<string, string>; } catch { sentAnswers = {}; }
+      db.prepare('UPDATE quiz_submissions SET score = ?, max_score = ?, review_json = ? WHERE member_id = ? AND task_date = ? AND score IS NULL').run(score.score, score.maxScore, JSON.stringify(review(form, sentAnswers, score)), memberId, row.task_date);
+      scoreTried.delete(key);
+    } catch { /* still pending; asked again the next time, a minute or more later */ }
+  }
+}
+
 export async function quizDay(db: DatabaseSync, fetchPage: FormFetch, memberId: string, date: string, now: Date, sundayRest = true): Promise<QuizDayView> {
-  const base = { date, scope: '', questions: [], identity: quizIdentity(db, memberId), groupOptions: [...SMALL_GROUPS] as string[], result: null };
+  await readPendingScores(db, fetchPage, memberId, now);
+  const base = { date, scope: '', questions: [], identity: quizIdentity(db, memberId), groupOptions: [...SMALL_GROUPS] as string[], result: null, sendUncertain: false };
   const sent = submission(db, memberId, date);
   if (sent) {
     const form = parsedForm(formRow(db, date));
@@ -221,10 +271,19 @@ export async function quizDay(db: DatabaseSync, fetchPage: FormFetch, memberId: 
   const form = await currentForm(db, fetchPage, date, now);
   if (form === null) return { ...base, state: 'none', week };
   if (form === 'unavailable') return { ...base, state: 'unavailable', week };
-  return { ...base, state: 'open', scope: form.scope, questions: form.questions, groupOptions: form.groupOptions.length > 0 ? form.groupOptions : base.groupOptions, week };
+  const formGroups = form.groupEntry && form.groupOptions.length > 0 ? form.groupOptions : null;
+  // A saved group the day's form does not list (a teacher renamed it) cannot be sent: the page asks for it again.
+  const identity = formGroups && base.identity.group && !formGroups.includes(base.identity.group) ? { ...base.identity, group: null } : base.identity;
+  return {
+    ...base, state: 'open', scope: form.scope, identity,
+    questions: form.questions.map((question) => ({ ...question, required: question.required === true })),
+    groupOptions: formGroups ?? base.groupOptions, week,
+    // A row still marked as sending while nothing is in flight is a send the server did not see the end of.
+    sendUncertain: Boolean(attempt(db, memberId, date)) && !sending.has(`${memberId}|${date}`),
+  };
 }
 
-function review(form: QuizForm, answers: Readonly<Record<string, string>>, score: QuizScore): QuizResultView['wrong'] {
+function review(form: Pick<QuizForm, 'questions'>, answers: Readonly<Record<string, string>>, score: QuizScore): QuizResultView['wrong'] {
   return score.items.filter((item) => item.points < item.maxPoints).map((item) => {
     const question = form.questions.find((candidate) => candidate.id === item.id);
     return { title: question?.title ?? item.title, options: question?.options ?? [], chosen: item.chosen ?? (item.id ? answers[item.id] ?? null : null), correct: item.correct };
@@ -232,14 +291,17 @@ function review(form: QuizForm, answers: Readonly<Record<string, string>>, score
 }
 
 const sending = new Set<string>();
-export type QuizSubmitError = 'QUIZ_NOT_OPEN' | 'QUIZ_GROUP_REQUIRED' | 'QUIZ_ANSWERS_INVALID' | 'QUIZ_SUBMIT_IN_PROGRESS' | 'QUIZ_SUBMIT_FAILED';
+export type QuizSubmitError = 'QUIZ_NOT_OPEN' | 'QUIZ_GROUP_REQUIRED' | 'QUIZ_ANSWERS_INVALID' | 'QUIZ_REQUIRED_MISSING' | 'QUIZ_SUBMIT_IN_PROGRESS' | 'QUIZ_SUBMIT_FAILED' | 'QUIZ_SUBMIT_UNCERTAIN';
 
 /**
- * Sends the member's answers to the day's form, once. A failure is always reported (the app shows it and offers
- * 重送), and what can be retried never sends twice: answers the form already took are kept, and asking again only
- * reads the score.
+ * Sends the member's answers to the day's form. A failure is always reported, in one of two ways:
+ *   QUIZ_SUBMIT_FAILED    — the form did not take it; 重送 is safe.
+ *   QUIZ_SUBMIT_UNCERTAIN — the answers left and no reply came back; the form may hold them. Nothing is sent again
+ *                           until the member asks for it (`resend`), told that the form may then hold two.
+ * Answers the form is known to have taken are kept, and asking again only reads the score.
+ * `missing` lists the numbers (1-based, the form's order) of required questions left unanswered.
  */
-export async function submitQuiz(db: DatabaseSync, fetchPage: FormFetch, memberId: string, date: string, answers: unknown, now: Date, sundayRest = true): Promise<QuizResultView | { error: QuizSubmitError }> {
+export async function submitQuiz(db: DatabaseSync, fetchPage: FormFetch, memberId: string, date: string, answers: unknown, now: Date, sundayRest = true, resend = false): Promise<QuizResultView | { error: QuizSubmitError; missing?: number[] }> {
   const key = `${memberId}|${date}`;
   if (sending.has(key)) return { error: 'QUIZ_SUBMIT_IN_PROGRESS' };
   sending.add(key);
@@ -271,10 +333,25 @@ export async function submitQuiz(db: DatabaseSync, fetchPage: FormFetch, memberI
       clean[id] = answer;
     }
     if (!given || Object.keys(clean).length === 0) return { error: 'QUIZ_ANSWERS_INVALID' };
+    // Google sends the form back when a required question is empty; said here, with which ones, before anything is sent.
+    const missing = form.questions.flatMap((question, index) => question.required && clean[question.id] === undefined ? [index + 1] : []);
+    if (missing.length > 0) return { error: 'QUIZ_REQUIRED_MISSING', missing };
+    if (attempt(db, memberId, date) && !resend) return { error: 'QUIZ_SUBMIT_UNCERTAIN' };
+    // Written before the POST: whatever happens next, a send whose end nobody saw is known.
+    db.prepare(`INSERT INTO quiz_send_attempts(member_id, task_date, state, started_at) VALUES (?, ?, 'sending', ?)
+      ON CONFLICT(member_id, task_date) DO UPDATE SET state = 'sending', started_at = excluded.started_at`).run(memberId, date, now.toISOString());
     let link: string | null;
-    try { link = await sendFormResponse(fetchPage, form, { name: identity.name, group: identity.group }, clean); } catch { return { error: 'QUIZ_SUBMIT_FAILED' }; }
+    try { link = await sendFormResponse(fetchPage, form, { name: identity.name, group: identity.group }, clean); } catch (error) {
+      if (error instanceof QuizFormError && error.code === 'QUIZ_SUBMIT_REJECTED') {
+        db.prepare('DELETE FROM quiz_send_attempts WHERE member_id = ? AND task_date = ?').run(memberId, date);
+        return { error: 'QUIZ_SUBMIT_FAILED' };
+      }
+      db.prepare("UPDATE quiz_send_attempts SET state = 'uncertain' WHERE member_id = ? AND task_date = ?").run(memberId, date);
+      return { error: 'QUIZ_SUBMIT_UNCERTAIN' };
+    }
     // The form has the answer now: record it before reading the score, so a failed read never sends twice.
     db.prepare('INSERT INTO quiz_submissions(member_id, task_date, answers_json, score_url, question_count, submitted_at) VALUES (?, ?, ?, ?, ?, ?)').run(memberId, date, JSON.stringify(clean), link, form.questions.length, now.toISOString());
+    db.prepare('DELETE FROM quiz_send_attempts WHERE member_id = ? AND task_date = ?').run(memberId, date);
     if (link) {
       try {
         const score = await readScore(fetchPage, link, form);

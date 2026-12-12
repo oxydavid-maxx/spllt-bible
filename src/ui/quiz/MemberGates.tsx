@@ -12,7 +12,8 @@ import { useMemberAccess } from './accessStore';
  */
 export function MemberGates() {
   const { access, status } = useMemberAccess();
-  if (status === 'idle' || status === 'loading') return null;
+  // `unreadable`: a member who just signed in and whose access never arrived; the tab bar's place offers 再試一次.
+  if (status === 'idle' || status === 'loading' || status === 'unreadable') return null;
   if (access.joinState === 'pending') return <JoinGate />;
   if (readingOnly(access)) return null;
   return <CongregationGate />;

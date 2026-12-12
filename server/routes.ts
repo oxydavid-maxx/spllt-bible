@@ -33,7 +33,8 @@ import { listBulletins } from './bulletins';
 import { createBulletinPhoneCopies } from './bulletinsResize';
 import { issueBulletinCookie, readBulletinCookie } from './bulletinAccess';
 import { readAdminLinks } from './adminLinks';
-import { acceptInvite, ensureQuizSchema, inviteCodeMatches, isQuizDate, joinMember, listQuizForms, memberAccess, quizAnswerersByDate, quizDay, quizMonthSummary, quizWaiting, removeQuizForm, replayJoin, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
+import { JOIN_SCREEN_HEADER } from '../src/domain/quiz';
+import { acceptInvite, ensureQuizSchema, inviteCodeMatches, isQuizDate, joinMember, listQuizForms, memberAccess, quizAnswerersByDate, quizDay, quizGroupOptions, quizMonthSummary, quizWaiting, readPendingScores, removeQuizForm, replayJoin, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
 import type { FormFetch } from './quizForm';
 import { createDeviceSession, isLegacySessionRevoked, isMemberEnabled, resolveDeviceSession, revokeSession } from './mobileSessions';
 import {
@@ -503,7 +504,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
           const displayName = typeof body.display_name === 'string' ? body.display_name.trim().slice(0, 80) : '';
           db.prepare('INSERT INTO members(id,display_name,group_id) VALUES(?,?,?)').run(memberId, displayName || '竹科聖經會員', `unassigned:${memberId}`);
           db.prepare('INSERT INTO identity_bindings(provider,subject,member_id,created_at) VALUES(?,?,?,?)').run('apple', identity.subject, memberId, now().toISOString());
-          startNewMember(db, memberId, quizSettings, now().toISOString());
+          startNewMember(db, memberId, quizSettings, now().toISOString(), request.headers[JOIN_SCREEN_HEADER] === '1');
         }
         if (!isMemberEnabled(db, memberId)) { db.exec('ROLLBACK'); return json(403, { error: 'ACCOUNT_DISABLED' }); }
         if (refreshToken) db.prepare('INSERT INTO apple_refresh_tokens(member_id,encrypted_token) VALUES(?,?) ON CONFLICT(member_id) DO UPDATE SET encrypted_token=excluded.encrypted_token').run(memberId, sealAppleToken(refreshToken, options.sessionSecret));
@@ -541,7 +542,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
             options.db.db.prepare('INSERT INTO members(id, display_name, group_id, disabled_at) VALUES(?,?,?,?)').run(memberId, identity.displayName?.trim() || '竹科聖經會員', `unassigned:${memberId}`, testDevice ? Date.now() : null);
             console.log(`AUTO_PROVISION_MEMBER testDevice=${testDevice} clientFlag=${clientFlag} emailClaim=${emailClaim} testLabEmailDomain=${testLabEmailDomain} testLabAddress=${testLabAddress} clientAddress=${request.headers['cf-connecting-ip'] ? 'present' : 'missing'}`);
             options.db.db.prepare('INSERT INTO identity_bindings(provider, subject, member_id, created_at) VALUES(?,?,?,?)').run(identity.provider, identity.subject, memberId, Date.now());
-            startNewMember(options.db.db, memberId, quizSettings, now().toISOString());
+            startNewMember(options.db.db, memberId, quizSettings, now().toISOString(), request.headers[JOIN_SCREEN_HEADER] === '1');
           }
           options.db.db.exec('COMMIT');
         } catch (error) {
@@ -695,21 +696,25 @@ export function createApiHandler(options: ApiHandlerOptions) {
         if (answersMatch && request.method === 'POST') {
           // Only today's questions are answered; a day that has passed stays as it was.
           if (answersMatch[1] !== today) return gamificationError({ status: 409, code: 'QUIZ_NOT_OPEN' });
-          const result = await submitQuiz(options.db.db, quizFetch, auth.memberId, today, parseBody(request.body).answers, now(), sundayRest);
+          const sent = parseBody(request.body);
+          // `resend`: the member was told the form may already hold these answers and asked to send them again.
+          const result = await submitQuiz(options.db.db, quizFetch, auth.memberId, today, sent.answers, now(), sundayRest, sent.resend === true);
           if ('error' in result) {
-            const status = result.error === 'QUIZ_SUBMIT_FAILED' ? 502 : result.error === 'QUIZ_ANSWERS_INVALID' ? 400 : 409;
-            return gamificationJson(status, { error: { code: result.error, retryable: result.error === 'QUIZ_SUBMIT_FAILED' || result.error === 'QUIZ_SUBMIT_IN_PROGRESS' } });
+            const status = result.error === 'QUIZ_SUBMIT_FAILED' ? 502 : result.error === 'QUIZ_ANSWERS_INVALID' || result.error === 'QUIZ_REQUIRED_MISSING' ? 400 : 409;
+            return gamificationJson(status, { error: { code: result.error, retryable: result.error === 'QUIZ_SUBMIT_FAILED' || result.error === 'QUIZ_SUBMIT_IN_PROGRESS', ...(result.missing ? { missing: result.missing } : {}) } });
           }
           return gamificationJson(200, await quizDay(options.db.db, quizFetch, auth.memberId, today, now(), sundayRest) as unknown as Record<string, unknown>);
         }
         if (url.pathname === '/api/me/quiz-identity' && request.method === 'PUT') {
           const body = parseBody(request.body);
-          const identity = validIdentity(body.name, body.group);
+          // The day's form's own list when there is one: a group a teacher just added can be chosen.
+          const identity = validIdentity(body.name, body.group, quizGroupOptions(options.db.db, today));
           if (!identity) return gamificationError({ status: 400, code: 'INVALID_QUIZ_IDENTITY' });
           saveQuizIdentity(options.db.db, auth.memberId, identity, now().toISOString());
           return gamificationJson(200, { identity });
         }
         if (url.pathname === '/api/me/quiz-summary' && request.method === 'GET') {
+          await readPendingScores(options.db.db, quizFetch, auth.memberId, now());
           const summary = quizMonthSummary(options.db.db, auth.memberId, url.searchParams.get('month') ?? today.slice(0, 7), today);
           return summary ? gamificationJson(200, summary as unknown as Record<string, unknown>) : gamificationError({ status: 400, code: 'INVALID_MONTH' });
         }

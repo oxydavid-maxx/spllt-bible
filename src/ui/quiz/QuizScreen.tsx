@@ -8,7 +8,8 @@ import { subscribeAppActive } from '../../services/appVisibility';
 import type { QuizDayView, QuizWrongAnswer } from '../../domain/quiz';
 import { GroupPicker } from './GroupPicker';
 import { useMemberAccess } from './accessStore';
-import { identityLabel, othersLine, pickedLine, scopeLine, scoreLine, SCORE_PENDING, SUBMIT_FAILED, submitLabel, todayLabel, weekDayLine, weekLine, wrongHeading } from './quizModel';
+import { QuizApiError } from '../../services/quizClient';
+import { GROUP_CHANGED, identityLabel, missingRequired, othersLine, pickedLine, requiredLine, scopeLine, scoreLine, SCORE_PENDING, SUBMIT_FAILED, SUBMIT_UNCERTAIN, submitLabel, todayLabel, weekDayLine, weekLine, wrongHeading } from './quizModel';
 
 /**
  * 答題 (光佑 2026-12-12, mock t1–t3): the day's questions from the church's Google Form, all on one page, answered
@@ -24,6 +25,10 @@ export function QuizScreen() {
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
+  // An earlier send got no reply from the form: it may be there. Sending again is asked for, never automatic.
+  const [uncertain, setUncertain] = useState(false);
+  const [missing, setMissing] = useState<number[]>([]);
+  const [groupChanged, setGroupChanged] = useState(false);
   const [identityOpen, setIdentityOpen] = useState(false);
   const [weekOpen, setWeekOpen] = useState(false);
   const request = useRef(0);
@@ -38,6 +43,7 @@ export function QuizScreen() {
       // Another day's picks do not carry over.
       if (dayRef.current && dayRef.current.date !== value.date) { setPicks({}); setConfirming(false); setSendFailed(false); }
       setDay(value);
+      setUncertain(value.sendUncertain);
       access.setWaiting(value.state === 'open');
     }).catch(() => { if (request.current === mine) setLoadFailed(true); });
   }, [client]);
@@ -52,13 +58,26 @@ export function QuizScreen() {
   const submit = async () => {
     if (!client || !day || day.state !== 'open' || sending || picked === 0) return;
     if (!day.identity.group || !day.identity.name) { setIdentityOpen(true); return; }
+    // The form sends the page back when a required question is empty: said here, with which ones.
+    const unanswered = missingRequired(day.questions, picks);
+    setMissing(unanswered);
+    if (unanswered.length > 0) return;
     if (picked < day.questions.length && !confirming) { setConfirming(true); return; }
     setSending(true); setSendFailed(false);
     try {
-      const done = await client.submit(day.date, picks);
-      setDay(done); setPicks({}); setConfirming(false);
+      const done = await client.submit(day.date, picks, uncertain);
+      setDay(done); setPicks({}); setConfirming(false); setUncertain(false); setGroupChanged(false);
       access.setWaiting(false);
-    } catch { setSendFailed(true); } finally { setSending(false); }
+    } catch (reason) {
+      const code = reason instanceof QuizApiError ? reason.code : '';
+      if (code === 'QUIZ_SUBMIT_UNCERTAIN') setUncertain(true);
+      else if (code === 'QUIZ_REQUIRED_MISSING' && reason instanceof QuizApiError) setMissing(reason.missing);
+      else if (code === 'QUIZ_GROUP_REQUIRED') {
+        // The form's list changed under a saved group: ask for it again from the day's own list.
+        setGroupChanged(true); setIdentityOpen(true);
+        void client.getToday().then((value) => { setDay(value); }).catch(() => undefined);
+      } else setSendFailed(true);
+    } finally { setSending(false); }
   };
   const readScoreAgain = async () => {
     if (!client || !day || sending) return;
@@ -101,12 +120,13 @@ export function QuizScreen() {
   const identitySheet = <IdentitySheet
     visible={identityOpen}
     day={day}
+    notice={groupChanged ? GROUP_CHANGED : null}
     onClose={() => setIdentityOpen(false)}
     onSave={async (name, group) => {
       if (!client) return;
       await client.saveIdentity(name, group);
       setDay((current) => current ? { ...current, identity: { name, group } } : current);
-      setIdentityOpen(false);
+      setIdentityOpen(false); setGroupChanged(false);
     }}
   />;
 
@@ -153,7 +173,7 @@ export function QuizScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel="選我的小組" onPress={() => setIdentityOpen(true)} style={styles.outline}><Text style={styles.outlineText}>選我的小組</Text></Pressable>
       </View> : null}
       {day.questions.map((question) => <View key={question.id} style={styles.card}>
-        <Text style={styles.question}>{question.title}</Text>
+        <Text style={styles.question}>{question.title}{question.required ? <Text style={styles.required}>{'　必答'}</Text> : null}</Text>
         {question.options.map((option) => {
           const selected = picks[question.id] === option;
           return <Pressable
@@ -162,7 +182,7 @@ export function QuizScreen() {
             accessibilityLabel={option}
             accessibilityState={{ checked: selected, disabled: sending }}
             disabled={sending}
-            onPress={() => { setPicks((current) => ({ ...current, [question.id]: option })); setConfirming(false); }}
+            onPress={() => { setPicks((current) => ({ ...current, [question.id]: option })); setConfirming(false); setMissing([]); }}
             style={[styles.option, selected && styles.optionPicked]}
           >
             <Text style={[styles.optionText, selected && styles.optionPickedText]}>{option}</Text>
@@ -171,19 +191,21 @@ export function QuizScreen() {
       </View>)}
     </ScrollView>
     <View style={styles.bar}>
-      {sendFailed ? <Text accessibilityRole="alert" style={styles.failed}>{SUBMIT_FAILED}</Text> : null}
+      {missing.length > 0 ? <Text accessibilityRole="alert" style={styles.failed}>{requiredLine(missing)}</Text>
+        : uncertain ? <Text accessibilityRole="alert" style={styles.failed}>{SUBMIT_UNCERTAIN}</Text>
+        : sendFailed ? <Text accessibilityRole="alert" style={styles.failed}>{SUBMIT_FAILED}</Text> : null}
       <View style={styles.barRow}>
         <Text style={styles.picked}>{pickedLine(picked, day.questions.length)}</Text>
         <Pressable
           testID="quiz-submit"
           accessibilityRole="button"
-          accessibilityLabel={submitLabel({ picked, total: day.questions.length, confirming, sending, failed: sendFailed })}
+          accessibilityLabel={submitLabel({ picked, total: day.questions.length, confirming, sending, failed: sendFailed, uncertain })}
           accessibilityState={{ disabled: picked === 0 || sending, busy: sending }}
           disabled={picked === 0 || sending}
           onPress={() => { void submit(); }}
           style={[styles.submit, (picked === 0 || sending) && styles.submitOff]}
         >
-          <Text style={[styles.submitText, (picked === 0 || sending) && styles.submitTextOff]} numberOfLines={1} adjustsFontSizeToFit>{submitLabel({ picked, total: day.questions.length, confirming, sending, failed: sendFailed })}</Text>
+          <Text style={[styles.submitText, (picked === 0 || sending) && styles.submitTextOff]} numberOfLines={1} adjustsFontSizeToFit>{submitLabel({ picked, total: day.questions.length, confirming, sending, failed: sendFailed, uncertain })}</Text>
         </Pressable>
       </View>
     </View>
@@ -207,7 +229,7 @@ function WrongCard({ wrong }: { wrong: QuizWrongAnswer }) {
   </View>;
 }
 
-function IdentitySheet({ visible, day, onClose, onSave }: { visible: boolean; day: QuizDayView; onClose: () => void; onSave: (name: string, group: string) => Promise<void> }) {
+function IdentitySheet({ visible, day, notice, onClose, onSave }: { visible: boolean; day: QuizDayView; notice: string | null; onClose: () => void; onSave: (name: string, group: string) => Promise<void> }) {
   const [name, setName] = useState<string | null>(null);
   const [group, setGroup] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -221,6 +243,7 @@ function IdentitySheet({ visible, day, onClose, onSave }: { visible: boolean; da
     try { await onSave(shownName.trim(), shownGroup); setName(null); setGroup(null); } catch { setFailed(true); } finally { setSaving(false); }
   };
   return <ActionSheet visible={visible} title="答題的名字和小組" onClose={() => { if (!saving) onClose(); }}>
+    {notice ? <Text accessibilityRole="alert" style={styles.failed}>{notice}</Text> : null}
     <Text style={styles.note}>會填在表單的「姓名」和「所屬小組」。</Text>
     <Text style={styles.label}>名字</Text>
     <TextInput testID="quiz-name" accessibilityLabel="名字" value={shownName} onChangeText={setName} editable={!saving} maxLength={40} style={styles.input} />
@@ -249,6 +272,7 @@ const styles = StyleSheet.create({
   body: { color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line + 2 },
   question: { color: theme.colors.ink, fontSize: theme.type.heading.size, lineHeight: theme.type.heading.line, fontWeight: '800' },
   option: { minHeight: theme.control.tap, justifyContent: 'center', paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.sm, borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface },
+  required: { color: theme.colors.danger, fontSize: theme.type.label.size, fontWeight: '700' },
   optionPicked: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
   optionText: { color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   optionPickedText: { color: theme.colors.white, fontWeight: '700' },

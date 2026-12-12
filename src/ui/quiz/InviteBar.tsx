@@ -80,6 +80,29 @@ export function InviteBar({ hidden = false }: { hidden?: boolean }) {
   </>;
 }
 
+/**
+ * A member who just signed in, and the server has not said what they see (the read failed four times). The three
+ * tabs would only show refusals to a new member, so the reader stays and this line stands where the tab bar was.
+ */
+export function AccessRetryBar({ hidden = false }: { hidden?: boolean }) {
+  const insets = useSafeAreaInsets();
+  const access = useMemberAccess();
+  if (hidden) return null;
+  return <Pressable
+    testID="access-retry-bar"
+    accessibilityRole="button"
+    accessibilityLabel="暫時讀不到你的帳號資料，再試一次"
+    onPress={() => access.refresh()}
+    style={[styles.bar, { height: INVITE_BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom }]}
+  >
+    <View style={styles.copy}>
+      <Text style={styles.line} numberOfLines={1}>暫時讀不到你的帳號資料</Text>
+      <Text style={styles.note} numberOfLines={1}>可以先讀經；點這裡再試一次</Text>
+    </View>
+    <Text style={styles.chevron}>›</Text>
+  </Pressable>;
+}
+
 const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.xl, borderTopWidth: theme.control.hairline, borderTopColor: theme.colors.border, backgroundColor: theme.colors.surfaceMuted },
   copy: { flex: 1 },

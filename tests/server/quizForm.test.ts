@@ -11,7 +11,7 @@ describe('讀題：FB_PUBLIC_LOAD_DATA_', () => {
   const form = parseFormPage(fixture('viewform.html'), BASE);
 
   it('取出每一題的 entry ID 和選項，跟 POC 實測讀回的一樣', () => {
-    const expected = pocQuestions.slice(2).map((question) => ({ id: String(question.entry), title: question.title, options: question.options }));
+    const expected = pocQuestions.slice(2).map((question) => ({ id: String(question.entry), title: question.title, options: question.options, required: false }));
     expect(form.questions).toEqual(expected);
     expect(form.questions).toHaveLength(10);
   });
@@ -117,6 +117,22 @@ describe('走一次：讀題 → 送出 → 讀分', () => {
     const refused: FormFetch = async (url) => ({ ok: true, status: 200, url, text: async () => fixture('viewform.html'), headers: { get: () => null } });
     const form = parseFormPage(fixture('viewform.html'), BASE);
     await expect(sendFormResponse(refused, form, { name: '測試者', group: '應許' }, {})).rejects.toMatchObject({ code: 'QUIZ_SUBMIT_REJECTED' });
+  });
+
+  it('送出後沒有回應 (斷線、逾時、5xx)：不知道表單收了沒，跟「沒收下」是兩回事', async () => {
+    const form = parseFormPage(fixture('viewform.html'), BASE);
+    const dropped: FormFetch = async () => { throw new Error('socket hang up'); };
+    await expect(sendFormResponse(dropped, form, { name: '測試者', group: '應許' }, {})).rejects.toMatchObject({ code: 'QUIZ_SUBMIT_UNCERTAIN' });
+    const status = (code: number): FormFetch => async (url) => ({ ok: false, status: code, url, text: async () => '', headers: { get: () => null } });
+    await expect(sendFormResponse(status(503), form, { name: '測試者', group: '應許' }, {})).rejects.toMatchObject({ code: 'QUIZ_SUBMIT_UNCERTAIN' });
+    await expect(sendFormResponse(status(400), form, { name: '測試者', group: '應許' }, {})).rejects.toMatchObject({ code: 'QUIZ_SUBMIT_REJECTED' });
+  });
+
+  it('必答旗標：姓名、小組是必答，測試表單的題目不是；設成必答就讀得到', () => {
+    const html = fixture('viewform.html');
+    expect(parseFormPage(html, BASE).questions.every((question) => question.required === false)).toBe(true);
+    const required = html.replace('[1900622195,', '[1900622195,').replace(/(\[1900622195,\[\[.*?\]\],)0/, '$11');
+    expect(parseFormPage(required, BASE).questions.map((question) => question.required).slice(0, 2)).toEqual([true, false]);
   });
 
   it('斷線是讀不到，不是空的題目', async () => {

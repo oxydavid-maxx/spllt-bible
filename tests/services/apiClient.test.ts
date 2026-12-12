@@ -3,6 +3,17 @@ import { createApiClient } from '../../src/services/apiClient';
 import * as authState from '../../src/services/authState';
 
 describe('session onboarding client', () => {
+  it('登入時告訴後端這個 App 有加入頁 (舊版 App 不帶，後端就不把新人放到加入頁)', async () => {
+    const fetchImpl = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ sessionToken: 's', memberId: 'm', expiresInSeconds: 3600 }), { status: 200 }));
+    const client = createApiClient({ baseUrl: 'https://api.example.test', token: '', memberId: '', fetchImpl: fetchImpl as unknown as typeof fetch });
+    await client.establishSession('google-id-token');
+    await client.establishAppleSession({ identityToken: 'apple-token', authorizationCode: 'code', nonce: 'nonce' });
+    expect(fetchImpl.mock.calls.map(([url, init]) => [url, ((init as RequestInit).headers as Record<string, string>)['x-qingmu-join-screen']])).toEqual([
+      ['https://api.example.test/api/session/google', '1'],
+      ['https://api.example.test/api/session/apple', '1'],
+    ]);
+  });
+
   it('keeps unknown Google identities out until an invite claim succeeds', async () => {
     const fetchImpl = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ error: 'UNKNOWN_MEMBER' }), { status: 403 }))

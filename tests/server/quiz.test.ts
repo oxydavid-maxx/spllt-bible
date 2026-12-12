@@ -17,12 +17,14 @@ function setup(options: { testers?: string[]; launched?: boolean; admins?: strin
   const db = createDatabase({ members: ['tester', 'other', 'admin'].map((id) => ({ id, displayName: `測試${id}`, groupId: 'g' })) });
   databases.push(db);
   const calls: Array<{ method: string; url: string; body?: string }> = [];
-  const upstream = { failSend: false, failScore: false };
+  const upstream = { failSend: false, failScore: false, rejectSend: false, formPage: null as string | null };
   const quizFetch: FormFetch = async (url, init) => {
     calls.push({ method: init?.method ?? 'GET', url, body: init?.body });
     if (url.includes('/formResponse') && upstream.failSend) throw new Error('offline');
     if (url.includes('/viewscore') && upstream.failScore) throw new Error('offline');
-    const html = url.includes('/viewform') ? fixture('viewform.html') : url.includes('/formResponse') ? fixture('response.html') : fixture(options.scorePage ?? 'viewscore-20.html');
+    // Google answers a refused send with the form again.
+    if (url.includes('/formResponse') && upstream.rejectSend) return { ok: true, status: 200, url, text: async () => fixture('viewform.html'), headers: { get: () => null } };
+    const html = url.includes('/viewform') ? upstream.formPage ?? fixture('viewform.html') : url.includes('/formResponse') ? fixture('response.html') : fixture(options.scorePage ?? 'viewscore-20.html');
     return { ok: true, status: 200, url, text: async () => html, headers: { get: () => null } };
   };
   let clock = new Date(options.now ?? '2026-12-08T02:00:00Z');
@@ -35,6 +37,15 @@ function setup(options: { testers?: string[]; launched?: boolean; admins?: strin
   // Question 4 wrong, as in the saved score page.
   const answers = { '1900622195': '高大輝煌', '788504642': '三萬六千人管理耶和華殿的事' };
   return { db, api, call, access, setForm, identity, answers, calls, upstream, at: (iso: string) => { clock = new Date(iso); } };
+}
+
+/** The saved form with its questions changed, as a teacher would in the form editor. */
+function formPage(change: (items: any[]) => void): string {
+  const html = fixture('viewform.html');
+  const raw = html.match(/FB_PUBLIC_LOAD_DATA_ = ([\s\S]*?);\s*<\/script>/)![1];
+  const data = JSON.parse(raw);
+  change(data[1][1]);
+  return html.replace(raw, () => JSON.stringify(data));
 }
 
 describe('測試者名單：新功能只對名單上的人打開', () => {
@@ -144,12 +155,26 @@ describe('新人開頭與選填邀請碼', () => {
     databases.push(db);
     const api = createApiHandler({ db, sessionSecret: 'secret', autoProvisionGoogleMembers: true, quiz: { testerMemberIds: [], launched: true, inviteCode: TEST_CODE },
       productionGoogleAuth: { verify: async () => ({ provider: 'google' as const, subject: 'new-subject', displayName: '新人' }), resolveMember: async () => null } });
-    const session = await api({ method: 'POST', url: '/api/session/google', headers: { authorization: 'Bearer id-token' }, body: JSON.stringify({ session_type: 'device' }) });
+    const session = await api({ method: 'POST', url: '/api/session/google', headers: { authorization: 'Bearer id-token', 'x-qingmu-join-screen': '1' }, body: JSON.stringify({ session_type: 'device' }) });
     const { sessionToken, memberId } = session.body as { sessionToken: string; memberId: string };
     const profile = await api({ method: 'GET', url: '/api/me/profile', headers: { authorization: `Bearer ${sessionToken}` } });
     expect((profile.body as { access: unknown }).access).toMatchObject({ joinState: 'pending', tabs: ['reader'], quiz: false });
     expect(db.db.prepare('SELECT join_state FROM quiz_members WHERE member_id = ?').get(memberId)).toEqual({ join_state: 'pending' });
     expect(db.db.prepare("SELECT COUNT(*) AS rows FROM quiz_members WHERE member_id = 'old'").get()).toEqual({ rows: 0 });
+  });
+
+  it('上線後用舊版 App 第一次登入的人：舊版沒有加入頁，維持三個分頁，公告和積分照常給', async () => {
+    const db = createDatabase({ members: [] });
+    databases.push(db);
+    const api = createApiHandler({ db, sessionSecret: 'secret', autoProvisionGoogleMembers: true, quiz: { testerMemberIds: [], launched: true, inviteCode: TEST_CODE },
+      productionGoogleAuth: { verify: async () => ({ provider: 'google' as const, subject: 'new-subject', displayName: '新人' }), resolveMember: async () => null } });
+    // An app from before this feature signs in without the header.
+    const session = await api({ method: 'POST', url: '/api/session/google', headers: { authorization: 'Bearer id-token' }, body: JSON.stringify({ session_type: 'device' }) });
+    const headers = { authorization: `Bearer ${(session.body as { sessionToken: string }).sessionToken}` };
+    const profile = await api({ method: 'GET', url: '/api/me/profile', headers });
+    expect((profile.body as { access: { joinState: string; tabs: string[] } }).access).toMatchObject({ joinState: 'legacy', tabs: ['announcements', 'reader', 'quiz', 'progress'] });
+    expect((await api({ method: 'GET', url: '/api/points/group?month=2026-12', headers })).status).not.toBe(403);
+    expect(db.db.prepare('SELECT COUNT(*) AS rows FROM quiz_members').get()).toEqual({ rows: 0 });
   });
 
   it('還沒上線時，新登入的人維持現狀', async () => {
@@ -244,13 +269,93 @@ describe('答題', () => {
     const f = setup();
     await f.setForm();
     await f.identity('tester');
-    f.upstream.failSend = true;
+    f.upstream.rejectSend = true;
     const failed = await f.call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers: f.answers });
     expect([failed.status, failed.body]).toEqual([502, { error: { code: 'QUIZ_SUBMIT_FAILED', retryable: true } }]);
-    expect(((await f.call('tester', 'GET', '/api/quiz/today')).body as { state: string }).state).toBe('open');
-    f.upstream.failSend = false;
+    expect((await f.call('tester', 'GET', '/api/quiz/today')).body).toMatchObject({ state: 'open', sendUncertain: false });
+    f.upstream.rejectSend = false;
     const retried = await f.call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers: f.answers });
     expect((retried.body as { result: { score: number } }).result.score).toBe(18);
+  });
+
+  it('送出後沒等到表單的回應：不確定有沒有收到，不會自己再送；本人說要才再送一次', async () => {
+    const f = setup();
+    await f.setForm();
+    await f.identity('tester');
+    f.upstream.failSend = true; // the connection dropped after the answers left
+    const lost = await f.call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers: f.answers });
+    expect([lost.status, lost.body]).toEqual([409, { error: { code: 'QUIZ_SUBMIT_UNCERTAIN', retryable: false } }]);
+    f.upstream.failSend = false;
+    expect((await f.call('tester', 'GET', '/api/quiz/today')).body).toMatchObject({ state: 'open', sendUncertain: true });
+    // 重送 without saying so sends nothing.
+    const again = await f.call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers: f.answers });
+    expect((again.body as { error: { code: string } }).error.code).toBe('QUIZ_SUBMIT_UNCERTAIN');
+    expect(f.calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+    expect((await f.call('tester', 'GET', '/api/quiz/status')).body).toEqual({ date: '2026-12-08', waiting: true });
+    const resent = await f.call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers: f.answers, resend: true });
+    expect(resent.body).toMatchObject({ state: 'done', result: { score: 18 } });
+    expect(f.calls.filter((call) => call.method === 'POST')).toHaveLength(2);
+    expect(f.db.db.prepare('SELECT COUNT(*) AS rows FROM quiz_send_attempts').get()).toEqual({ rows: 0 });
+  });
+
+  it('表單把題目設成必答：缺必答題先擋下來、說是哪幾題，不送到表單', async () => {
+    const f = setup();
+    f.upstream.formPage = formPage((items) => { items[2][4][0][2] = 1; items[3][4][0][2] = 1; });
+    await f.setForm();
+    await f.identity('tester');
+    const day = (await f.call('tester', 'GET', '/api/quiz/today')).body as { questions: Array<{ required: boolean }> };
+    expect(day.questions.map((question) => question.required)).toEqual([true, true, false, false, false, false, false, false, false, false]);
+    const blocked = await f.call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers: { '788504642': '三萬六千人管理耶和華殿的事' } });
+    expect([blocked.status, blocked.body]).toEqual([400, { error: { code: 'QUIZ_REQUIRED_MISSING', retryable: false, missing: [1, 2] } }]);
+    expect(f.calls.filter((call) => call.method === 'POST')).toHaveLength(0);
+  });
+
+  it('老師在表單加了新小組：選得到、存得起來、送得出去', async () => {
+    const f = setup();
+    f.upstream.formPage = formPage((items) => { items[1][4][0][1].push(['新小組', null, null, null, 0]); });
+    await f.setForm();
+    expect(((await f.call('tester', 'GET', '/api/quiz/today')).body as { groupOptions: string[] }).groupOptions).toContain('新小組');
+    expect((await f.call('tester', 'PUT', '/api/me/quiz-identity', { name: '王小明', group: '新小組' })).status).toBe(200);
+    expect((await f.call('tester', 'PUT', '/api/me/quiz-identity', { name: '王小明', group: '沒這一組' })).status).toBe(400);
+    const sent = await f.call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers: f.answers });
+    expect(sent.status).toBe(200);
+    expect(new URLSearchParams(f.calls.find((call) => call.method === 'POST')!.body).get('entry.1183236411')).toBe('新小組');
+  });
+
+  it('存好的小組不在今天表單的名單裡 (老師改了名字)：答題頁請他重選，不是一直重送', async () => {
+    const f = setup();
+    await f.identity('tester'); // 應許, saved before today's form was known
+    f.upstream.formPage = formPage((items) => { items[1][4][0][1] = items[1][4][0][1].filter((option: string[]) => option[0] !== '應許'); });
+    await f.setForm();
+    const day = (await f.call('tester', 'GET', '/api/quiz/today')).body as { identity: unknown; groupOptions: string[] };
+    expect(day.identity).toEqual({ name: '王小明', group: null });
+    expect(day.groupOptions).not.toContain('應許');
+    const sent = await f.call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers: f.answers });
+    expect((sent.body as { error: { code: string } }).error.code).toBe('QUIZ_GROUP_REQUIRED');
+  });
+
+  it('當天沒讀到的分數，之後打開答題頁或積分頁會補讀回來', async () => {
+    const f = setup();
+    await f.setForm();
+    await f.identity('tester');
+    f.upstream.failScore = true;
+    await f.call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers: f.answers });
+    expect((await f.call('tester', 'GET', '/api/me/quiz-summary?month=2026-12')).body).toMatchObject({ quizPoints: 0, quizDays: 1 });
+    f.upstream.failScore = false;
+    f.at('2026-12-09T02:00:00Z'); // the next day: yesterday's questions can no longer be sent
+    expect((await f.call('tester', 'GET', '/api/me/quiz-summary?month=2026-12')).body).toMatchObject({ quizPoints: 18, quizDays: 1 });
+    expect(f.calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+  });
+
+  it('同一天回到答題頁，沒讀到的分數也補讀', async () => {
+    const f = setup();
+    await f.setForm();
+    await f.identity('tester');
+    f.upstream.failScore = true;
+    await f.call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers: f.answers });
+    f.upstream.failScore = false;
+    f.at('2026-12-08T02:05:00Z');
+    expect((await f.call('tester', 'GET', '/api/quiz/today')).body).toMatchObject({ state: 'done', result: { score: 18, maxScore: 20, scorePending: false } });
   });
 
   it('表單收下了但分數讀不到：說分數還沒讀到，重試只讀分數，不重送', async () => {
@@ -343,6 +448,19 @@ describe('刪除帳號', () => {
     await f.call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers: f.answers });
     expect((await f.call('tester', 'DELETE', '/api/me', { confirmed: true })).status).toBe(200);
     expect(f.db.db.prepare("SELECT (SELECT COUNT(*) FROM quiz_submissions WHERE member_id = 'tester') AS answers, (SELECT COUNT(*) FROM quiz_members WHERE member_id = 'tester') AS members").get()).toEqual({ answers: 0, members: 0 });
+  });
+
+  it('送到一半的紀錄也一起刪掉', async () => {
+    const f = setup();
+    await f.setForm();
+    await f.identity('other');
+    f.upstream.failSend = true;
+    // `other` is not a tester; a tester's unfinished send is what is deleted here.
+    await f.identity('tester');
+    await f.call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers: f.answers });
+    expect(f.db.db.prepare("SELECT COUNT(*) AS rows FROM quiz_send_attempts WHERE member_id = 'tester'").get()).toEqual({ rows: 1 });
+    expect((await f.call('tester', 'DELETE', '/api/me', { confirmed: true })).status).toBe(200);
+    expect(f.db.db.prepare("SELECT COUNT(*) AS rows FROM quiz_send_attempts WHERE member_id = 'tester'").get()).toEqual({ rows: 0 });
   });
 });
 

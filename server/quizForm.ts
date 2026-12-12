@@ -7,7 +7,7 @@
  * Nothing here is written to a log: the pages carry a member's name.
  */
 
-export interface QuizQuestion { id: string; title: string; options: string[]; }
+export interface QuizQuestion { id: string; title: string; options: string[]; /** The form refuses an answer without this question. */ required: boolean; }
 export interface QuizForm {
   /** https://docs.google.com/forms/d/e/<id>/ */
   baseUrl: string;
@@ -25,7 +25,7 @@ export interface QuizReviewItem { id: string | null; title: string; chosen: stri
 export interface QuizScore { score: number; maxScore: number; items: QuizReviewItem[]; }
 
 export class QuizFormError extends Error {
-  constructor(readonly code: 'QUIZ_URL_INVALID' | 'QUIZ_FORM_UNREADABLE' | 'QUIZ_FORM_UNREACHABLE' | 'QUIZ_SUBMIT_REJECTED' | 'QUIZ_SCORE_UNREADABLE') { super(code); }
+  constructor(readonly code: 'QUIZ_URL_INVALID' | 'QUIZ_FORM_UNREADABLE' | 'QUIZ_FORM_UNREACHABLE' | 'QUIZ_SUBMIT_REJECTED' | 'QUIZ_SUBMIT_UNCERTAIN' | 'QUIZ_SCORE_UNREADABLE') { super(code); }
 }
 
 const FORM_PATH = /^\/forms\/d\/e\/([A-Za-z0-9_-]{10,})\//;
@@ -70,7 +70,7 @@ export function parseFormPage(html: string, baseUrl: string): QuizForm {
     // Type 0 is a short answer; 2 (one choice) and 3 (drop-down) carry options.
     if (type === 0 && !form.nameEntry && /姓名|名字|name/i.test(title)) form.nameEntry = id;
     else if (options.length > 0 && !form.groupEntry && /小組/.test(title)) { form.groupEntry = id; form.groupOptions = options; }
-    else if (options.length > 0 && (type === 2 || type === 3)) form.questions.push({ id, title, options });
+    else if (options.length > 0 && (type === 2 || type === 3)) form.questions.push({ id, title, options, required: entry[2] === 1 });
   }
   if (form.questions.length === 0) throw new QuizFormError('QUIZ_FORM_UNREADABLE');
   return form;
@@ -142,7 +142,7 @@ async function page(fetchPage: FormFetch, url: string, init: Parameters<FormFetc
     if (!response.ok) throw new QuizFormError(failure);
     return { html: await response.text(), url: response.url || url };
   } catch (error) {
-    throw error instanceof QuizFormError ? error : new QuizFormError(failure === 'QUIZ_SUBMIT_REJECTED' ? failure : 'QUIZ_FORM_UNREACHABLE');
+    throw error instanceof QuizFormError ? error : new QuizFormError('QUIZ_FORM_UNREACHABLE');
   }
 }
 
@@ -163,13 +163,27 @@ export async function loadForm(fetchPage: FormFetch, pasted: string): Promise<Qu
   return parseFormPage(html, baseUrl);
 }
 
-/** Sends one answer. Resolves with the score link (null when the form shows none); rejects when Google did not take it. */
+/**
+ * Sends one answer. Resolves with the score link (null when the form shows none). Two different failures:
+ *   QUIZ_SUBMIT_REJECTED  — Google answered and did not take it (a 4xx, or the form again): nothing was recorded there.
+ *   QUIZ_SUBMIT_UNCERTAIN — no answer came back (timeout, dropped connection, a 5xx): Google may have recorded it.
+ * The caller must never send again by itself after the second.
+ */
 export async function sendFormResponse(fetchPage: FormFetch, form: QuizForm, identity: { name: string; group: string }, answers: Readonly<Record<string, string>>): Promise<string | null> {
-  const { html } = await page(fetchPage, `${form.baseUrl}formResponse`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: buildFormResponse(form, identity, answers).toString(),
-  }, 'QUIZ_SUBMIT_REJECTED');
+  let html: string;
+  try {
+    const response = await fetchPage(`${form.baseUrl}formResponse`, {
+      method: 'POST',
+      headers: { ...HEADERS, 'content-type': 'application/x-www-form-urlencoded' },
+      body: buildFormResponse(form, identity, answers).toString(),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (response.status >= 400 && response.status < 500) throw new QuizFormError('QUIZ_SUBMIT_REJECTED');
+    if (!response.ok) throw new QuizFormError('QUIZ_SUBMIT_UNCERTAIN');
+    html = await response.text();
+  } catch (error) {
+    throw error instanceof QuizFormError ? error : new QuizFormError('QUIZ_SUBMIT_UNCERTAIN');
+  }
   if (!responseAccepted(html)) throw new QuizFormError('QUIZ_SUBMIT_REJECTED');
   return scoreLink(html, form.baseUrl);
 }

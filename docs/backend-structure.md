@@ -106,6 +106,7 @@
 | `auth_sessions` | 裝置 token 雜湊或舊 session 撤銷紀錄；`mobileSessions.ts` | `mobileSessions.ts` | `mobileSessions.ts`，由認證/路由呼叫 | 依 `member_id` 刪本人 |
 | `quiz_forms` | 日期對應的表單網址、讀到的題目 JSON 與讀取時間；`quiz.ts` | `quiz.ts` 管理者貼網址、重讀表單 | `quiz.ts` 答題頁、送出、月摘要 | 公共內容保留 (不含會員 ID) |
 | `quiz_members` | 填在表單上的名字和小組、邀請碼狀態 (舊帳號沒有列)；`quiz.ts` | `quiz.ts` 加入頁、邀請碼、改名字小組、上線後新會員 | `quiz.ts` 決定分頁與答題身分、答題人數 | 依 `member_id` 刪本人 |
+| `quiz_send_attempts` | 送出中、或沒等到表單回應的那一次 (POST 之前先寫；表單收下或明確退回就刪)；`quiz.ts` | `quiz.ts` 送出 | `quiz.ts` 答題頁的「不確定有沒有收到」、擋住自動重送 | 依 `member_id` 刪本人 |
 | `quiz_submissions` | 每人每天一份答案、分數頁連結、分數、滿分與答錯題；`quiz.ts` | `quiz.ts` 送出與讀分 | `quiz.ts` 結果、週/月摘要、答題人數 | 依 `member_id` 刪本人 |
 | `reading_days` | 每日計畫、USFM 章節、來源 revision/digest；`gamification.ts` | `gamification.ts` 建庫種子/新版計畫同步 | `gamification.ts`、`routes.ts`、`devotionProgress.ts` | 公共計畫保留 |
 | `daily_point_entitlements` | 每會員每天的有效得分、完成 revision、policy、遷移來源；`gamification.ts` | `gamification.ts`、`legacyPointMigration.ts` | `gamification.ts` 的總分/圖表、`devotionProgress.ts`、`legacyPointMigration.ts` | 依 `member_id` 刪本人 |
