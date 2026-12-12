@@ -93,10 +93,16 @@ function selectChannel(preview: boolean): boolean {
   selectionListeners.forEach((listener) => listener());
   return true;
 }
-// The override is saved on the phone and outlives the session that set it, yet only an administrator sees
-// the switch. Whoever else holds the phone (signed out, another member, a removed role) goes back to production.
+// The override is saved on the phone and outlives the session that set it, yet only an administrator or a member on
+// the testers' list (光佑 2026-12-12) sees the switch. Whoever else holds the phone (signed out, another member, a
+// removed role) goes back to production.
 function leavePreviewUnlessAdministrator(isAdministrator: boolean): void {
   if (!isAdministrator && previewSelected()) selectChannel(false);
+}
+type PreviewCapabilities = { canViewAllScores: boolean; canUsePreviewUpdates?: boolean };
+/** Administrators, and the testers the private settings name; nobody else gets updates before everyone. */
+export function mayUsePreviewUpdates(capabilities: PreviewCapabilities | null | undefined): boolean {
+  return capabilities?.canViewAllScores === true || capabilities?.canUsePreviewUpdates === true;
 }
 export function OtaUpdateCheck() {
   const auth = useAuthSnapshot();
@@ -115,7 +121,7 @@ export function OtaUpdateCheck() {
     const client = createGamificationApiClient({ baseUrl: runtimeConfig({ QINGMU_API_BASE_URL: process.env.EXPO_PUBLIC_QINGMU_API_BASE_URL }).apiBaseUrl, token: session.sessionToken, memberId: session.memberId });
     void readViewerCapabilities(viewerKey, () => client.getCapabilities()).then((value) => {
       if (!active) return;
-      leavePreviewUnlessAdministrator(value.canViewAllScores);
+      leavePreviewUnlessAdministrator(mayUsePreviewUpdates(value));
       startStartupCheck();
     }).catch(() => undefined); // Role unconfirmed (offline/server error): keep the selection, skip this launch's preview check.
     return () => { active = false; };
@@ -127,8 +133,8 @@ export function OtaUpdateCheck() {
  * A definite "not an administrator" (role removed, another member) ends preview on this phone. The account page's
  * 管理者 section calls it before deciding to draw nothing, so a removed role still leaves preview there (2026-10-31).
  */
-export function useEndPreviewForNonAdministrator(capabilities: { canViewAllScores: boolean } | null | undefined): void {
-  useEffect(() => { if (capabilities) leavePreviewUnlessAdministrator(capabilities.canViewAllScores); }, [capabilities]);
+export function useEndPreviewForNonAdministrator(capabilities: PreviewCapabilities | null | undefined): void {
+  useEffect(() => { if (capabilities) leavePreviewUnlessAdministrator(mayUsePreviewUpdates(capabilities)); }, [capabilities]);
 }
 
 /** One of the account page's administrator rows: the same shared lookup as its neighbours (#73). */
@@ -137,7 +143,7 @@ export function AdminOtaUpdatesEntry() {
   const preview = useSyncExternalStore(subscribeSelection, previewSelected, previewSelected);
   const [message, setMessage] = useState<string | null>(null);
   useEndPreviewForNonAdministrator(capabilities);
-  if (!capabilities?.canViewAllScores) return null;
+  if (!mayUsePreviewUpdates(capabilities)) return null;
 
   const changeChannel = (enabled: boolean) => {
     setMessage(selectChannel(enabled) ? '下次開啟時會在背景下載，再下一次開啟時套用。' : '暫時無法切換，請稍後再試。');

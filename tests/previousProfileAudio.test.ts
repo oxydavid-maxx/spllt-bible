@@ -69,6 +69,8 @@ describe('exact deployed old baseline with minimal audio/profile additions', () 
     expect(await client.getProfile()).toEqual({
       memberId: 'test:alice', displayName: 'Alice Student', avatarUrl: null, groupId: 'test:g1', groupName: null,
       capabilities: { canManageRewards: false, canRedeemRewards: false, canViewAllScores: false },
+      // 2026-12-12: what the member sees (server/quiz.ts); nobody is a tester here, so it is the app as it always was.
+      access: { joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: false, previewUpdates: false, tester: false },
     });
   });
 

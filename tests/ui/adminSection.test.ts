@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // 收成一個管理者區塊」. The three administrator entries were a card marked 管理者 ›, a card whose note began
 // 只給管理者：, and a faint 全體 (管理) › at the foot of the page. Now one heading over one card of three rows.
 vi.hoisted(() => { (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true; });
-const state = vi.hoisted(() => ({ capabilities: null as null | { canViewAllScores: boolean } }));
+const state = vi.hoisted(() => ({ capabilities: null as null | { canViewAllScores: boolean; canUsePreviewUpdates?: boolean }, access: { quiz: false, tester: false } }));
 const primitive = vi.hoisted(() => (name: string) => (props: { children?: unknown }) => require('react').createElement(name, props, props.children));
 vi.mock('react-native', () => ({ StyleSheet: { create: (s: unknown) => s, hairlineWidth: 1 }, Text: primitive('Text'), View: primitive('View') }));
 vi.mock('../../src/services/viewerCapabilities', () => ({ useViewerCapabilities: () => state.capabilities }));
@@ -16,10 +16,12 @@ vi.mock('../../src/ui/AdminAllScoresEntry', () => ({ AdminAllScoresEntry: primit
 vi.mock('../../src/ui/admin/BackOffice', () => ({ BackOfficeEntry: primitive('BackOfficeRow') }));
 const endPreview = vi.hoisted(() => vi.fn());
 vi.mock('../../src/ui/admin/OtaUpdates', () => ({ AdminOtaUpdatesEntry: primitive('OtaRow'), useEndPreviewForNonAdministrator: endPreview }));
+vi.mock('../../src/ui/admin/QuizForms', () => ({ QuizFormsEntry: primitive('QuizFormsRow'), ReplayJoinEntry: primitive('ReplayJoinRow') }));
+vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: state.access }) }));
 import { AdminSection } from '../../src/ui/admin/AdminSection';
 
 let tree: TestRenderer.ReactTestRenderer | null = null;
-afterEach(() => { act(() => tree?.unmount()); tree = null; state.capabilities = null; });
+afterEach(() => { act(() => tree?.unmount()); tree = null; state.capabilities = null; state.access = { quiz: false, tester: false }; });
 const render = async () => { await act(async () => { tree = TestRenderer.create(React.createElement(AdminSection)); }); };
 
 describe('the 管理者 card on 我的帳戶', () => {
@@ -46,6 +48,29 @@ describe('the 管理者 card on 我的帳戶', () => {
     const cards = tree!.root.findAll((node) => String(node.type) === 'View' && ['AllScoresRow', 'BackOfficeRow', 'OtaRow'].every((type) => holds(node, type)));
     const card = cards[cards.length - 1];
     expect(card.findAll((node) => node.props.accessibilityRole === 'header')).toHaveLength(0);
+  });
+});
+
+// 光佑 2026-12-12: the testers' list sees 先收到測試版更新, never 全體 or 後台.
+describe('the 測試者 card on 我的帳戶', () => {
+  const rowTypes = ['AllScoresRow', 'BackOfficeRow', 'QuizFormsRow', 'OtaRow', 'ReplayJoinRow'];
+  const rows = () => tree!.root.findAll((node) => rowTypes.includes(String(node.type))).map((node) => String(node.type));
+  const headings = () => tree!.root.findAll((node) => String(node.type) === 'Text' && node.props.accessibilityRole === 'header').map((node) => node.props.children);
+
+  it('gives a tester the preview switch and the 加入 replay, and no administrator row', async () => {
+    state.capabilities = { canViewAllScores: false, canUsePreviewUpdates: true };
+    state.access = { quiz: true, tester: true };
+    await render();
+    expect(headings()).toEqual(['測試者 · 只有你看得到']);
+    expect(rows()).toEqual(['OtaRow', 'ReplayJoinRow']);
+  });
+
+  it('gives an administrator who is also a tester 答題表單 and the replay, after the rows they always had', async () => {
+    state.capabilities = { canViewAllScores: true };
+    state.access = { quiz: true, tester: true };
+    await render();
+    expect(headings()).toEqual(['管理者 · 只有你看得到']);
+    expect(rows()).toEqual(['AllScoresRow', 'BackOfficeRow', 'QuizFormsRow', 'OtaRow', 'ReplayJoinRow']);
   });
 });
 
