@@ -85,6 +85,8 @@ export interface ViewerCapabilities {
   canViewAllScores: boolean;
   canManageRewards: boolean;
   canRedeemRewards: boolean;
+  /** On the testers' list without being an administrator (2026-12-12): sees 先收到測試版更新 and nothing else of 管理者. */
+  canUsePreviewUpdates?: boolean;
 }
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;

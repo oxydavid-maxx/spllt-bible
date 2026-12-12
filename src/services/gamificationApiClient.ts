@@ -206,7 +206,10 @@ export function createGamificationApiClient(options: GamificationApiClientOption
     async getCapabilities(): Promise<ViewerCapabilities> {
       const item = object(await request('/api/me/profile')); const capabilities = item && object(item.capabilities);
       if (!capabilities || typeof capabilities.canViewAllScores !== 'boolean' || typeof capabilities.canManageRewards !== 'boolean' || typeof capabilities.canRedeemRewards !== 'boolean') throw new GamificationApiError('INVALID_API_RESPONSE', false, 200);
-      return { canViewAllScores: capabilities.canViewAllScores, canManageRewards: capabilities.canManageRewards, canRedeemRewards: capabilities.canRedeemRewards };
+      // The testers' list (server/quiz.ts): present only for a tester who is not an administrator, so an
+      // administrator's answer reads as it always has.
+      const tester = !capabilities.canViewAllScores && object(item!.access)?.previewUpdates === true;
+      return { canViewAllScores: capabilities.canViewAllScores, canManageRewards: capabilities.canManageRewards, canRedeemRewards: capabilities.canRedeemRewards, ...(tester ? { canUsePreviewUpdates: true } : {}) };
     },
     async getPeople(scope: Exclude<ScoreScope, 'me'>): Promise<PersonListItem[]> { const parsed = parsePeople(await request(`/api/points/people?scope=${scope}`)); if (!parsed) throw new GamificationApiError('INVALID_API_RESPONSE', false, 200); return parsed; },
     async getProfile(memberId: string, scope: ScoreScope, anchorMonth: string, chartQuery?: ScoreChartQuery): Promise<ScoreProfile> {

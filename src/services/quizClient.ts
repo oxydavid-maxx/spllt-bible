@@ -1,0 +1,74 @@
+import { notifyAuthExpired } from './authState';
+import { withClientHeaders } from './clientInfo';
+import { readMemberAccess, readQuizDay, readQuizMonthSummary, type MemberAccess, type QuizDayView, type QuizMonthSummary } from '../domain/quiz';
+
+/**
+ * 答題, the 加入 screen and the invitation code (光佑 2026-12-12): the app's side of server/quiz.ts. The app never
+ * talks to Google; the server sends the answers to the church's form and reads the score back.
+ */
+export class QuizApiError extends Error {
+  constructor(readonly code: string, readonly retryable: boolean, readonly status: number) { super(code); }
+}
+
+export interface QuizFormDay { date: string; url: string | null; title: string | null; questionCount: number | null; }
+
+export interface QuizClientOptions { baseUrl: string; token: string; memberId: string; fetchImpl?: typeof fetch; timeoutMs?: number; }
+
+const object = (value: unknown): Record<string, unknown> | null => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
+const invalid = () => new QuizApiError('INVALID_API_RESPONSE', false, 200);
+
+export function createQuizClient(options: QuizClientOptions) {
+  const fetchImpl = withClientHeaders(options.fetchImpl ?? fetch);
+  // Sending waits for Google twice (the answer, then the score), so it gets longer than a plain read.
+  async function request(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<unknown> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? options.timeoutMs ?? 12_000);
+    let response: Response;
+    try {
+      response = await fetchImpl(`${options.baseUrl}${path}`, {
+        method: init.method ?? 'GET', signal: controller.signal,
+        headers: { authorization: `Bearer ${options.token}`, ...(init.body === undefined ? {} : { 'content-type': 'application/json' }) },
+        ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+      });
+    } catch { throw new QuizApiError(controller.signal.aborted ? 'READ_TIMEOUT' : 'NETWORK_ERROR', true, 0); }
+    finally { clearTimeout(timer); }
+    if (response.status === 401) notifyAuthExpired({ memberId: options.memberId, sessionToken: options.token });
+    const body: unknown = await response.json().catch(() => null);
+    if (!response.ok) {
+      const detail = object(object(body)?.error);
+      throw new QuizApiError(typeof detail?.code === 'string' ? detail.code : 'API_ERROR', detail?.retryable === true || response.status >= 500, response.status);
+    }
+    return body;
+  }
+  const accessOf = (body: unknown): MemberAccess => {
+    const item = object(body);
+    if (!item) throw invalid();
+    return readMemberAccess(item.access, object(item.capabilities)?.canViewAllScores === true);
+  };
+  const day = (body: unknown): QuizDayView => { const view = readQuizDay(body); if (!view) throw invalid(); return view; };
+  return {
+    /** What this member sees; a server from before the feature answers without it and the app stays as it was. */
+    async getAccess(): Promise<MemberAccess> { return accessOf(await request('/api/me/profile')); },
+    async join(name: string, group: string, inviteCode: string): Promise<MemberAccess> { return accessOf(await request('/api/me/join', { method: 'PUT', body: { name, group, inviteCode } })); },
+    async enterInviteCode(inviteCode: string): Promise<MemberAccess> { return accessOf(await request('/api/me/invite', { method: 'POST', body: { inviteCode } })); },
+    async replayJoin(): Promise<MemberAccess> { return accessOf(await request('/api/me/join/replay', { method: 'POST', body: {} })); },
+    async getToday(): Promise<QuizDayView> { return day(await request('/api/quiz/today')); },
+    async isWaiting(): Promise<boolean> { return object(await request('/api/quiz/status'))?.waiting === true; },
+    async submit(date: string, answers: Record<string, string>): Promise<QuizDayView> { return day(await request(`/api/quiz/${date}/answers`, { method: 'POST', body: { answers }, timeoutMs: 45_000 })); },
+    async saveIdentity(name: string, group: string): Promise<void> { await request('/api/me/quiz-identity', { method: 'PUT', body: { name, group } }); },
+    async getMonthSummary(month: string): Promise<QuizMonthSummary> {
+      const summary = readQuizMonthSummary(await request(`/api/me/quiz-summary?month=${month}`));
+      if (!summary) throw invalid();
+      return summary;
+    },
+    async listForms(from: string, to: string): Promise<QuizFormDay[]> {
+      const days = object(await request(`/api/admin/quiz-forms?from=${from}&to=${to}`))?.days;
+      if (!Array.isArray(days)) throw invalid();
+      return days.map(object).filter((item): item is Record<string, unknown> => item !== null && typeof item.date === 'string')
+        .map((item) => ({ date: item.date as string, url: typeof item.url === 'string' ? item.url : null, title: typeof item.title === 'string' ? item.title : null, questionCount: typeof item.questionCount === 'number' ? item.questionCount : null }));
+    },
+    async setForm(date: string, url: string): Promise<void> { await request(`/api/admin/quiz-forms/${date}`, { method: 'PUT', body: { url }, timeoutMs: 30_000 }); },
+    async removeForm(date: string): Promise<void> { await request(`/api/admin/quiz-forms/${date}`, { method: 'DELETE' }); },
+  };
+}
+export type QuizClient = ReturnType<typeof createQuizClient>;

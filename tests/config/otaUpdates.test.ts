@@ -79,7 +79,7 @@ describe('EAS Update native startup configuration', () => {
     const root = readFileSync('app/_layout.tsx', 'utf8');
     const returned = root.slice(root.lastIndexOf('return <GestureHandlerRootView'));
     expect(returned).toContain('<AppStack signedIn={signedIn} hydrating={hydrating} />');
-    expect(returned).toContain('{!hydrating && <><CongregationGate /><UpdatePrompt /></>}');
+    expect(returned).toContain('{!hydrating && <><MemberGates /><UpdatePrompt /></>}');
     const gate = returned.indexOf('{!hydrating &&');
     expect(returned.indexOf('<OtaUpdateCheck />')).toBeGreaterThan(-1);
     expect(returned.indexOf('<OtaUpdateCheck />')).toBeLessThan(gate);

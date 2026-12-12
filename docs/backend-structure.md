@@ -4,10 +4,10 @@
 
 | 盤點範圍 | 數量 | 計數方式 |
 |---|---|---|
-| 後端模組 | 53 | `server/` 直下的 `*.ts`，包含 CLI、測試專用及保留模組 |
-| 後端檔案宣告的表 | 33 | `server/*.ts` 中 `CREATE TABLE` 表名去重，不把重複 schema 算兩次 |
+| 後端模組 | 56 | `server/` 直下的 `*.ts`，包含 CLI、測試專用及保留模組 |
+| 後端檔案宣告的表 | 36 | `server/*.ts` 中 `CREATE TABLE` 表名去重，不把重複 schema 算兩次 |
 | 共用 schema 的表 | 1 | `src/storage/schema.ts` 的 `completions`，由 `server/db.ts` 執行 |
-| 本文件資料表列 | 34 | 上述聯集；不含 SQLite 內部表、測試 fixture 額外建表或舊資料庫才有的提名表 |
+| 本文件資料表列 | 37 | 上述聯集；不含 SQLite 內部表、測試 fixture 額外建表或舊資料庫才有的提名表 |
 
 `tests/tools/backendStructureDocs.test.ts` 只讀原始碼，逐一要求模組的責任/使用者與資料表的內容/寫入/讀取/刪帳列，不會匯入或啟動後端。它擋漏列，不判斷敘述是否正確；改程式時仍須人工核對受影響列。
 
@@ -51,6 +51,7 @@
 | `server/eventRegistrations.ts` | 驗表單同步 key 或 Google 身分與 audience；解析日期、比對姓名、替換報名與總數，只回自己的好友 | `http.ts` 組裝同步身分；`routes.ts` 同步/會員報名 API |
 | `server/fcmAuth.ts` | 讀服務帳號、簽 JWT 換 Google OAuth access token 並快取 | `remoteConfiguration.ts` |
 | `server/fcmSender.ts` | 呼叫 FCM HTTP v1，傳聚會或一般 data-only 訊息並要求 provider message ID | `remoteConfiguration.ts` |
+| `server/fixtureQuiz.ts` | 假資料後端的答題表單：用 `tests/fixtures/quiz` 存好的三個頁面回答讀題、送出、讀分，不連 Google | `http.ts` 的 fixture 分支 (`QINGMU_FIXTURE_QUIZ=canned`) |
 | `server/fixtureVersionNotice.ts` | 從 App 設定產生高一版的 Android/TestFlight 測試更新資訊 | `http.ts` 的 fixture 分支 |
 | `server/friendPush.ts` | 加好友後非同步通知 QR 擁有人所有有效裝置；Android FCM、iOS APNs；失效 APNs token 撤銷 | `routes.ts`；`http.ts`、`remoteConfiguration.ts` 引用 sender 型別 |
 | `server/gamification.ts` | 積分 schema、讀經計畫、完成交易、得分/錢包、個人/好友權限、圖表、QR、目標與重放收據 | `db.ts`、`routes.ts`、`rewardSheetStats.ts`、`scripts/migrate-gamification.ts` |
@@ -70,6 +71,8 @@
 | `server/officialBibleAdapter.ts` | 將允許的公開聖經請求轉到官方 API/網站並驗內容身分；有限記憶體快取、stale 退路與 CORS | `http.ts`，在會員 API 前分流 |
 | `server/operationFingerprint.ts` | 以固定 JSON 陣列順序綁會員/計畫/日期/狀態，產生舊完成操作的內部 fingerprint | `db.ts` 回填；`tests/baseline/db.ts`、`tests/baseline/deployedDb.ts` |
 | `server/reminderPreferences.ts` | 現行提醒偏好與裝置登記/撤銷，generation 防舊資料覆蓋新資料 | `routes.ts` |
+| `server/quiz.ts` | 答題：每天的表單網址、送出與分數、讀經/答題分數分開的月摘要、全教會答題人數；加入頁與邀請碼狀態；測試者名單與上線開關決定每個人看得到什麼 | `routes.ts` 的答題、加入、邀請碼、管理表單 API 與 `GET /api/me/profile` 的 `access` |
+| `server/quizForm.ts` | 像瀏覽器一樣讀寫 Google 表單：解析 `FB_PUBLIC_LOAD_DATA_`、組 `formResponse` 欄位、讀 `viewscore` 分數；只連 `docs.google.com` | `quiz.ts`；`routes.ts`、`fixtureQuiz.ts` 引用型別 |
 | `server/reminders.ts` | 另一套偏好/裝置/到期與傳送實作，保留程式 | 僅 `tests/server/reminders.test.ts`；`http.ts`/`routes.ts` 未接此實作 |
 | `server/reminderWorker.ts` | 查到期、有正式排程來源的 Android 聚會事件，串行 tick 並可 start/stop | `http.ts`，tick 呼叫 `remoteReminders.ts` |
 | `server/remoteConfiguration.ts` | 由選配設定組 FCM/APNs sender 與狀態，APNs 延遲載入，未設 sender 不傳送 | `http.ts` |
@@ -101,6 +104,9 @@
 | `device_delivery_tokens` | installation、會員、平台、推播 token、binding/generation 與撤銷時間；`db.ts`/`reminderPreferences.ts` | `reminderPreferences.ts` 登記/撤銷；`friendPush.ts` 撤銷失效 APNs token；保留 `reminders.ts` 有另一實作 | `routes.ts`、`friendPush.ts`、`remoteReminders.ts`、`reminderWorker.ts`；`reminders.ts` | 依 `member_id` 刪本人 |
 | `reminder_deliveries` | 聚會送達 claim、狀態、provider ID、分類錯誤；`db.ts`/`meetingSchedules.ts` | `remoteReminders.ts`；保留 `reminders.ts` 有另一實作 | `remoteReminders.ts` 防重送；`reminders.ts` | 依 `member_id` 刪本人 |
 | `auth_sessions` | 裝置 token 雜湊或舊 session 撤銷紀錄；`mobileSessions.ts` | `mobileSessions.ts` | `mobileSessions.ts`，由認證/路由呼叫 | 依 `member_id` 刪本人 |
+| `quiz_forms` | 日期對應的表單網址、讀到的題目 JSON 與讀取時間；`quiz.ts` | `quiz.ts` 管理者貼網址、重讀表單 | `quiz.ts` 答題頁、送出、月摘要 | 公共內容保留 (不含會員 ID) |
+| `quiz_members` | 填在表單上的名字和小組、邀請碼狀態 (舊帳號沒有列)；`quiz.ts` | `quiz.ts` 加入頁、邀請碼、改名字小組、上線後新會員 | `quiz.ts` 決定分頁與答題身分、答題人數 | 依 `member_id` 刪本人 |
+| `quiz_submissions` | 每人每天一份答案、分數頁連結、分數、滿分與答錯題；`quiz.ts` | `quiz.ts` 送出與讀分 | `quiz.ts` 結果、週/月摘要、答題人數 | 依 `member_id` 刪本人 |
 | `reading_days` | 每日計畫、USFM 章節、來源 revision/digest；`gamification.ts` | `gamification.ts` 建庫種子/新版計畫同步 | `gamification.ts`、`routes.ts`、`devotionProgress.ts` | 公共計畫保留 |
 | `daily_point_entitlements` | 每會員每天的有效得分、完成 revision、policy、遷移來源；`gamification.ts` | `gamification.ts`、`legacyPointMigration.ts` | `gamification.ts` 的總分/圖表、`devotionProgress.ts`、`legacyPointMigration.ts` | 依 `member_id` 刪本人 |
 | `wallet_entries` | 讀經與舊兌換增減/遷移期初帳；`gamification.ts` | `gamification.ts` 完成/撤銷；`legacyPointMigration.ts` 期初帳；現行無 App 兌換寫入口 | `gamification.ts` 餘額、`legacyPointMigration.ts` | 依 `member_id` 刪本人 |

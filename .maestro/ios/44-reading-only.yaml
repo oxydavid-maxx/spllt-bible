@@ -1,0 +1,81 @@
+# .maestro/ios/44-reading-only.yaml — 加入頁、沒邀請碼只看到讀經、補填邀請碼 (光佑 2026-12-12, mock v1 v2 v3).
+# Runs right after 44-quiz, with the fixture member still on the testers' list (scripts/ios/run-flows.sh). A tester's
+# 重看新人開頭 puts the account back at the 加入 screen, so the flow sees what a new member sees.
+# The code typed here is the fixture backend's own (run-flows.sh), not the church's.
+appId: org.qingmu.youth
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "更多閱讀工具"
+    timeout: 90000
+- repeat:
+    times: 3
+    while:
+      notVisible: "開啟積分操作"
+    commands:
+      - tapOn:
+          text: "積分"
+          retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "開啟積分操作"
+    timeout: 30000
+- tapOn: "開啟帳戶"
+- extendedWaitUntil:
+    visible: "登出"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "重看新人開頭"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "重看新人開頭"
+# v1: the 加入 screen. The code is optional and the words say so.
+- extendedWaitUntil:
+    visible: "加入竹科聖經"
+    timeout: 20000
+- assertVisible: "填好就能開始每天讀經。"
+- assertVisible: "填了可以看教會公告、每天答題。"
+- assertVisible: "沒有也沒關係，先讀經，之後再填。"
+- tapOn: "我的小組，還沒選"
+- tapOn: "敞開"
+- assertVisible: "我的小組，敞開"
+- takeScreenshot: 44-join
+- tapOn: "開始讀經"
+# v2: no code, so the reader and nothing else; the tab bar's place holds the invitation line.
+- extendedWaitUntil:
+    visible: "填邀請碼，就能看公告、每天答題"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "更多閱讀工具"
+    timeout: 30000
+- assertNotVisible: "積分"
+- assertNotVisible: "公告"
+- assertNotVisible: "答題"
+- takeScreenshot: 44-reading-only
+# v3: a wrong code says so and changes nothing.
+- tapOn: "填邀請碼，就能看公告、每天答題"
+- extendedWaitUntil:
+    visible: "填了就能看教會公告、每天答題。"
+    timeout: 15000
+- tapOn:
+    id: "invite-code-input"
+- inputText: "0000"
+- takeScreenshot: 44-invite-sheet
+- tapOn:
+    id: "invite-code-submit"
+- extendedWaitUntil:
+    visible: "邀請碼不太對，再看一次；沒有的話可以先留空。"
+    timeout: 15000
+- assertNotVisible: "積分"
+# The right code: 公告, 答題 and 積分 appear.
+- tapOn:
+    id: "invite-code-input"
+- eraseText: 10
+- inputText: "ci-invite-code"
+- tapOn:
+    id: "invite-code-submit"
+- extendedWaitUntil:
+    visible: "積分"
+    timeout: 30000
+- assertVisible: "公告"
+- assertNotVisible: "填邀請碼，就能看公告、每天答題"
+- takeScreenshot: 44-invited-tabs

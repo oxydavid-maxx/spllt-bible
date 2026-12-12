@@ -11,6 +11,8 @@ vi.mock('expo-router', () => {
   Object.assign(Tabs, { Screen });
   return { Tabs, router: { replace: boundary.replace }, useFocusEffect: (callback: React.EffectCallback) => runtime.useEffect(callback, [callback]), usePathname: () => boundary.pathname };
 });
+vi.mock('../../src/ui/quiz/accessStore', () => ({ useMemberAccess: () => ({ access: { joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: false, previewUpdates: false, tester: false }, waiting: false }) }));
+vi.mock('../../src/ui/quiz/InviteBar', () => ({ InviteBar: () => null }));
 vi.mock('@expo/vector-icons/MaterialCommunityIcons', () => ({ default: () => React.createElement('Icon') }));
 vi.mock('../../src/ui/AccountEntryButton', () => ({ AccountEntryButton: () => React.createElement('AccountEntryButton') }));
 vi.mock('../../src/ui/readingSession', () => ({

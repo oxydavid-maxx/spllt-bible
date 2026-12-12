@@ -49,10 +49,10 @@ function PrizeIcon({ icon }: { icon: 'beanbag' | 'sofa' }) {
   </View>;
 }
 
-function Count({ label, readers }: { label: string; readers: number | null }) {
-  return <View style={styles.countBox} accessible accessibilityLabel={readers === null ? `${label}不到 2 人讀` : `${label} ${readers} 人讀了`}>
+function Count({ label, readers, did = '讀' }: { label: string; readers: number | null; did?: '讀' | '答' }) {
+  return <View style={styles.countBox} accessible accessibilityLabel={readers === null ? `${label}不到 2 人${did}` : `${label} ${readers} 人${did}了`}>
     <Text style={styles.countLabel}>{label}</Text>
-    {readers === null ? <Text style={styles.countFew}>不到 2 人</Text> : <Text style={styles.countLine}><Text style={styles.countNumber}>{readers}</Text> 人讀了</Text>}
+    {readers === null ? <Text style={styles.countFew}>不到 2 人</Text> : <Text style={styles.countLine}><Text style={styles.countNumber}>{readers}</Text>{` 人${did}了`}</Text>}
   </View>;
 }
 
@@ -65,7 +65,9 @@ export function GroupReadingCard({ view, onPreviousMonth, onNextMonth, own, onVi
   const firstOpen = view.prizes.findIndex((prize) => prize.achievedMonths < prize.months);
   const currentMonthName = monthName(view.today.slice(0, 7));
   // 青少/主堂 (維護者 2026-10-17): 主堂 counts the whole church and has no group prizes.
-  const title = view.scope === 'main' ? '全教會一起讀經' : '青少一起讀經';
+  // 全教會一起答題 (光佑 2026-12-12): for a member with 答題, the whole-church side counts who answered that day.
+  const quiz = view.metric === 'quiz';
+  const title = quiz ? '全教會一起答題' : view.scope === 'main' ? '全教會一起讀經' : '青少一起讀經';
   // Looking at the other side (維護者 2026-10-20): say so in the member's own words, and leave out the
   // 「算你一份」 line, which is about a side they do not count in.
   const onlyLooking = own != null && own !== view.scope;
@@ -79,12 +81,12 @@ export function GroupReadingCard({ view, onPreviousMonth, onNextMonth, own, onVi
     {failedMonth && failedMonth !== view.month ? <Text accessibilityRole="alert" style={styles.failed}>{`沒有讀到${monthName(failedMonth)}的人數，請再按一次。`}</Text> : null}
     {failedSide && failedSide !== view.scope ? <Text accessibilityRole="alert" style={styles.failed}>{`沒有讀到${GROUP_NAME[failedSide]}的人數，請再按一次。`}</Text> : null}
     <View style={styles.counts}>
-      <Count label="今天 (還在進行)" readers={view.todayReaders} />
-      <Count label="昨天" readers={view.yesterdayReaders} />
+      <Count label="今天 (還在進行)" readers={view.todayReaders} did={quiz ? '答' : '讀'} />
+      <Count label="昨天" readers={view.yesterdayReaders} did={quiz ? '答' : '讀'} />
     </View>
     {/* The month pages the grid and the line under it, so it sits with them (the title row holds the switch). */}
     <View style={styles.monthRow}>
-      <Text style={[styles.caption, styles.monthCaption]}>每一格是那天讀經的人數，顏色越深人越多</Text>
+      <Text style={[styles.caption, styles.monthCaption]}>{`每一格是那天${quiz ? '答題' : '讀經'}的人數，顏色越深人越多`}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="上個月" accessibilityState={{ disabled: !onPreviousMonth }} disabled={!onPreviousMonth} onPress={onPreviousMonth} style={[styles.monthStep, !onPreviousMonth && styles.disabled]}><Chevron direction="left" /></Pressable>
       <Text style={styles.monthLabel}>{monthName(askedMonth ?? view.month)}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="下個月" accessibilityState={{ disabled: !onNextMonth }} disabled={!onNextMonth} onPress={onNextMonth} style={[styles.monthStep, !onNextMonth && styles.disabled]}><Chevron direction="right" /></Pressable>
@@ -109,7 +111,7 @@ export function GroupReadingCard({ view, onPreviousMonth, onNextMonth, own, onVi
       <Text style={styles.legendText}>不到 2 人的日子不顯示人數</Text>
       <View style={styles.scale}><Text style={styles.legendText}>少</Text>{[1, 2, 3].map((level) => <View key={level} style={[styles.swatch, LEVEL_STYLE[level]]} />)}<Text style={styles.legendText}>多</Text></View>
     </View>
-    {summary ? <Text style={styles.summary}>{summary.lead}<Text style={styles.bold}>{summary.reads}</Text>{summary.middle}{summary.busiest ? <Text style={styles.bold}>{summary.busiest}</Text> : null}{summary.tail}</Text> : null}
+    {summary && !quiz ? <Text style={styles.summary}>{summary.lead}<Text style={styles.bold}>{summary.reads}</Text>{summary.middle}{summary.busiest ? <Text style={styles.bold}>{summary.busiest}</Text> : null}{summary.tail}</Text> : null}
 
     {view.prizes.length ? <View style={styles.prizes}>
       <View style={styles.prizeHeader}><Text accessibilityRole="header" style={styles.prizeTitle}>團體獎</Text><Text style={styles.prizeNote}>大家一起達成，教會買給大家</Text></View>

@@ -119,6 +119,8 @@ vi.mock('react-native-svg', () => { const el = (name: string) => (props: { child
 vi.mock('../../src/ui/devotion/useReaderDevotion', () => ({ useReaderDevotion: () => ({ devotion: undefined, onLastChapterNarrated: () => undefined, leave: () => undefined }) }));
 vi.mock('../../src/ui/AccountEntryButton', () => ({ AccountEntryButton: () => React.createElement('Pressable', { accessibilityRole: 'button', accessibilityLabel: '開啟帳戶', onPress: vi.fn() } as never) }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: primitive('SafeAreaView'), useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
+vi.mock('../../src/ui/quiz/accessStore', () => ({ useMemberAccess: () => ({ access: { joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: false, previewUpdates: false, tester: false }, waiting: false }) }));
+vi.mock('../../src/ui/quiz/InviteBar', () => ({ InviteBar: () => null }));
 vi.mock('@expo/vector-icons/MaterialCommunityIcons', () => ({ default: primitive('Icon') }));
 vi.mock('../../src/ui/BibleContentPreloadHost', () => ({ BibleContentPreloadHost: () => null }));
 vi.mock('../../src/ui/completionFeedback', () => ({ CompletionFeedback: () => React.createElement('CompletionFeedback') }));
