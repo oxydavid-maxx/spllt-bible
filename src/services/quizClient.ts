@@ -22,7 +22,7 @@ export function createQuizClient(options: QuizClientOptions) {
   // Sending waits for Google twice (the answer, then the score), so it gets longer than a plain read.
   async function request(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<unknown> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? options.timeoutMs ?? 12_000);
+    const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? options.timeoutMs ?? 20_000);
     let response: Response;
     try {
       response = await fetchImpl(`${options.baseUrl}${path}`, {
@@ -48,7 +48,7 @@ export function createQuizClient(options: QuizClientOptions) {
   const day = (body: unknown): QuizDayView => { const view = readQuizDay(body); if (!view) throw invalid(); return view; };
   return {
     /** What this member sees; a server from before the feature answers without it and the app stays as it was. */
-    async getAccess(): Promise<MemberAccess> { return accessOf(await request('/api/me/profile')); },
+    async getAccess(): Promise<MemberAccess> { return accessOf(await request('/api/me/profile', { timeoutMs: 10_000 })); },
     async join(name: string, group: string, inviteCode: string): Promise<MemberAccess> { return accessOf(await request('/api/me/join', { method: 'PUT', body: { name, group, inviteCode } })); },
     async enterInviteCode(inviteCode: string): Promise<MemberAccess> { return accessOf(await request('/api/me/invite', { method: 'POST', body: { inviteCode } })); },
     async replayJoin(): Promise<MemberAccess> { return accessOf(await request('/api/me/join/replay', { method: 'POST', body: {} })); },

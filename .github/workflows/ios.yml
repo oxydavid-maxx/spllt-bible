@@ -21,7 +21,9 @@ jobs:
   simulator:
     if: ${{ !inputs.google_login_proof }}
     runs-on: macos-26
-    timeout-minutes: 120
+    # 150, was 120: the flows alone took 90 minutes on run 48994447467, which was cut off at 120 before the last two
+    # flows and the summary. Main's own run of 2026-12-08 took 98.
+    timeout-minutes: 150
     env:
       OUT: ci-out
       # Only this fixture simulator skips startup requests; EAS profiles force them on.

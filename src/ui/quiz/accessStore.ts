@@ -22,7 +22,7 @@ const listeners = new Set<() => void>();
 const publish = (next: AccessSnapshot) => { snapshot = Object.freeze(next); listeners.forEach((listener) => listener()); };
 
 /** For tests: forget the member. */
-export function resetAccessStore(): void { generation++; pending = null; snapshot = IDLE; listeners.forEach((listener) => listener()); }
+export function resetAccessStore(): void { generation++; pending = null; snapshot = IDLE; if (retryTimer) clearTimeout(retryTimer); retryTimer = null; listeners.forEach((listener) => listener()); }
 
 const KEY_PREFIX = 'qingmu.access.v1.';
 // SecureStore keys take only alphanumerics, '.', '-' and '_'; member IDs include ':' (same rule as congregationMemory).
@@ -43,8 +43,16 @@ async function remember(memberId: string, access: MemberAccess): Promise<void> {
 
 type Client = Pick<QuizClient, 'getAccess' | 'isWaiting'>;
 
-function load(key: string, memberId: string, client: Client, revision: number | null): void {
-  if (pending === `${key}|${revision}` || (revision === null && snapshot.key === key && snapshot.status !== 'idle')) return;
+// A read that timed out or found no network is asked again, 2 s, 5 s and then 15 s later, before it counts as failed:
+// right after a launch the first answer can take longer than the deadline (iOS flow 44-quiz, run 48994447467, where
+// one failed read left a tester with three tabs until the next return to the app). Bounded, never a poll.
+const RETRY_DELAYS_MS = [2000, 5000, 15000];
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+const retryable = (reason: unknown) => typeof reason === 'object' && reason !== null && (reason as { retryable?: unknown }).retryable === true;
+
+function load(key: string, memberId: string, client: Client, revision: number | null, attempt = 0): void {
+  if (attempt === 0 && (pending === `${key}|${revision}` || (revision === null && snapshot.key === key && snapshot.status !== 'idle'))) return;
+  if (retryTimer) clearTimeout(retryTimer); retryTimer = null;
   const request = ++generation; pending = `${key}|${revision}`;
   const first = snapshot.key !== key;
   if (first) publish({ key, status: 'loading', access: LEGACY_ACCESS, waiting: false });
@@ -60,9 +68,15 @@ function load(key: string, memberId: string, client: Client, revision: number | 
       if (generation !== request || snapshot.key !== key) return;
       publish({ key, status: 'ready', access, waiting });
       void remember(memberId, access);
-    } catch {
-      if (generation === request && snapshot.key === key) publish({ ...snapshot, status: snapshot.status === 'ready' ? 'ready' : 'error' });
-    } finally { if (generation === request) pending = null; }
+    } catch (reason) {
+      if (generation !== request || snapshot.key !== key) return;
+      const delay = RETRY_DELAYS_MS[attempt];
+      if (delay !== undefined && retryable(reason)) {
+        retryTimer = setTimeout(() => { retryTimer = null; if (generation === request && snapshot.key === key) load(key, memberId, client, revision, attempt + 1); }, delay);
+        return;
+      }
+      publish({ ...snapshot, status: snapshot.status === 'ready' ? 'ready' : 'error' });
+    } finally { if (generation === request && !retryTimer) pending = null; }
   })();
 }
 

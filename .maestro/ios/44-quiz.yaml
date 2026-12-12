@@ -11,7 +11,7 @@ appId: org.qingmu.youth
 # Four tabs, and the red dot's words while today's questions wait.
 - extendedWaitUntil:
     visible: "答題，今天還沒答"
-    timeout: 30000
+    timeout: 120000
 - takeScreenshot: 44-quiz-tab-dot
 - tapOn: "答題，今天還沒答"
 # The fixture member has no small group yet: it is asked before anything is sent.
