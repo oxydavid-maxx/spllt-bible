@@ -1,5 +1,5 @@
 import { classifyWeek, fileText, parseClassification, type Classification, type ClassificationInput, type MaterialRole } from './classify';
-import { fetchDriveFile, fetchFolderHtml, fetchFormText, fetchSlidesText, fetchWorkbook } from './fetch';
+import { fetchDriveFile, fetchFolderHtml, fetchFormText, fetchSlidesText, fetchWorkbook, lastFetchFailure } from './fetch';
 import { pptxSlideText, xlsxSheetRows } from './office';
 import {
   classifyFile, findSignupUrl, formDates, isGoogleNative, listWeekFolders, nextAfter, parseFolderListing,
@@ -283,7 +283,7 @@ export interface BuildOptions {
   previousWeek?: (week: string) => Announcement['past'][number] | null;
 }
 
-export async function buildAnnouncement(options: BuildOptions): Promise<{ announcement: Announcement | null; reason?: string; warnings?: string[]; signupCheck?: string }> {
+export async function buildAnnouncement(options: BuildOptions): Promise<{ announcement: Announcement | null; reason?: string; warnings?: string[]; signupCheck?: string; deckUnreadable?: boolean }> {
   const parent = options.parentFolder ?? PARENT_FOLDER;
   const html = await fetchFolderHtml(parent);
   if (html === null) return { announcement: null, reason: 'FOLDER_UNREACHABLE' };
@@ -321,9 +321,14 @@ export async function buildAnnouncement(options: BuildOptions): Promise<{ announ
   const headlineSession = sessions[0] ?? { title: SECOND_SESSION_TITLE, owner: null };
   const roles = upcoming ? rolesOn(xlsxSheetRows(sunday, '2026服事表'), upcoming.date) : [];
   const currentSessions = await sessionFiles(entries, program, week, speakers.get(week) ?? null, options);
+  // The deck is read only for the sign-up link. 12/06–12/12 the 76 MB 報告 deck could not be
+  // downloaded and the whole notice stayed on the 11/29 week for seven days (光佑 2026-12-13). Now an
+  // unreadable deck only means no sign-up link from it, and the log says why it could not be read.
   const deck = await deckText(files.deck);
-  if (deck === null) return { announcement: null, reason: 'DECK_UNREACHABLE' };
-  const { signup, signupCheck } = await signupForNext(upcoming?.date ?? null, folders, chosen, deck);
+  const deckProblem = deck === null && files.deck ? `deck ${files.deck.name} unreadable (${lastFetchFailure() || 'unknown'})` : null;
+  const found = await signupForNext(upcoming?.date ?? null, folders, chosen, deck ?? '');
+  const signup = found.signup;
+  const signupCheck = deckProblem ? `${found.signupCheck}; ${deckProblem}` : found.signupCheck;
 
   const sermon = currentSessions[0] ?? null;
 
@@ -379,5 +384,6 @@ export async function buildAnnouncement(options: BuildOptions): Promise<{ announ
     },
     ...(warnings.length ? { warnings } : {}),
     signupCheck,
+    ...(deckProblem ? { deckUnreadable: true } : {}),
   };
 }

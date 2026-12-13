@@ -67,12 +67,24 @@ async function main(): Promise<number> {
   const today = dateFlag >= 0 ? argv[dateFlag + 1] : taipeiToday();
 
   const fallbackFiles = new Map<string, string | null>();
-  const { announcement, reason, warnings, signupCheck } = await buildAnnouncement({ today, ...(!dryRun || process.env.QINGMU_ANNOUNCE_REPO ? { previousWeek: (week: string) => previousWeek(week, fallbackFiles) } : {}) });
+  const { announcement, reason, warnings, signupCheck, deckUnreadable } = await buildAnnouncement({ today, ...(!dryRun || process.env.QINGMU_ANNOUNCE_REPO ? { previousWeek: (week: string) => previousWeek(week, fallbackFiles) } : {}) });
   // Every run says what it decided about the sign-up link, so a stale or missing one shows in the log.
   if (signupCheck) process.stdout.write(`SIGNUP: ${signupCheck}\n`);
   if (!announcement) {
     process.stdout.write(`NOT PUBLISHED: ${reason}\n`);
     return 1;
+  }
+  // The deck could not be read, so it could not confirm the sign-up link. Rather than drop a link
+  // that is already out for the same gathering (the reason this used to withhold the whole notice,
+  // 2026-09-22), keep the published one; with none published there is simply no 報名 button.
+  if (deckUnreadable && announcement.next && !announcement.next.signup) {
+    try {
+      const published = JSON.parse(readFileSync(join(REPO, 'announcements/latest.json'), 'utf8')) as Announcement;
+      if (published.next?.signup && published.next.date === announcement.next.date) {
+        announcement.next.signup = published.next.signup;
+        process.stdout.write(`SIGNUP: kept the published link for ${announcement.next.date}\n`);
+      }
+    } catch { /* nothing published yet */ }
   }
   for (const warning of await dropLinksNeedingSignIn(announcement, linkAccess)) process.stdout.write(`NOT LINKED: ${warning}\n`);
 

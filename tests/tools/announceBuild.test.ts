@@ -5,6 +5,7 @@ const announceIo = vi.hoisted(() => ({
   fetchFolderHtml: vi.fn(),
   fetchSlidesText: vi.fn(),
   fetchWorkbook: vi.fn(),
+  lastFetchFailure: vi.fn(() => ''),
   xlsxSheetRows: vi.fn(),
 }));
 
@@ -194,6 +195,33 @@ describe('the next gathering follows the calendar, not the newest folder', () =>
     const result = await buildAnnouncement({ today: '2026-09-27' });
     expect(result.announcement?.week).toBe('2026-09-27');
     expect(result.announcement?.next).toMatchObject({ date: '10/4', topic: '十月四日' });
+  });
+});
+
+// 光佑 2026-12-13「青少公告沒有更新」: the 12/06 報告 deck (76 MB .pptx) could not be downloaded seven
+// mornings in a row, and because the deck was required the whole notice stayed on the 11/29 week.
+// The deck is only ever read for the sign-up link, so an unreadable one must cost only that link.
+describe('an unreadable 報告 deck', () => {
+  it('still publishes the week, without a sign-up link from it, and says why in the log line', async () => {
+    announceIo.fetchFolderHtml.mockReset();
+    announceIo.fetchWorkbook.mockReset();
+    announceIo.xlsxSheetRows.mockReset();
+    announceIo.fetchDriveFile.mockReset();
+    announceIo.fetchFolderHtml
+      .mockResolvedValueOnce(folderHtml([{ id: 'current', name: '20260920' }]))
+      .mockResolvedValueOnce(folderHtml([{ id: 'd'.repeat(33), name: '20260920聖餐and青崇報告PPT.pptx' }]))
+      .mockResolvedValue(folderHtml([]));
+    announceIo.fetchWorkbook.mockResolvedValue(Buffer.from('workbook'));
+    announceIo.xlsxSheetRows.mockReturnValue([]);
+    announceIo.fetchDriveFile.mockResolvedValue(null);
+    announceIo.lastFetchFailure.mockReturnValueOnce('HTTP 403');
+
+    const result = await buildAnnouncement({ today: '2026-09-20' });
+
+    expect(result.reason).toBeUndefined();
+    expect(result.announcement?.week).toBe('2026-09-20');
+    expect(result.announcement?.next?.signup ?? null).toBeNull();
+    expect(result.signupCheck).toContain('20260920聖餐and青崇報告PPT.pptx unreadable (HTTP 403)');
   });
 });
 
