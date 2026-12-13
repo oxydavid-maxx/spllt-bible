@@ -26,9 +26,13 @@ interface Entry {
   writeTail: Promise<void>;
 }
 
-function storageKey(memberId: string): string {
+const AUTOPLAY_KEY = 'qingmu.reader.autoplay.v1';
+/** 朗讀聽完就算讀完 (光佑 2026-12-13): the same kind of switch, on by default and kept per member, under its own key. */
+export const LISTEN_COMPLETION_KEY = 'qingmu.reader.listen-completes.v1';
+
+function storageKeyFor(prefix: string, memberId: string): string {
   const encoded = Array.from(memberId, character => character.codePointAt(0)!.toString(16)).join('_');
-  return `qingmu.reader.autoplay.v1.m-${encoded || 'empty'}`;
+  return `${prefix}.m-${encoded || 'empty'}`;
 }
 
 const defaults = (): ReaderAutoplayPreferences => Object.freeze({ enabled: true });
@@ -39,7 +43,8 @@ function snapshotEquals(left: ReaderAutoplayPreferenceSnapshot, right: ReaderAut
     && samePreferences(left.preferences, right.preferences);
 }
 
-export function createReaderAutoplayPreferencesStore(storage: ReaderPreferencesStorage): ReaderAutoplayPreferencesStore {
+export function createReaderAutoplayPreferencesStore(storage: ReaderPreferencesStorage, keyPrefix: string = AUTOPLAY_KEY): ReaderAutoplayPreferencesStore {
+  const storageKey = (memberId: string) => storageKeyFor(keyPrefix, memberId);
   const entries = new Map<string | null, Entry>();
   const listeners = new Set<() => void>();
 

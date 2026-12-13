@@ -3,7 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { router } from 'expo-router';
 import { taipeiDate } from '../../domain/gamificationV1';
 import { shortDateLabel } from '../../domain/quiz';
-import { QuizApiError, type QuizFormDay } from '../../services/quizClient';
+import { QuizApiError, type QuizFormDay, type QuizFormSaved } from '../../services/quizClient';
+import { GroupPicker } from '../quiz/GroupPicker';
 import { useMemberAccess } from '../quiz/accessStore';
 import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
@@ -12,7 +13,8 @@ import { adminRowStyles } from './adminRowStyles';
 /**
  * 答題表單 (光佑 2026-12-12): the teachers make a new Google Form every day, so an administrator pastes the day's
  * answer link here. The server reads the form at once, so a wrong link is refused on this page and not when the
- * members open the questions. Two weeks are listed, Monday to Saturday; there is no form on Sundays.
+ * members open the questions. Two weeks are listed, Monday to Saturday; there is no form on Sundays (a tester's list has them: 週日試答).
+ * A pasted form that renames a small group says so here, and each old name is answered with 「改成」 or 先不改.
  */
 export function QuizFormsEntry() {
   return <Pressable accessibilityRole="button" accessibilityLabel="答題表單" accessibilityHint="貼上每天的表單網址" onPress={() => router.push('/quiz-forms')} style={adminRowStyles.row}>
@@ -52,6 +54,9 @@ export function formErrorText(reason: unknown): string {
   return '暫時連不上表單，請稍後再按一次。';
 }
 
+/** 「應許 (5 人) 新表單沒有這個名字」. */
+export const mismatchLine = (item: { name: string; members: number }) => `${item.name} (${item.members} 人) 新表單沒有這個名字`;
+
 export function QuizFormsPage() {
   const { client } = useMemberAccess();
   const [days, setDays] = useState<QuizFormDay[] | null>(null);
@@ -59,6 +64,8 @@ export function QuizFormsPage() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // Saved small groups the form just pasted does not list (a teacher renamed one): asked once, right here.
+  const [renames, setRenames] = useState<Record<string, QuizFormSaved>>({});
   // A pasted link that is not saved yet is not reloaded away by a downloaded update.
   useAutoUpdateHold(Object.values(drafts).some((draft) => draft.trim().length > 0), '表單連結還沒儲存');
   const today = taipeiDate();
@@ -77,10 +84,20 @@ export function QuizFormsPage() {
     if (!client || !url || busy) return;
     setBusy(date); setErrors((current) => ({ ...current, [date]: '' }));
     try {
-      await client.setForm(date, url);
+      const saved = await client.setForm(date, url);
+      setRenames((current) => ({ ...current, [date]: saved }));
       setDrafts((current) => ({ ...current, [date]: '' }));
       load();
     } catch (reason) { setErrors((current) => ({ ...current, [date]: formErrorText(reason) })); } finally { setBusy(null); }
+  };
+  /** 「改成」 one of the new form's groups, from that form's day on; null is 先不改 (those members see 「請重選」). */
+  const rename = async (date: string, from: string, to: string | null) => {
+    if (!client || busy) return;
+    setBusy(date); setErrors((current) => ({ ...current, [date]: '' }));
+    try {
+      await client.setGroupRename(date, from, to);
+      setRenames((current) => current[date] ? { ...current, [date]: { ...current[date], groupMismatches: current[date].groupMismatches.map((item) => item.name === from ? { ...item, renameTo: to } : item) } } : current);
+    } catch { setErrors((current) => ({ ...current, [date]: '沒有存到，請再按一次。' })); } finally { setBusy(null); }
   };
   const remove = async (date: string) => {
     if (!client || busy) return;
@@ -121,6 +138,12 @@ export function QuizFormsPage() {
           style={[styles.button, (!drafts[day.date]?.trim() || busy !== null) && styles.buttonOff]}
         ><Text style={styles.buttonText}>{busy === day.date ? '讀取表單中…' : '儲存'}</Text></Pressable>
       </>}
+      {(renames[day.date]?.groupMismatches ?? []).map((item) => <View key={item.name} style={styles.rename}>
+        <Text accessibilityRole="alert" style={styles.set}>{mismatchLine(item)}</Text>
+        <Text style={styles.note}>{item.renameTo ? `${shortDateLabel(day.date)} 起改成：${item.renameTo}` : '先不改：這些人到那天要自己到我的帳戶重選。要一起改，選新表單的哪一組：'}</Text>
+        <GroupPicker value={item.renameTo} options={renames[day.date].groupOptions} onChange={(group) => { void rename(day.date, item.name, group); }} disabled={busy !== null} />
+        {item.renameTo ? <Pressable accessibilityRole="button" accessibilityLabel={`${item.name} 先不改`} disabled={busy !== null} onPress={() => { void rename(day.date, item.name, null); }} style={styles.link}><Text style={styles.linkText}>先不改</Text></Pressable> : null}
+      </View>)}
       {errors[day.date] ? <Text accessibilityRole="alert" style={styles.error}>{errors[day.date]}</Text> : null}
     </View>)}
   </ScrollView>;
@@ -137,6 +160,7 @@ const styles = StyleSheet.create({
   button: { minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
   buttonOff: { opacity: 0.45 },
   buttonText: { color: theme.colors.white, fontSize: theme.type.body.size, fontWeight: '800' },
+  rename: { gap: theme.spacing.xs, paddingTop: theme.spacing.sm, borderTopWidth: theme.control.hairline, borderTopColor: theme.colors.border },
   link: { minHeight: theme.control.tap, justifyContent: 'center', alignSelf: 'flex-start' },
   linkText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '700' },
   error: { color: theme.colors.danger, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },

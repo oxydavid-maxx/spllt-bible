@@ -1,6 +1,6 @@
 import { notifyAuthExpired } from './authState';
 import { withClientHeaders } from './clientInfo';
-import { readMemberAccess, readQuizDay, readQuizGroupMismatches, readQuizIdentitySetting, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting } from '../domain/quiz';
+import { readGroupAnswering, readMemberAccess, readQuizDay, readQuizGroupMismatches, readQuizIdentitySetting, type GroupAnsweringView, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting } from '../domain/quiz';
 
 /**
  * 答題, the 加入 screen and the invitation code (光佑 2026-12-12): the app's side of server/quiz.ts. The app never
@@ -63,6 +63,15 @@ export function createQuizClient(options: QuizClientOptions) {
      * waits for the form three times at most (the questions, the answer, the score: 15 s each), so this waits longer.
      */
     async submit(date: string, answers: Record<string, string>, resend = false): Promise<QuizDayView> { return day(await request(`/api/quiz/${date}/answers`, { method: 'POST', body: resend ? { answers, resend: true } : { answers }, timeoutMs: 50_000 })); },
+    /**
+     * 一起答題: `auto` on the first load (my small group when I have one, otherwise my own side; the answer's `scope`
+     * says which), then the side tapped. One read, in place of the reading card's.
+     */
+    async getGroupAnswering(month: string, side: 'auto' | GroupAnsweringView['scope']): Promise<GroupAnsweringView> {
+      const view = readGroupAnswering(await request(`/api/points/group?metric=quiz&side=${side}&month=${month}`, { timeoutMs: 8_000 }));
+      if (!view) throw invalid();
+      return view;
+    },
     /** 我的小組, as 我的帳戶 shows it: the saved group, the list to choose from, and whether to choose again. */
     async getIdentity(): Promise<QuizIdentitySetting> { return identity(await request('/api/me/quiz-identity', { timeoutMs: 10_000 })); },
     /** Saves the small group alone; the name written on the form stays. */

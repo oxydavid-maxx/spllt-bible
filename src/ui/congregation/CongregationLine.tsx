@@ -87,3 +87,6 @@ const styles = StyleSheet.create({
   hint: { color: theme.colors.muted, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
   error: { color: theme.colors.danger, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
 });
+
+/** The 我的帳戶 row (a sentence and its own small button), shared with 「我的小組」 right under it so the two read alike. */
+export const accountRowStyles = { row: styles.accountRow, says: [styles.says, styles.saysAccount], not: styles.not, change: styles.change, changePressed: styles.changePressed, changeText: styles.changeText };

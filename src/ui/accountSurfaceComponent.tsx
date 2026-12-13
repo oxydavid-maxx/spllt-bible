@@ -12,8 +12,12 @@ import { ReminderSettings } from './ReminderSettings';
 import { CongregationSetting } from './congregation/CongregationSetting';
 import { getReminderRuntimeOwner, useReminderRuntimeSnapshot } from '../services/reminderRuntime';
 
-/** `adminEntry`: the route hands in 全體 (管理), so this surface stays free of navigation. */
-export function AccountSurface({ adminEntry }: { adminEntry?: ReactNode } = {}) {
+/**
+ * `adminEntry`: the route hands in 全體 (管理), so this surface stays free of navigation.
+ * `afterReminders`, `afterCongregation`: the route also hands in 「朗讀聽完就算讀完」 (the card under 提醒) and
+ * 「我的小組」 (the row right under 「我在哪裡聚會」), each with its own storage and requests (光佑 2026-12-13).
+ */
+export function AccountSurface({ adminEntry, afterReminders, afterCongregation }: { adminEntry?: ReactNode; afterReminders?: ReactNode; afterCongregation?: ReactNode } = {}) {
   const auth = useAuthSnapshot();
   const session = auth.session;
   const profile = session && auth.profile?.memberId === session.memberId ? auth.profile : null;
@@ -68,7 +72,9 @@ export function AccountSurface({ adminEntry }: { adminEntry?: ReactNode } = {}) 
           onOpenSettings={() => { void Linking.openSettings(); }}
           showMeeting={false}
         />
+        {afterReminders}
         <CongregationSetting />
+        {afterCongregation}
         {adminEntry}
 
       </> : model.mode === 'loading' || model.mode === 'error' || model.mode === 'empty' ? <>

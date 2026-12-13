@@ -1,21 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
-import { ActionSheet } from '../gamification/ActionSheet';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
 import { subscribeAppActive } from '../../services/appVisibility';
 import type { QuizDayView, QuizWrongAnswer } from '../../domain/quiz';
-import { GroupPicker } from './GroupPicker';
 import { useMemberAccess } from './accessStore';
 import { QuizApiError } from '../../services/quizClient';
-import { GROUP_CHANGED, identityLabel, missingRequired, othersLine, pickedLine, requiredLine, scopeLine, scoreLine, SCORE_PENDING, SUBMIT_FAILED, SUBMIT_UNCERTAIN, submitLabel, todayLabel, weekDayLine, weekLine, wrongHeading } from './quizModel';
+import { GROUP_GO, groupNotice, identityLabel, missingRequired, othersLine, pickedLine, requiredLine, scopeLine, scoreLine, SCORE_PENDING, SUBMIT_FAILED, SUBMIT_UNCERTAIN, submitLabel, todayLabel, weekDayLine, weekLine, wrongHeading } from './quizModel';
 
 /**
  * 答題 (光佑 2026-12-12, mock t1–t3): the day's questions from the church's Google Form, all on one page, answered
  * here and sent back to the same form, so the teachers' spreadsheet keeps scoring as before. After sending: the
  * score the form gave, its own full mark, and the right answer of each question missed. No questions on Sundays.
+ *
+ * The name and small group sent to the form are only shown here (光佑 2026-12-13): the chip opens 我的帳戶, the one
+ * place the small group is changed.
  */
+const openAccount = () => router.push('/account');
+
 export function QuizScreen() {
   const access = useMemberAccess();
   const client = access.client;
@@ -28,8 +31,8 @@ export function QuizScreen() {
   // An earlier send got no reply from the form: it may be there. Sending again is asked for, never automatic.
   const [uncertain, setUncertain] = useState(false);
   const [missing, setMissing] = useState<number[]>([]);
-  const [groupChanged, setGroupChanged] = useState(false);
-  const [identityOpen, setIdentityOpen] = useState(false);
+  // The form refused the send for the small group: none saved, or one the day's form no longer lists.
+  const [groupRefused, setGroupRefused] = useState<'QUIZ_GROUP_REQUIRED' | 'QUIZ_GROUP_STALE' | null>(null);
   const [weekOpen, setWeekOpen] = useState(false);
   const request = useRef(0);
   const dayRef = useRef(day); dayRef.current = day;
@@ -43,6 +46,7 @@ export function QuizScreen() {
       // Another day's picks do not carry over.
       if (dayRef.current && dayRef.current.date !== value.date) { setPicks({}); setConfirming(false); setSendFailed(false); }
       setDay(value);
+      setGroupRefused(null);
       setUncertain(value.sendUncertain);
       access.setWaiting(value.state === 'open');
     }).catch(() => { if (request.current === mine) setLoadFailed(true); });
@@ -57,7 +61,8 @@ export function QuizScreen() {
 
   const submit = async () => {
     if (!client || !day || day.state !== 'open' || sending || picked === 0) return;
-    if (!day.identity.group || !day.identity.name) { setIdentityOpen(true); return; }
+    // Without a small group nothing is sent; the notice above the questions says where to choose one.
+    if (groupNotice(day)) { setGroupRefused(day.groupStale ? 'QUIZ_GROUP_STALE' : 'QUIZ_GROUP_REQUIRED'); return; }
     // The form sends the page back when a required question is empty: said here, with which ones.
     const unanswered = missingRequired(day.questions, picks);
     setMissing(unanswered);
@@ -66,17 +71,15 @@ export function QuizScreen() {
     setSending(true); setSendFailed(false);
     try {
       const done = await client.submit(day.date, picks, uncertain);
-      setDay(done); setPicks({}); setConfirming(false); setUncertain(false); setGroupChanged(false);
+      setDay(done); setPicks({}); setConfirming(false); setUncertain(false); setGroupRefused(null);
       access.setWaiting(false);
     } catch (reason) {
       const code = reason instanceof QuizApiError ? reason.code : '';
       if (code === 'QUIZ_SUBMIT_UNCERTAIN') setUncertain(true);
       else if (code === 'QUIZ_REQUIRED_MISSING' && reason instanceof QuizApiError) setMissing(reason.missing);
-      else if (code === 'QUIZ_GROUP_REQUIRED') {
-        // The form's list changed under a saved group: ask for it again from the day's own list.
-        setGroupChanged(true); setIdentityOpen(true);
-        void client.getToday().then((value) => { setDay(value); }).catch(() => undefined);
-      } else setSendFailed(true);
+      // Never sent under an old name: the picks stay, and the notice sends the member to 我的帳戶.
+      else if (code === 'QUIZ_GROUP_REQUIRED' || code === 'QUIZ_GROUP_STALE') setGroupRefused(code);
+      else setSendFailed(true);
     } finally { setSending(false); }
   };
   const readScoreAgain = async () => {
@@ -101,8 +104,8 @@ export function QuizScreen() {
         testID="quiz-identity"
         accessibilityRole="button"
         accessibilityLabel={day.identity.group ? `答題的名字和小組，${identityLabel(day.identity)}` : '選小組'}
-        disabled={day.state === 'done'}
-        onPress={() => setIdentityOpen(true)}
+        accessibilityHint="到我的帳戶"
+        onPress={openAccount}
         style={[styles.chip, !day.identity.group && styles.chipAsk]}
       ><Text style={[styles.chipText, !day.identity.group && styles.chipAskText]} numberOfLines={1}>{identityLabel(day.identity)}</Text></Pressable> : null}
     </View>
@@ -116,19 +119,6 @@ export function QuizScreen() {
     </Pressable> : null}
     {weekOpen ? <View style={styles.weekList}>{day.week.days.map((item) => <Text key={item.date} style={styles.body}>{weekDayLine(item)}</Text>)}</View> : null}
   </>;
-
-  const identitySheet = <IdentitySheet
-    visible={identityOpen}
-    day={day}
-    notice={groupChanged ? GROUP_CHANGED : null}
-    onClose={() => setIdentityOpen(false)}
-    onSave={async (name, group) => {
-      if (!client) return;
-      await client.saveIdentity(name, group);
-      setDay((current) => current ? { ...current, identity: { name, group } } : current);
-      setIdentityOpen(false); setGroupChanged(false);
-    }}
-  />;
 
   if (day.state === 'rest' || day.state === 'none' || day.state === 'unavailable') {
     return <ScrollView contentContainerStyle={styles.page}>
@@ -165,12 +155,13 @@ export function QuizScreen() {
     </ScrollView>;
   }
 
+  const notice = groupNotice(day, groupRefused);
   return <View style={styles.flex}>
     <ScrollView contentContainerStyle={styles.page}>
       {header(scopeLine(day))}
-      {!day.identity.group ? <View style={[styles.card, styles.askCard]}>
-        <Text style={styles.body}>送出前先選你的小組，答案才會記在你的名字下。</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="選我的小組" onPress={() => setIdentityOpen(true)} style={styles.outline}><Text style={styles.outlineText}>選我的小組</Text></Pressable>
+      {notice ? <View style={[styles.card, styles.askCard]}>
+        <Text accessibilityRole={groupRefused ? 'alert' : undefined} style={styles.body}>{notice}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={GROUP_GO} accessibilityHint="到我的帳戶選小組" onPress={openAccount} style={styles.outline}><Text style={styles.outlineText}>{GROUP_GO}</Text></Pressable>
       </View> : null}
       {day.questions.map((question) => <View key={question.id} style={styles.card}>
         <Text style={styles.question}>{question.title}{question.required ? <Text style={styles.required}>{'　必答'}</Text> : null}</Text>
@@ -209,7 +200,6 @@ export function QuizScreen() {
         </Pressable>
       </View>
     </View>
-    {identitySheet}
   </View>;
 }
 
@@ -227,33 +217,6 @@ function WrongCard({ wrong }: { wrong: QuizWrongAnswer }) {
     {/* A form whose options the app could not match still says what was right. */}
     {wrong.options.length === 0 && wrong.correct ? <Text style={styles.body}>{`正確答案：${wrong.correct}`}</Text> : null}
   </View>;
-}
-
-function IdentitySheet({ visible, day, notice, onClose, onSave }: { visible: boolean; day: QuizDayView; notice: string | null; onClose: () => void; onSave: (name: string, group: string) => Promise<void> }) {
-  const [name, setName] = useState<string | null>(null);
-  const [group, setGroup] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const shownName = name ?? day.identity.name;
-  const shownGroup = group ?? day.identity.group;
-  const ready = shownName.trim().length > 0 && shownGroup !== null;
-  const save = async () => {
-    if (!ready || saving) return;
-    setSaving(true); setFailed(false);
-    try { await onSave(shownName.trim(), shownGroup); setName(null); setGroup(null); } catch { setFailed(true); } finally { setSaving(false); }
-  };
-  return <ActionSheet visible={visible} title="答題的名字和小組" onClose={() => { if (!saving) onClose(); }}>
-    {notice ? <Text accessibilityRole="alert" style={styles.failed}>{notice}</Text> : null}
-    <Text style={styles.note}>會填在表單的「姓名」和「所屬小組」。</Text>
-    <Text style={styles.label}>名字</Text>
-    <TextInput testID="quiz-name" accessibilityLabel="名字" value={shownName} onChangeText={setName} editable={!saving} maxLength={40} style={styles.input} />
-    <Text style={styles.label}>我的小組</Text>
-    <GroupPicker value={shownGroup} options={day.groupOptions} onChange={setGroup} disabled={saving} />
-    {failed ? <Text accessibilityRole="alert" style={styles.failed}>沒有存到，請檢查網路後再按一次。</Text> : null}
-    <Pressable testID="quiz-identity-save" accessibilityRole="button" accessibilityLabel="存好" accessibilityState={{ disabled: !ready || saving, busy: saving }} disabled={!ready || saving} onPress={() => { void save(); }} style={[styles.submit, styles.sheetSubmit, (!ready || saving) && styles.submitOff]}>
-      <Text style={[styles.submitText, (!ready || saving) && styles.submitTextOff]}>{saving ? '儲存中…' : '存好'}</Text>
-    </Pressable>
-  </ActionSheet>;
 }
 
 const styles = StyleSheet.create({
@@ -283,7 +246,6 @@ const styles = StyleSheet.create({
   barRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   picked: { color: theme.colors.muted, fontSize: theme.type.body.size, flexShrink: 0 },
   submit: { flex: 1, minHeight: theme.control.cta, alignItems: 'center', justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: 16, backgroundColor: theme.colors.primary },
-  sheetSubmit: { flex: 0 },
   submitOff: { backgroundColor: theme.colors.border },
   submitText: { color: theme.colors.white, fontSize: theme.type.heading.size, fontWeight: '800' },
   submitTextOff: { color: theme.colors.muted },
@@ -297,6 +259,4 @@ const styles = StyleSheet.create({
   weekList: { gap: theme.spacing.xs },
   outline: { minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', paddingHorizontal: theme.spacing.lg, borderRadius: theme.radius.button, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.surface },
   outlineText: { color: theme.colors.primary, fontSize: theme.type.body.size, fontWeight: '800' },
-  label: { color: theme.colors.ink, fontSize: theme.type.label.size, fontWeight: '800' },
-  input: { minHeight: theme.control.cta, paddingHorizontal: theme.spacing.lg, borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surfaceMuted, color: theme.colors.ink, fontSize: theme.type.heading.size },
 });

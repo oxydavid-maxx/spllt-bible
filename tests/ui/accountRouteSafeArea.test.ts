@@ -10,6 +10,9 @@ vi.mock('expo-router', () => ({ Stack: { Screen: 'StackScreen' } }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
 vi.mock('../../src/ui/accountSurfaceComponent', () => ({ AccountSurface: 'AccountSurface' }));
 vi.mock('../../src/ui/admin/AdminSection', () => ({ AdminSection: 'AdminSection' }));
+// The route also hands in 「朗讀聽完就算讀完」 and 「我的小組」 (光佑 2026-12-13); each has its own storage and requests.
+vi.mock('../../src/ui/ListenCompletionSetting', () => ({ ListenCompletionSetting: 'ListenCompletionSetting' }));
+vi.mock('../../src/ui/quiz/SmallGroupSetting', () => ({ SmallGroupSetting: 'SmallGroupSetting' }));
 import AccountScreen from '../../app/account';
 import { theme } from '../../src/ui/Theme';
 

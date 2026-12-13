@@ -115,6 +115,8 @@ export interface QuizScoreHistory { points: number[]; months: Array<{ month: str
 export interface GroupAnsweringView {
   scope: 'main' | 'youth' | 'group';
   groupName?: string;
+  /** The viewer's own small group whatever side is shown (null: none chosen), so the page needs no second read to say it. */
+  myGroup: string | null;
   month: string;
   today: string;
   todayReaders: number | null;
@@ -172,6 +174,21 @@ export function readQuizGroupMismatches(value: unknown): QuizGroupMismatch[] {
 }
 
 const count = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0;
+const countOrNull = (value: unknown): value is number | null => value === null || count(value);
+
+export function readGroupAnswering(value: unknown): GroupAnsweringView | null {
+  const item = object(value);
+  if (!item || item.metric !== 'quiz' || !['main', 'youth', 'group'].includes(item.scope as string) || typeof item.month !== 'string' || typeof item.today !== 'string'
+    || !countOrNull(item.todayReaders) || !countOrNull(item.yesterdayReaders) || !count(item.monthReads) || !Array.isArray(item.days)) return null;
+  const days = item.days.map(object).map((day) => day && typeof day.date === 'string' && countOrNull(day.readers) ? { date: day.date, readers: day.readers } : null);
+  if (days.some((day) => !day) || (item.scope === 'group' && typeof item.groupName !== 'string')) return null;
+  return {
+    scope: item.scope as GroupAnsweringView['scope'], ...(typeof item.groupName === 'string' ? { groupName: item.groupName } : {}),
+    myGroup: typeof item.myGroup === 'string' ? item.myGroup : null, month: item.month, today: item.today,
+    todayReaders: item.todayReaders, yesterdayReaders: item.yesterdayReaders, days: days as GroupAnsweringView['days'], monthReads: item.monthReads,
+    busiest: null, qualifyingDays: 0, prizes: [], myDaysThisMonth: 0, metric: 'quiz',
+  };
+}
 /** `days`: how many days the reading line has; a quiz line of another length is not drawn. */
 export function readQuizScoreHistory(value: unknown, days: number): QuizScoreHistory | null {
   const item = object(value);

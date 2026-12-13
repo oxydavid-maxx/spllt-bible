@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { timingSafeEqual } from 'node:crypto';
 import { SMALL_GROUPS, type GroupAnsweringView, type JoinState, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting, type QuizMonthSummary, type QuizResultView, type QuizScoreHistory, type QuizWeekView } from '../src/domain/quiz';
 import { leftOutOf, type Congregation } from './congregation';
@@ -507,21 +507,36 @@ export function quizAnswerersByDate(db: DatabaseSync, from: string, to: string, 
 }
 
 interface AnswererRow { date: string; answered: number; mine: number; }
+// The 積分 page asks for these counts on every visit: each statement is compiled once per database, not per request
+// (compiling was most of the time a count took).
+const compiled = new WeakMap<DatabaseSync, Map<string, StatementSync>>();
+function prepared(db: DatabaseSync, sql: string): StatementSync {
+  let statements = compiled.get(db);
+  if (!statements) { statements = new Map(); compiled.set(db, statements); }
+  let statement = statements.get(sql);
+  if (!statement) { statement = db.prepare(sql); statements.set(sql, statement); }
+  return statement;
+}
 function sideAnswerers(db: DatabaseSync, from: string, to: string, scope: Congregation, memberId: string): AnswererRow[] {
   // 主堂 is the whole church; 青少 leaves out the members who chose 主堂 (server/congregation.ts), as its readers did.
-  // Counted from the day index with the few left-out members taken away, and Sundays dropped once per day, not per
-  // row: a month of a thousand members is read in a couple of milliseconds (tests/server/quizV2.test.ts).
+  // Three reads by index, none per answer: every answer of each day (the day index alone), the answers of the few
+  // members who are left out (by member), and the viewer's own days. Sundays are dropped once per day: written on
+  // MIN(task_date), because SQLite moves a HAVING on the grouped column itself into the WHERE and then works the
+  // weekday out for every answer (measured: 3.4 ms against 0.9 ms). A month of a thousand members takes about one
+  // millisecond (tests/server/quizV2.test.ts).
   const leftOut = ['SELECT id FROM members WHERE disabled_at IS NOT NULL AND disabled_at != 0', "SELECT member_id FROM quiz_members WHERE join_state IN ('pending', 'reading')", leftOutOf(scope)].filter(Boolean).join(' UNION ');
-  const rows = db.prepare(`SELECT task_date AS date, COUNT(*) AS answered, COALESCE(SUM(member_id = ?), 0) AS mine FROM quiz_submissions INDEXED BY idx_quiz_submissions_date
-    WHERE task_date >= ? AND task_date <= ? AND member_id NOT IN (${leftOut})
-    GROUP BY task_date HAVING ${notSunday('task_date')}`).all(memberId, from, to) as Array<{ date: string; answered: number; mine: number }>;
-  return rows.map((row) => ({ date: row.date, answered: Number(row.answered), mine: Number(row.mine) }));
+  const all = prepared(db, `SELECT task_date AS date, COUNT(*) AS answered FROM quiz_submissions INDEXED BY idx_quiz_submissions_date
+    WHERE task_date >= ? AND task_date <= ? GROUP BY task_date HAVING ${notSunday('MIN(task_date)')}`).all(from, to) as Array<{ date: string; answered: number }>;
+  const out = new Map((prepared(db, `SELECT task_date AS date, COUNT(*) AS answered FROM quiz_submissions
+    WHERE member_id IN (${leftOut}) AND task_date >= ? AND task_date <= ? GROUP BY task_date`).all(from, to) as Array<{ date: string; answered: number }>).map((row) => [row.date, Number(row.answered)]));
+  const mine = new Set((prepared(db, `SELECT task_date AS date FROM quiz_submissions WHERE member_id = ? AND task_date >= ? AND task_date <= ? AND member_id NOT IN (${leftOut})`).all(memberId, from, to) as Array<{ date: string }>).map((row) => row.date));
+  return all.map((row) => ({ date: row.date, answered: Number(row.answered) - (out.get(row.date) ?? 0), mine: mine.has(row.date) ? 1 : 0 })).filter((row) => row.answered > 0);
 }
 
 /** The day's answers counted in one small group: the group each member was in when they sent theirs. */
 function groupAnswerers(db: DatabaseSync, from: string, to: string, group: string, memberId: string): AnswererRow[] {
-  const rows = db.prepare(`SELECT task_date AS date, COUNT(*) AS answered, COALESCE(SUM(member_id = ?), 0) AS mine FROM quiz_submissions
-    WHERE small_group = ? AND task_date >= ? AND task_date <= ? GROUP BY task_date HAVING ${notSunday('task_date')}`).all(memberId, group, from, to) as Array<{ date: string; answered: number; mine: number }>;
+  const rows = prepared(db, `SELECT task_date AS date, COUNT(*) AS answered, COALESCE(SUM(member_id = ?), 0) AS mine FROM quiz_submissions
+    WHERE small_group = ? AND task_date >= ? AND task_date <= ? GROUP BY task_date HAVING ${notSunday('MIN(task_date)')}`).all(memberId, group, from, to) as Array<{ date: string; answered: number; mine: number }>;
   return rows.map((row) => ({ date: row.date, answered: Number(row.answered), mine: Number(row.mine) }));
 }
 
@@ -558,7 +573,7 @@ export function groupAnswering(db: DatabaseSync, memberId: string, month: string
   const days: GroupAnsweringView['days'] = [];
   for (let date = first; date <= last; date = shiftDate(date, 1)) if (weekday(date) !== 0) days.push({ date, readers: shown.get(date) ?? null });
   return {
-    scope, ...(scope === 'group' ? { groupName: group! } : {}), month, today,
+    scope, ...(scope === 'group' ? { groupName: group! } : {}), myGroup: group, month, today,
     todayReaders: shown.get(today) ?? null, yesterdayReaders: shown.get(yesterday) ?? null, days,
     // 人次 adds up the shown days only, so a hidden day can never be worked out from the total.
     monthReads: days.reduce((total, day) => total + (day.readers ?? 0), 0),

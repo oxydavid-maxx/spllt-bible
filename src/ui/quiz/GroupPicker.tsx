@@ -5,9 +5,10 @@ import { theme } from '../Theme';
 /**
  * 我的小組 (光佑 2026-12-12): the same list as the form's 所屬小組 question, 「尚未加入小組」 included. The list opens
  * in place, under the field, never as a panel over a panel: the 加入 screen is itself a full-screen page.
+ * 我的帳戶 puts the same picker in its 「我的小組」 panel (光佑 2026-12-13), the one place the group is changed later.
  */
-export function GroupPicker({ value, options, onChange, disabled = false }: { value: string | null; options: readonly string[]; onChange: (group: string) => void; disabled?: boolean }) {
-  const [open, setOpen] = useState(false);
+export function GroupPicker({ value, options, onChange, disabled = false, startOpen = false }: { value: string | null; options: readonly string[]; onChange: (group: string) => void; disabled?: boolean; /** 我的帳戶's panel is only this list, so it opens with the list already shown. */ startOpen?: boolean }) {
+  const [open, setOpen] = useState(startOpen);
   return <View>
     <Pressable
       accessibilityRole="button"
