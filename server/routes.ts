@@ -838,11 +838,11 @@ export function createApiHandler(options: ApiHandlerOptions) {
         // `?congregation=` looks at the other side's numbers (維護者 2026-10-20); without it, the member's own side.
         const asked = url.searchParams.get('congregation');
         if (asked !== null && !isCongregation(asked)) return gamificationError({ status: 400, code: 'INVALID_CONGREGATION' });
-        // 全教會一起答題 (光佑 2026-12-12): the whole-church side counts who answered that day. Only an app that knows
-        // the new title asks for it, and only a member the feature is on for gets it; 青少 keeps counting readers.
+        // 一起答題 (光佑 2026-12-12, 青少 too 2026-12-13): each side counts who answered that day. Only an app that knows
+        // the new title asks for it, and only a member the feature is on for gets it.
         const side = asked ?? congregationOf(options.db.db, auth.memberId);
-        const quizNumbers = url.searchParams.get('metric') === 'quiz' && side === 'main' && access().quiz;
-        const view = getGroupReading(options.db.db, auth.memberId, url.searchParams.get('month') ?? today.slice(0, 7), today, asked ?? undefined, quizNumbers ? (from, to) => quizAnswerersByDate(options.db.db, from, to) : undefined);
+        const quizNumbers = url.searchParams.get('metric') === 'quiz' && access().quiz;
+        const view = getGroupReading(options.db.db, auth.memberId, url.searchParams.get('month') ?? today.slice(0, 7), today, asked ?? undefined, quizNumbers ? (from, to) => quizAnswerersByDate(options.db.db, from, to, side) : undefined);
         return view ? gamificationJson(200, view as unknown as Record<string, unknown>) : gamificationError({ status: 400, code: 'INVALID_MONTH' });
       }
       // 青少/主堂 (維護者 2026-10-17): null until a new member chooses; see server/congregation.ts.

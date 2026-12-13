@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { timingSafeEqual } from 'node:crypto';
 import { SMALL_GROUPS, type JoinState, type MemberAccess, type QuizDayView, type QuizMonthSummary, type QuizResultView, type QuizWeekView } from '../src/domain/quiz';
+import { countsFor, type Congregation } from './congregation';
 import { loadForm, readScore, sendFormResponse, QuizFormError, type FormFetch, type QuizForm, type QuizScore } from './quizForm';
 
 /**
@@ -379,9 +380,10 @@ export function quizMonthSummary(db: DatabaseSync, memberId: string, month: stri
  * 全教會一起答題: how many members answered each day. Only members with the code count: an account from before,
  * or one that joined with it; a member reading without a code is never in the number.
  */
-export function quizAnswerersByDate(db: DatabaseSync, from: string, to: string): Map<string, number> {
+export function quizAnswerersByDate(db: DatabaseSync, from: string, to: string, scope: Congregation = 'main'): Map<string, number> {
+  // 主堂 is the whole church; 青少 leaves out the members who chose 主堂 (server/congregation.ts), as its readers did.
   const rows = db.prepare(`SELECT s.task_date AS date, COUNT(*) AS answerers FROM quiz_submissions s JOIN members m ON m.id = s.member_id
-    WHERE s.task_date >= ? AND s.task_date <= ? AND (m.disabled_at IS NULL OR m.disabled_at = 0)
+    WHERE s.task_date >= ? AND s.task_date <= ? AND (m.disabled_at IS NULL OR m.disabled_at = 0) AND ${countsFor(scope, 'm')}
       AND NOT EXISTS (SELECT 1 FROM quiz_members q WHERE q.member_id = s.member_id AND q.join_state IN ('pending', 'reading'))
     GROUP BY s.task_date`).all(from, to) as Array<{ date: string; answerers: number }>;
   return new Map(rows.map((row) => [row.date, Number(row.answerers)]));
