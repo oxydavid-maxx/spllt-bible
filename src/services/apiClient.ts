@@ -5,6 +5,7 @@ import type { SyncResult } from '../storage/outbox';
 import { notifyAuthExpired } from './authState';
 import { isDeviceSessionCredential } from './authCredential';
 import { withClientHeaders } from './clientInfo';
+import { JOIN_SCREEN_HEADER } from '../domain/quiz';
 
 export interface ApiClientOptions {
   baseUrl: string;
@@ -155,7 +156,8 @@ export function createApiClient(options: ApiClientOptions) {
     async establishSession(idToken: string, sessionOptions: { persistentDevice?: boolean; firebaseTestLab?: boolean } = {}): Promise<SessionResult | SessionFailure | null> {
       const response = await fetchImpl(`${options.baseUrl}/api/session/google`, {
         method: 'POST',
-        headers: { authorization: `Bearer ${idToken}`, 'content-type': 'application/json' },
+        // This app has the 加入 screen (光佑 2026-12-12): only then does the server start a new member there.
+        headers: { authorization: `Bearer ${idToken}`, 'content-type': 'application/json', [JOIN_SCREEN_HEADER]: '1' },
         ...(sessionOptions.persistentDevice || typeof sessionOptions.firebaseTestLab === 'boolean' ? { body: JSON.stringify({
           ...(sessionOptions.persistentDevice ? { session_type: 'device' } : {}),
           ...(typeof sessionOptions.firebaseTestLab === 'boolean' ? { firebase_test_lab: sessionOptions.firebaseTestLab } : {}),
@@ -175,7 +177,7 @@ export function createApiClient(options: ApiClientOptions) {
     },
     async establishAppleSession(input: { identityToken: string; authorizationCode: string; nonce: string; displayName?: string }): Promise<SessionResult | SessionFailure | null> {
       const response = await timedFetch(`${options.baseUrl}/api/session/apple`, {
-        method: 'POST', headers: { authorization: `Bearer ${input.identityToken}`, 'content-type': 'application/json' },
+        method: 'POST', headers: { authorization: `Bearer ${input.identityToken}`, 'content-type': 'application/json', [JOIN_SCREEN_HEADER]: '1' },
         body: JSON.stringify({ authorization_code: input.authorizationCode, nonce: input.nonce, display_name: input.displayName }),
       }, 15_000);
       const body = await response.json().catch(() => null);

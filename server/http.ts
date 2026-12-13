@@ -29,6 +29,7 @@ import { createLineGroupDirectory } from './lineGroups';
 import { installNat64Fallback } from './nat64Fallback';
 import { deriveFormRegistrationKey } from './eventRegistrations';
 import { fixtureVersionNotice } from './fixtureVersionNotice';
+import { FIXTURE_QUIZ_FORM_URL, fixtureQuizPages } from './fixtureQuiz';
 
 async function readBody(request: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
@@ -177,6 +178,11 @@ export function createHttpServer(options: { fixtureToken?: string; database?: Se
           weeklyDates: ['2026-09-07', '2026-09-08'],
           // The simulator flows' version file, one build ahead of the app under test (.maestro/ios/42-testflight-update.yaml).
           fixtureAppVersion: fixtureVersionNotice(JSON.parse(readFileSync(resolve('app.json'), 'utf8')).expo),
+          // 答題 on the fixture backend (QINGMU_FIXTURE_QUIZ): `canned` answers the form's three pages from saved
+          // copies, so the simulator flows never reach Google; `live` reaches the form whose link is pasted, for a
+          // local end-to-end send to the test form. Either way every day has questions, Sundays included.
+          ...(process.env.QINGMU_FIXTURE_QUIZ === 'canned' ? { quiz: { sundayRest: false }, quizFetch: fixtureQuizPages(), fixtureQuiz: { memberId: 'fixture:self', formUrl: FIXTURE_QUIZ_FORM_URL } } : {}),
+          ...(process.env.QINGMU_FIXTURE_QUIZ === 'live' ? { quiz: { sundayRest: false } } : {}),
         }
       : {}),
     ...(googleAudience && !options.fixtureToken

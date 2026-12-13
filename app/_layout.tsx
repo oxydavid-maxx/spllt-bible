@@ -5,7 +5,7 @@ import { AuthProvider, useAuthSnapshot, type AuthSession, type VerifiedProfile }
 import { consumeInterruptedGoogleLogin } from '../src/services/googleNative';
 import { AppStack, canUseApp } from '../src/ui/AppStack';
 import { UpdatePrompt } from '../src/ui/UpdatePrompt';
-import { CongregationGate } from '../src/ui/congregation/CongregationGate';
+import { MemberGates } from '../src/ui/quiz/MemberGates';
 import { revokeConfiguredReminderDeviceBinding, revokeConfiguredReminderDeviceBindingResult } from '../src/services/configuredReminderHeadless';
 import { runtimeConfig } from '../src/config/runtime';
 import { createApiClient } from '../src/services/apiClient';
@@ -70,5 +70,5 @@ export default function RootLayout() {
   configureReminderRuntime(reminderRuntime);
   // The gesture root stays for react-native-gesture-handler users; the SDK's sheets no longer need it (they are the app's own, src/ui/sheet/bottomSheet.tsx).
   // OtaUpdateCheck stays outside the hydrating gate: it waits for a definite member itself on a preview phone.
-  return <GestureHandlerRootView style={{ flex: 1 }}><AuthProvider loadProfile={loadProfile}><OtaUpdateCheck /><ReminderNotificationBridge revokeQueue={reminderRevokeQueue} /><StatusBar style="dark" /><AppStack signedIn={signedIn} hydrating={hydrating} />{!hydrating && <><CongregationGate /><UpdatePrompt /></>}</AuthProvider></GestureHandlerRootView>;
+  return <GestureHandlerRootView style={{ flex: 1 }}><AuthProvider loadProfile={loadProfile}><OtaUpdateCheck /><ReminderNotificationBridge revokeQueue={reminderRevokeQueue} /><StatusBar style="dark" /><AppStack signedIn={signedIn} hydrating={hydrating} />{!hydrating && <><MemberGates /><UpdatePrompt /></>}</AuthProvider></GestureHandlerRootView>;
 }

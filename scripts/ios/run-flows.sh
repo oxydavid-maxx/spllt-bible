@@ -5,7 +5,10 @@ OUT=${OUT:-ci-out}; mkdir -p "$OUT/maestro"; : > "$OUT/requests.log"
 # One synthetic 週刊 for flow 44-bulletin (two A4 pages at 2481 × 3509, drawn for the run; no picture is kept in the repo),
 # with its phone copies made now, while the runner is idle (bulletin-fixture.json: KB per page and per copy).
 rm -rf "$OUT/bulletins"; npx tsx scripts/ios/make-bulletin-fixture.ts "$OUT/bulletins" "$OUT/bulletin-fixture.json" > "$OUT/bulletin-fixture.txt" 2>&1 || { echo 'fixture 週刊 could not be made'; cat "$OUT/bulletin-fixture.txt"; exit 1; }
+# 答題 (flows 44-quiz, 44-reading-only): the Google Form is answered from saved pages, and the invitation code is this
+# run's own, never the church's.
 QINGMU_DEV_TOKEN=ci-fixture-token QINGMU_FIXTURE_ROSTER=two-member-week QINGMU_FIXTURE_DEFAULT_MEMBER=fixture:self QINGMU_ADMIN_MEMBER_IDS=fixture:self QINGMU_DB_PATH=:memory: QINGMU_SERVER_PORT=8787 QINGMU_BULLETIN_DIR="$OUT/bulletins" \
+  QINGMU_FIXTURE_QUIZ=canned QINGMU_INVITE_CODE=ci-invite-code \
   npx tsx server/http.ts > "$OUT/server.log" 2>&1 &
 # The app talks to the backend over HTTPS, as in production: the reader takes its Bible content host only
 # from an https API base. A throwaway CA, trusted only inside this simulator, signs a loopback certificate.
@@ -71,10 +74,15 @@ run_flow() {
   record "$name" FAIL
   bash scripts/ios/collect-failure.sh "$UDID" "$name"
 }
+# The fixture member is on the testers' list only while the 答題 flows run, so every other flow sees the app as
+# members have it today (three tabs, 全教會一起讀經).
+quiz_tester() { curl -s -m 20 -X POST -H 'content-type: application/json' -d "{\"tester\":$1}" http://127.0.0.1:8787/api/fixture/quiz >> "$OUT/maestro/fixture-quiz.txt" 2>&1; echo " <- tester=$1 before/after $2" >> "$OUT/maestro/fixture-quiz.txt"; }
 for flow in .maestro/ios/*.yaml; do
   # Where this flow's requests start in the log, for checks that read only what the flow caused.
   FROM=$(wc -l < "$OUT/requests.log")
+  case "$(basename "$flow" .yaml)" in 44-quiz|44-reading-only) quiz_tester true "$(basename "$flow" .yaml)" ;; esac
   run_flow "$flow"
+  case "$(basename "$flow" .yaml)" in 44-quiz|44-reading-only) quiz_tester false "$(basename "$flow" .yaml)" ;; esac
   case "$(basename "$flow" .yaml)" in
     # The smoke flow ends on the 讀經 tab; its accessibility tree is what the reader flows are written against.
     00-smoke) bash scripts/ios/measure-idle.sh "$UDID" home > "$OUT/maestro/measure-home.txt" 2>&1; maestro --device "$UDID" hierarchy --no-reinstall-driver > "$OUT/hierarchy-home.json" 2>/dev/null || true ;;

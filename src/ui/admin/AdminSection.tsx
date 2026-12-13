@@ -3,6 +3,8 @@ import { useViewerCapabilities } from '../../services/viewerCapabilities';
 import { AdminAllScoresEntry } from '../AdminAllScoresEntry';
 import { BackOfficeEntry } from './BackOffice';
 import { AdminOtaUpdatesEntry, useEndPreviewForNonAdministrator } from './OtaUpdates';
+import { QuizFormsEntry, ReplayJoinEntry } from './QuizForms';
+import { useAccessSnapshot } from '../quiz/accessStore';
 import { theme } from '../Theme';
 
 /**
@@ -10,20 +12,36 @@ import { theme } from '../Theme';
  * administrator entries used to be drawn three ways: a card marked 管理者 ›, a card whose note began 只給管理者：,
  * and a faint 全體 (管理) › at the foot of the page that read like the delete link. Now one heading says who sees
  * it, once, over one card of three rows. Everyone else sees nothing; the rows share one capabilities lookup.
+ *
+ * 測試者 (光佑 2026-12-12): a member on the testers' list who is not an administrator gets a card of their own with
+ * 先收到測試版更新 and 重看新人開頭, and never 全體 or 後台. An administrator with 答題 on also gets 答題表單.
  */
 export function AdminSection() {
   const capabilities = useViewerCapabilities();
   // Before drawing nothing: a role removed during this sign-in still takes the phone off preview (Codex review).
   useEndPreviewForNonAdministrator(capabilities);
-  if (!capabilities?.canViewAllScores) return null;
+  const { access } = useAccessSnapshot();
+  if (!capabilities) return null;
+  if (!capabilities.canViewAllScores) {
+    if (!capabilities.canUsePreviewUpdates) return null;
+    return <View style={styles.section}>
+      <Text accessibilityRole="header" style={styles.heading}>測試者 · 只有你看得到</Text>
+      <View style={styles.card}>
+        <AdminOtaUpdatesEntry />
+        {access.tester ? <><View style={styles.divider} /><ReplayJoinEntry /></> : null}
+      </View>
+    </View>;
+  }
   return <View style={styles.section}>
     <Text accessibilityRole="header" style={styles.heading}>管理者 · 只有你看得到</Text>
     <View style={styles.card}>
       <AdminAllScoresEntry />
       <View style={styles.divider} />
       <BackOfficeEntry />
+      {access.quiz ? <><View style={styles.divider} /><QuizFormsEntry /></> : null}
       <View style={styles.divider} />
       <AdminOtaUpdatesEntry />
+      {access.tester ? <><View style={styles.divider} /><ReplayJoinEntry /></> : null}
     </View>
   </View>;
 }

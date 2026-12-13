@@ -43,6 +43,8 @@ export interface GroupReading {
   qualifyingDays: number;
   prizes: GroupPrizeProgress[];
   myDaysThisMonth: number;
+  /** What a day's number counts: readers, or who answered that day's questions (全教會一起答題, 2026-12-12). An older server sends none: readers. */
+  metric?: 'quiz';
 }
 
 export interface ScoreHistory {
@@ -58,7 +60,7 @@ export interface DevotionClient {
   getDevotionDates(from: string, to: string): Promise<string[]>;
   setDevotion(date: string, completed: boolean): Promise<void>;
   /** Without a side, the member's own; with one, that side's numbers to look at (維護者 2026-10-20). */
-  getGroupReading(month: string, side?: Congregation): Promise<GroupReading>;
+  getGroupReading(month: string, side?: Congregation, metric?: 'quiz'): Promise<GroupReading>;
   getScoreHistory(): Promise<ScoreHistory>;
   /** Null until the member has chosen (a member from before the split is 青少 already). */
   getCongregation(): Promise<Congregation | null>;
@@ -103,6 +105,7 @@ export function parseGroupReading(value: unknown): GroupReading | null {
     month: item.month, today: item.today, todayReaders: item.todayReaders, yesterdayReaders: item.yesterdayReaders,
     days: days as GroupReading['days'], monthReads: item.monthReads, busiest: busiest ? { date: busiest.date as string, readers: busiest.readers as number } : null,
     qualifyingDays: item.qualifyingDays, prizes: prizes as GroupPrizeProgress[], myDaysThisMonth: item.myDaysThisMonth,
+    ...(item.metric === 'quiz' ? { metric: 'quiz' as const } : {}),
   };
 }
 
@@ -164,8 +167,8 @@ export function createDevotionClient(options: DevotionClientOptions): DevotionCl
         await readingProgressCache.setDevotion(options.memberId, date, completed);
       } catch { /* The server already accepted the change; do not roll it back on a cache error. */ }
     },
-    async getGroupReading(month, side) {
-      const view = parseGroupReading((await request(`/api/points/group?month=${encodeURIComponent(month)}${side ? `&congregation=${side}` : ''}`)).body);
+    async getGroupReading(month, side, metric) {
+      const view = parseGroupReading((await request(`/api/points/group?month=${encodeURIComponent(month)}${side ? `&congregation=${side}` : ''}${metric ? `&metric=${metric}` : ''}`)).body);
       if (!view) throw invalid();
       return view;
     },

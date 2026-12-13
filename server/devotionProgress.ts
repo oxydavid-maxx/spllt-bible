@@ -123,17 +123,21 @@ export interface GroupReadingView {
   prizes: Array<GroupPrize & { qualifiedThisMonth: number; achievedMonths: number }>;
   /** The viewer's reading days this calendar month (prizes are always about the current month). */
   myDaysThisMonth: number;
+  /** What the day numbers count: readers, or (全教會一起答題, 2026-12-12) the members who answered that day's questions. */
+  metric: 'reading' | 'quiz';
 }
 
-export function getGroupReading(db: DatabaseSync, memberId: string, month: string, today: string, scope: Congregation = congregationOf(db, memberId)): GroupReadingView | null {
+export function getGroupReading(db: DatabaseSync, memberId: string, month: string, today: string, scope: Congregation = congregationOf(db, memberId), answerersByDate?: (from: string, to: string) => Map<string, number>): GroupReadingView | null {
   if (!MONTH.test(month) || month > today.slice(0, 7)) return null;
   const last = month === today.slice(0, 7) ? today : monthEnd(month);
-  const counts = readersByDate(db, `${month}-01`, last, scope);
+  // The same card, the same 2-person floor; only what a day counts changes (server/quiz.ts).
+  const countByDate = answerersByDate ?? ((from: string, to: string) => readersByDate(db, from, to, scope));
+  const counts = countByDate(`${month}-01`, last);
   const days: GroupReadingView['days'] = [];
   for (let date = `${month}-01`; date <= last; date = shiftDate(date, 1)) days.push({ date, readers: shown(counts.get(date)) });
   const visible = days.filter((day): day is { date: string; readers: number } => day.readers !== null);
   const busiest = visible.reduce<{ date: string; readers: number } | null>((best, day) => !best || day.readers > best.readers ? day : best, null);
-  const around = readersByDate(db, shiftDate(today, -1), today, scope);
+  const around = countByDate(shiftDate(today, -1), today);
   const currentMonth = today.slice(0, 7);
   const qualifiedNow = scope === 'youth' ? qualifiedMembers(db, currentMonth) : 0;
   const qualifiedByMonth: number[] = [];
@@ -154,6 +158,7 @@ export function getGroupReading(db: DatabaseSync, memberId: string, month: strin
       achievedMonths: Math.min(prize.months, qualifiedByMonth.filter((qualified) => qualified >= prize.members).length),
     })),
     myDaysThisMonth: memberReadingDays(db, memberId, currentMonth),
+    metric: answerersByDate ? 'quiz' : 'reading',
   };
 }
 
