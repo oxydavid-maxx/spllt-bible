@@ -6,6 +6,14 @@
 
 const TIMEOUT_MS = 60_000;
 
+/**
+ * Why the most recent get() came back null (HTTP status, sign-in page, timeout), for the run log.
+ * 12/06–12/12 the 報告 deck failed seven mornings in a row and the log said only DECK_UNREACHABLE,
+ * so by the time anyone looked the reason was gone.
+ */
+let lastFailure = '';
+export function lastFetchFailure(): string { return lastFailure; }
+
 /** Follow public export redirects, but never open an identity/login page. */
 async function anonymousGet(url: string, signal: AbortSignal): Promise<Response> {
   for (let redirects = 0; redirects < 8; redirects++) {
@@ -23,14 +31,19 @@ async function anonymousGet(url: string, signal: AbortSignal): Promise<Response>
 
 /** null means transport/HTTP failure. A successfully fetched empty body remains ''/an empty Buffer. */
 async function get(url: string, kind: 'text' | 'binary'): Promise<string | Buffer | null> {
+  lastFailure = '';
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     const response = await anonymousGet(url, controller.signal);
-    if (!response.ok) return null;
+    if (!response.ok) {
+      lastFailure = response.status === 401 ? 'asks for a Google sign-in' : `HTTP ${response.status}`;
+      return null;
+    }
     if (kind === 'text') return await response.text();
     return Buffer.from(await response.arrayBuffer());
-  } catch {
+  } catch (error) {
+    lastFailure = controller.signal.aborted ? `no answer in ${TIMEOUT_MS / 1000} s` : `network error: ${error instanceof Error ? error.message : String(error)}`;
     return null;
   } finally {
     clearTimeout(timer);

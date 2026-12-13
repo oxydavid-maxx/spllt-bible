@@ -4,7 +4,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildAnnouncement, PARENT_FOLDER, PROGRAM_WORKBOOK, SUNDAY_WORKBOOK, type Announcement } from '../../tools/announce/build';
 
-const sources = vi.hoisted(() => ({ fetchFolderHtml: vi.fn(), fetchWorkbook: vi.fn(), fetchSlidesText: vi.fn(), fetchDriveFile: vi.fn(), fetchDocText: vi.fn(), fetchFormText: vi.fn(), linkAccess: vi.fn(async () => 'open'), publish: vi.fn(), review: vi.fn(async () => ({ sensible: true })) }));
+const sources = vi.hoisted(() => ({ fetchFolderHtml: vi.fn(), fetchWorkbook: vi.fn(), fetchSlidesText: vi.fn(), fetchDriveFile: vi.fn(), lastFetchFailure: vi.fn(() => 'HTTP 403'), fetchDocText: vi.fn(), fetchFormText: vi.fn(), linkAccess: vi.fn(async () => 'open'), publish: vi.fn(), review: vi.fn(async () => ({ sensible: true })) }));
 vi.mock('../../tools/announce/classify', async (original) => ({ ...await original<typeof import('../../tools/announce/classify')>(), classifyWeek: vi.fn(async () => { throw new Error('isolated fixture'); }) }));
 vi.mock('../../tools/announce/fetch', () => sources);
 vi.mock('../../tools/announce/publisher', () => ({ publishAnnouncement: sources.publish }));
@@ -116,10 +116,22 @@ describe('announcement source failure preservation', () => {
     failFolder(id); const result = await runIndex(previous);
     expect(result.code).toBe(1); expect(sources.publish).not.toHaveBeenCalled(); expect(result.after).toBe(result.before);
   });
-  it('withholds when a listed presentation cannot be downloaded instead of dropping its signup link', async () => {
+  // 光佑 2026-12-13: withholding cost a whole week (12/06–12/12 the App stayed on 11/29). Publish, and
+  // keep the sign-up link already out for the same gathering instead of dropping it.
+  it('publishes when a listed presentation cannot be downloaded, keeping the published signup link for the same gathering', async () => {
+    failFolder('week20', current + listing(['deck20', '20260920.pptx']));
+    const signup = 'https://forms.gle/published';
+    const result = await runIndex({ ...previous, next: { date: '9/27', topic: '下一次', owner: null, signup } });
+    expect(result.code).toBe(0);
+    expect(result.output).toContain('20260920.pptx unreadable (HTTP 403)');
+    expect(result.output).toContain('SIGNUP: kept the published link for 9/27');
+    expect(sources.publish.mock.calls[0][1].next).toMatchObject({ date: '9/27', signup });
+  });
+  it('publishes without a signup link when the deck is unreadable and none was published for that gathering', async () => {
     failFolder('week20', current + listing(['deck20', '20260920.pptx']));
     const result = await runIndex(previous);
-    expect(result.code).toBe(1); expect(result.output).toContain('DECK'); expect(sources.publish).not.toHaveBeenCalled(); expect(result.after).toBe(result.before);
+    expect(result.code).toBe(0);
+    expect(sources.publish.mock.calls[0][1].next).toMatchObject({ date: '9/27', signup: null });
   });
 });
 
