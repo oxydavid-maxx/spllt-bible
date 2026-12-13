@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createDatabase } from '../../server/db';
 import { createApiHandler } from '../../server/routes';
 
-// 青少/主堂 (維護者 2026-10-17): every member belongs to one of them. Members from before keep 青少 and are never
-// asked; a new member chooses once and can change it later. 青少 numbers count 青少 only, 主堂 counts the whole
-// church, and only 青少 has the group prizes.
+// 青年/主堂 (維護者 2026-10-17): every member belongs to one of them. Members from before keep 青年 and are never
+// asked; a new member chooses once and can change it later. 青年 numbers count 青年 only, 主堂 counts the whole
+// church, and only 青年 has the group prizes.
 const databases: Array<{ close(): void }> = [];
 afterEach(() => databases.splice(0).forEach((db) => db.close()));
 
@@ -20,8 +20,8 @@ function setup(ids: string[], adminMemberIds: string[] = []) {
   return { db, api, as, read, choose, group, read10 };
 }
 
-describe('青少/主堂 affiliation', () => {
-  it('keeps every member from before as 青少 without asking, and asks a member who joins later', async () => {
+describe('青年/主堂 affiliation', () => {
+  it('keeps every member from before as 青年 without asking, and asks a member who joins later', async () => {
     const f = setup(['old']);
     expect((await f.read('old')).body).toEqual({ congregation: 'youth' });
     f.db.db.prepare("INSERT INTO members(id, display_name, group_id) VALUES('new', '新人', 'unassigned:new')").run();
@@ -38,7 +38,7 @@ describe('青少/主堂 affiliation', () => {
     expect((await f.read('b')).body).toEqual({ congregation: 'youth' });
   });
 
-  it('counts 青少 only for 青少, the whole church for 主堂, and gives the prizes to 青少 alone', async () => {
+  it('counts 青年 only for 青年, the whole church for 主堂, and gives the prizes to 青年 alone', async () => {
     const f = setup(['y1', 'y2', 'm1', 'm2']);
     await f.choose('m1', 'main'); await f.choose('m2', 'main');
     for (const id of ['y1', 'y2', 'm1', 'm2']) f.read10(id, '2026-10-16');

@@ -4,11 +4,11 @@ import type { Congregation } from '../../services/devotionClient';
 import { SIDE_ORDER } from './congregationCopy';
 
 /**
- * The small 「全教會｜青少」 / 「主堂獎品｜青少獎品」 switch (維護者 2026-10-20, mock v3 ② ④). It only changes which side is
+ * The small 「全教會｜青年」 / 「主堂獎品｜青年獎品」 switch (維護者 2026-10-20, mock v3 ② ④). It only changes which side is
  * on screen; where the member counts is the separate 「改」. 主堂 first on both (SIDE_ORDER), so the two switches read alike. The
  * side on screen is filled green like the 自己/好友 tabs above it; 36dp tall, 48dp to the finger with the slop.
  */
-export function SideSwitch<Side extends string = Congregation>({ labels, selected, onSelect, order = SIDE_ORDER as unknown as readonly Side[] }: { labels: Record<Side, string>; selected: Side; onSelect: (side: Side) => void; /** 一起答題 has three sides of its own (小組｜青少｜全教會). */ order?: readonly Side[] }) {
+export function SideSwitch<Side extends string = Congregation>({ labels, selected, onSelect, order = SIDE_ORDER as unknown as readonly Side[] }: { labels: Record<Side, string>; selected: Side; onSelect: (side: Side) => void; /** 一起答題 has three sides of its own (小組｜青年｜全教會). */ order?: readonly Side[] }) {
   return <View style={styles.track} accessibilityRole="tablist">
     {order.map((side) => {
       const on = side === selected;

@@ -1,9 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite';
 
 /**
- * 青少/主堂 (維護者 2026-10-17). Every member belongs to one; it decides which announcements open first, which
- * prizes they see and which group number they are part of. Members from before the split are 青少 and are never
- * asked; a member with no row has not chosen yet (the app asks once) and counts as 青少 until then.
+ * 青年/主堂 (維護者 2026-10-17). Every member belongs to one; it decides which announcements open first, which
+ * prizes they see and which group number they are part of. Members from before the split are 青年 and are never
+ * asked; a member with no row has not chosen yet (the app asks once) and counts as 青年 until then.
  * Account deletion clears the row (server/accountDeletion.ts).
  */
 export type Congregation = 'youth' | 'main';
@@ -19,7 +19,7 @@ export function ensureCongregationSchema(db: DatabaseSync, nowIso = new Date().t
     congregation TEXT NOT NULL CHECK(congregation IN ('youth', 'main')),
     chosen_at TEXT
   )`);
-  // Only when the table is new: everyone already here was a 青少 member before 主堂 could join.
+  // Only when the table is new: everyone already here was a 青年 member before 主堂 could join.
   if (!existed) db.prepare("INSERT OR IGNORE INTO member_affiliations(member_id, congregation, chosen_at) SELECT id, 'youth', ? FROM members").run(nowIso);
 }
 
@@ -29,7 +29,7 @@ export function chosenCongregation(db: DatabaseSync, memberId: string): Congrega
   return row && isCongregation(row.congregation) ? row.congregation : null;
 }
 
-/** Where the member counts and what they see; not chosen yet counts as 青少. */
+/** Where the member counts and what they see; not chosen yet counts as 青年. */
 export function congregationOf(db: DatabaseSync, memberId: string): Congregation {
   return chosenCongregation(db, memberId) ?? 'youth';
 }
@@ -47,7 +47,7 @@ export function leftOutOf(scope: Congregation): string | null {
 }
 
 export function countsFor(scope: Congregation, memberAlias: string): string {
-  // 主堂 is the whole church, 青少 included; 青少 leaves out the members who chose 主堂.
+  // 主堂 is the whole church, 青年 included; 青年 leaves out the members who chose 主堂.
   return scope === 'main' ? '1 = 1'
     : `NOT EXISTS (SELECT 1 FROM member_affiliations a WHERE a.member_id = ${memberAlias}.id AND a.congregation = 'main')`;
 }

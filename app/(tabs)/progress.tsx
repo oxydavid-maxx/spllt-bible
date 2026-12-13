@@ -49,7 +49,7 @@ type Sheet = 'menu' | 'qr' | 'scan' | 'rewards' | 'redemptions' | null;
 
 export default function ProgressScreen() {
   const congregation = useCongregation();
-  // Where the member counts (青少/主堂). The 團體 card and the prize picker can look at the other side; each
+  // Where the member counts (青年/主堂). The 團體 card and the prize picker can look at the other side; each
   // opening starts on this one (維護者 2026-10-20). Null while unknown: the first-run choice is then on screen.
   const ownSide = congregation.value;
   const [groupSide, setGroupSide] = useState<Congregation | null>(null);
@@ -408,7 +408,7 @@ export default function ProgressScreen() {
     catch { /* Keep the existing list silently; the next opening retries. */ }
   };
   const pickerOwn: Congregation = ownSide ?? 'youth';
-  // 「主堂獎品｜青少獎品」: the other side's list is read when asked for and shown without any way to pick from it.
+  // 「主堂獎品｜青年獎品」: the other side's list is read when asked for and shown without any way to pick from it.
   // 光佑 20261128: the other side's prizes, once read, show at once on the next tap and are read again.
   const otherRewardsCache = useRef(new Map<Congregation, Reward[]>());
   const viewRewards = async (side: Congregation) => {
@@ -483,7 +483,7 @@ export default function ProgressScreen() {
   const quizOn = useAccessSnapshot().access.quiz;
   const quizClient = useQuizClient();
   const groupReadingAhead = useRef(new Set<string>());
-  // 團體獎 stays for a 青少 member with 答題 (光佑 2026-12-13 審查): the reading card's own read, my side, this month,
+  // 團體獎 stays for a 青年 member with 答題 (光佑 2026-12-13 審查): the reading card's own read, my side, this month,
   // of which only the prizes are drawn under 一起答題. 主堂 has no prizes, so nothing is read for it.
   const [groupPrizes, setGroupPrizes] = useState<GroupReading | null>(null);
   // The month shown before a ‹ › tap whose numbers have not come yet; a failed read goes back to it.

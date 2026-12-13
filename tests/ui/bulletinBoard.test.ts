@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import TestRenderer, { act } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// 公告「青少｜主堂」 and the 主堂週刊 (維護者 2026-10-17, mock 2-4).
+// 公告「青年｜主堂」 and the 主堂週刊 (維護者 2026-10-17, mock 2-4).
 const state = vi.hoisted(() => ({
   congregation: { status: 'ready', value: null } as { status: string; value: 'youth' | 'main' | null },
   fetchBulletins: vi.fn(),
@@ -92,20 +92,20 @@ describe('the 公告 tabs', () => {
   });
 
   // 維護者 2026-10-31:「公告首頁大堂在左邊、青年在右邊，這樣才會跟積分那邊看分數一致」.
-  it('puts 主堂 on the left and 青少 on the right, as 積分 does', async () => {
+  it('puts 主堂 on the left and 青年 on the right, as 積分 does', async () => {
     await act(async () => { tree = TestRenderer.create(React.createElement(AnnouncementsScreen)); });
     const tabs = tree!.root.findAll((node) => String(node.type) === 'Pressable' && node.props.accessibilityRole === 'tab');
-    expect(tabs.map((tab) => tab.props.accessibilityLabel)).toEqual(['主堂', '青少']);
+    expect(tabs.map((tab) => tab.props.accessibilityLabel)).toEqual(['主堂', '青年']);
   });
 
-  it('opens on 青少 for everyone else, and either side can be chosen', async () => {
+  it('opens on 青年 for everyone else, and either side can be chosen', async () => {
     await act(async () => { tree = TestRenderer.create(React.createElement(AnnouncementsScreen)); });
-    expect(byLabel('青少').props.accessibilityState).toEqual({ selected: true });
+    expect(byLabel('青年').props.accessibilityState).toEqual({ selected: true });
     expect(state.fetchBulletins).not.toHaveBeenCalled();
     await act(async () => { byLabel('主堂').props.onPress(); });
     expect(state.fetchBulletins).toHaveBeenCalledTimes(1);
     expect(texts()).toContain('10/18 (日) 週刊');
-    await act(async () => { byLabel('青少').props.onPress(); });
+    await act(async () => { byLabel('青年').props.onPress(); });
     expect(texts()).not.toContain('10/18 (日) 週刊');
   });
 });

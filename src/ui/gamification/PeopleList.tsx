@@ -18,7 +18,7 @@ export function clientVersionLabel(client: ClientInstallSummary | null): string 
 }
 
 /**
- * `showCongregation`: 全體 (管理) only (維護者 2026-10-20). A small 主堂 or 青少 beside each name, so the people who
+ * `showCongregation`: 全體 (管理) only (維護者 2026-10-20). A small 主堂 or 青年 beside each name, so the people who
  * run it can see someone counted on the wrong side and tell them to change it; only the server's 全體 list
  * carries the side, friends never see it.
  *

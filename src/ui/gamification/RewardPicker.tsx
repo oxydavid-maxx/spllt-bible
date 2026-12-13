@@ -6,15 +6,18 @@ import { SIDE_NAME, whereSentence } from '../congregation/congregationCopy';
 import { SideSwitch } from '../congregation/SideSwitch';
 import { RewardControls } from './RewardControls';
 
-const PRIZE_TAB: Record<Congregation, string> = { youth: '青少獎品', main: '主堂獎品' };
+/** The switch: 「主堂獎品｜青年獎品」 (青年牧區, 光佑 2026-12-13). */
+const PRIZE_SWITCH: Record<Congregation, string> = { youth: '青年獎品', main: '主堂獎品' };
+/** The tabs of the Google Sheet the 同工 edit, by their own names: the sheet was not renamed, so 青少獎品 stays. */
+const SHEET_PRIZE_TAB: Record<Congregation, string> = { youth: '青少獎品', main: '主堂獎品' };
 
 /** 「主堂的獎品還沒上架。同工在試算表「主堂獎品」分頁加上後，這裡就會出現。」 */
 export function noPrizesYet(side: Congregation): string {
-  return `${SIDE_NAME[side]}的獎品還沒上架。同工在試算表「${PRIZE_TAB[side]}」分頁加上後，這裡就會出現。`;
+  return `${SIDE_NAME[side]}的獎品還沒上架。同工在試算表「${SHEET_PRIZE_TAB[side]}」分頁加上後，這裡就會出現。`;
 }
 
 /**
- * 選擇目標獎品 with 「主堂獎品｜青少獎品」 (維護者 2026-10-20, mock v3 ④). It opens on the member's own side, the only
+ * 選擇目標獎品 with 「主堂獎品｜青年獎品」 (維護者 2026-10-20, mock v3 ④). It opens on the member's own side, the only
  * side they can aim at. The other side's prizes can be looked at: listed, dimmed, with nothing to press, and one
  * sentence saying why. The server refuses the other side's prize as a target too (PUT /api/me/reward-target).
  */
@@ -31,7 +34,7 @@ export function RewardPicker({ own, viewing, ownRewards, otherRewards, otherFail
 }) {
   const other = otherRewards?.filter((reward) => reward.active) ?? null;
   return <View style={styles.container}>
-    <SideSwitch labels={PRIZE_TAB} selected={viewing} onSelect={onView} />
+    <SideSwitch labels={PRIZE_SWITCH} selected={viewing} onSelect={onView} />
     {viewing === own
       ? <RewardControls rewards={ownRewards} selectedRewardId={selectedRewardId} canEdit onSelect={onSelect} emptyText={noPrizesYet(own)} />
       : otherFailed ? <Text accessibilityRole="alert" style={styles.empty}>{`沒有讀到${SIDE_NAME[viewing]}的獎品，請稍後再試。`}</Text>

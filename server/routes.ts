@@ -34,7 +34,7 @@ import { createBulletinPhoneCopies } from './bulletinsResize';
 import { issueBulletinCookie, readBulletinCookie } from './bulletinAccess';
 import { readAdminLinks } from './adminLinks';
 import { JOIN_SCREEN_HEADER } from '../src/domain/quiz';
-import { acceptInvite, applyDueGroupRenames, ensureQuizSchema, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinMember, listQuizForms, memberAccess, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
+import { acceptInvite, applyDueGroupRenames, ensureQuizSchema, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinGroupOptions, joinMember, listQuizForms, memberAccess, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
 import type { FormFetch } from './quizForm';
 import { createDeviceSession, isLegacySessionRevoked, isMemberEnabled, resolveDeviceSession, revokeSession } from './mobileSessions';
 import {
@@ -661,7 +661,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
         const current = access();
         if (current.joinState !== 'pending' && current.joinState !== 'reading') return gamificationError({ status: 409, code: 'JOIN_NOT_OPEN' });
         const body = parseBody(request.body);
-        const identity = validIdentity(body.name, body.group);
+        const identity = validIdentity(body.name, body.group, joinGroupOptions(options.db.db, taipeiDate(now())));
         if (!identity) return gamificationError({ status: 400, code: 'INVALID_JOIN' });
         const offered = typeof body.inviteCode === 'string' ? body.inviteCode.trim() : '';
         // A wrong code saves nothing: the member corrects it, or clears it and reads without one.
@@ -670,6 +670,11 @@ export function createApiHandler(options: ApiHandlerOptions) {
         if (code === 'wrong') return gamificationError({ status: 403, code: 'INVITE_CODE_WRONG' });
         joinMember(options.db.db, auth.memberId, identity, code === 'ok', now().toISOString());
         return accessJson();
+      }
+      // 加入畫面的小組 (光佑 2026-12-13): the list 我的帳戶 shows, the latest weekday form's or the spare one. A new
+      // route, asked only by an app that has it; an older app keeps its built-in list and every answer stays as it was.
+      if (url.pathname === '/api/me/join-groups' && request.method === 'GET') {
+        return gamificationJson(200, { groupOptions: [...quizGroupOptions(options.db.db, taipeiDate(now()))] });
       }
       if (url.pathname === '/api/me/invite' && request.method === 'POST') {
         if (access().joinState !== 'reading') return gamificationError({ status: 409, code: 'JOIN_NOT_OPEN' });
@@ -859,11 +864,11 @@ export function createApiHandler(options: ApiHandlerOptions) {
         // `?congregation=` looks at the other side's numbers (維護者 2026-10-20); without it, the member's own side.
         const asked = url.searchParams.get('congregation');
         if (asked !== null && !isCongregation(asked)) return gamificationError({ status: 400, code: 'INVALID_CONGREGATION' });
-        // 一起答題 (光佑 2026-12-12, 青少 too 2026-12-13): each side counts who answered that day. Only an app that knows
+        // 一起答題 (光佑 2026-12-12, 青年 too 2026-12-13): each side counts who answered that day. Only an app that knows
         // the new title asks for it, and only a member the feature is on for gets it.
         const side = asked ?? congregationOf(options.db.db, auth.memberId);
         const quizNumbers = url.searchParams.get('metric') === 'quiz' && access().quiz;
-        // 一起答題 v2 (光佑 2026-12-13): an app that names a `side` gets my small group, 青少 or the whole church, with
+        // 一起答題 v2 (光佑 2026-12-13): an app that names a `side` gets my small group, 青年 or the whole church, with
         // the privacy floor. Without `side` the answer is exactly what the app before it got, never a small group.
         const quizSide = url.searchParams.get('side');
         if (quizNumbers && quizSide !== null) {
@@ -875,7 +880,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
         const view = getGroupReading(options.db.db, auth.memberId, url.searchParams.get('month') ?? today.slice(0, 7), today, asked ?? undefined, quizNumbers ? (from, to) => quizAnswerersByDate(options.db.db, from, to, side) : undefined);
         return view ? gamificationJson(200, view as unknown as Record<string, unknown>) : gamificationError({ status: 400, code: 'INVALID_MONTH' });
       }
-      // 青少/主堂 (維護者 2026-10-17): null until a new member chooses; see server/congregation.ts.
+      // 青年/主堂 (維護者 2026-10-17): null until a new member chooses; see server/congregation.ts.
       if (url.pathname === '/api/me/congregation' && request.method === 'GET') {
         return gamificationJson(200, { congregation: chosenCongregation(options.db.db, auth.memberId) });
       }

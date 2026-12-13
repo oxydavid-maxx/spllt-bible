@@ -28,11 +28,11 @@ export interface GroupPrizeProgress {
   achievedMonths: number;
 }
 
-/** 青少/主堂 (維護者 2026-10-17); see server/congregation.ts. */
+/** 青年/主堂 (維護者 2026-10-17); see server/congregation.ts. */
 export type Congregation = 'youth' | 'main';
 
 export interface GroupReading {
-  /** 青少 counts 青少 and has the group prizes; 主堂 counts the whole church. An older server sends none: 青少. */
+  /** 青年 counts 青年 and has the group prizes; 主堂 counts the whole church. An older server sends none: 青年. */
   scope: Congregation;
   month: string;
   today: string;
@@ -63,7 +63,7 @@ export interface DevotionClient {
   /** Without a side, the member's own; with one, that side's numbers to look at (維護者 2026-10-20). */
   getGroupReading(month: string, side?: Congregation): Promise<GroupReading>;
   getScoreHistory(): Promise<ScoreHistory>;
-  /** Null until the member has chosen (a member from before the split is 青少 already). */
+  /** Null until the member has chosen (a member from before the split is 青年 already). */
   getCongregation(): Promise<Congregation | null>;
   setCongregation(value: Congregation): Promise<Congregation>;
 }
@@ -175,7 +175,7 @@ export function createDevotionClient(options: DevotionClientOptions): DevotionCl
     },
     async getCongregation() {
       const { status, body } = await request('/api/me/congregation');
-      // A server from before the split has no such route: everybody there is 青少.
+      // A server from before the split has no such route: everybody there is 青年.
       if (status === 404) return 'youth';
       const value = object(body)?.congregation;
       if (value !== null && value !== 'youth' && value !== 'main') throw invalid();

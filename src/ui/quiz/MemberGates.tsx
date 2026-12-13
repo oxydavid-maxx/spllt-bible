@@ -5,8 +5,8 @@ import { useMemberAccess } from './accessStore';
 
 /**
  * The questions a member is asked before the app (root layout). A new member fills 加入竹科聖經 first (光佑
- * 2026-12-12); 青少/主堂 is asked once they have the tabs it matters for, so a member reading without the invitation
- * code is not asked where they meet. Accounts from before go straight to the 青少/主堂 gate, as always.
+ * 2026-12-12); 青年/主堂 is asked once they have the tabs it matters for, so a member reading without the invitation
+ * code is not asked where they meet. Accounts from before go straight to the 青年/主堂 gate, as always.
  * Nothing shows until the server has said which it is, so a new member never sees the wrong question first; when
  * it cannot be read, the app carries on as it always did.
  */

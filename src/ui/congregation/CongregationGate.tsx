@@ -7,12 +7,12 @@ import { useCongregation } from './congregationStore';
 import { CHOICES, QUESTION, whereSentence } from './congregationCopy';
 
 /**
- * The first screen after a new member signs in (維護者 2026-10-17, mock v3 ① 2026-10-20): 青少 or 主堂, two large
+ * The first screen after a new member signs in (維護者 2026-10-17, mock v3 ① 2026-10-20): 青年 or 主堂, two large
  * choices for members of any age. Nothing is chosen for them and nothing skips it: the confirm button stays off
- * until a side is picked, then says the whole choice — 「我在主堂聚會 (不是青少)」 — so an older member reads what
+ * until a side is picked, then says the whole choice — 「我在主堂聚會 (不是青年)」 — so an older member reads what
  * they are agreeing to. A modal with no close and a system back that does nothing.
  *
- * Members from before the split already belong to 青少 and never see it. When where the member meets cannot be
+ * Members from before the split already belong to 青年 and never see it. When where the member meets cannot be
  * read, a phone that has seen their choice uses it (congregationMemory); a phone that never saw it asks anyway,
  * with 「再試一次」, rather than letting the member through uncounted.
  */
@@ -27,7 +27,7 @@ export function CongregationGate() {
   useEffect(() => { if (asking && congregation.key) setHeldFor(congregation.key); }, [asking, congregation.key]);
   const visible = congregation.key !== null && congregation.value === null && (asking || heldFor === congregation.key);
   // A choice being made is not reloaded away by a downloaded update (2026-10-21).
-  useAutoUpdateHold(visible, '選青少/主堂');
+  useAutoUpdateHold(visible, '選青年/主堂');
   if (!visible) return null;
   const unreadable = congregation.status === 'error' || (congregation.status === 'loading' && heldFor === congregation.key);
   const retrying = congregation.status === 'loading';

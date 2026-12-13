@@ -25,7 +25,7 @@ function setup(members: Array<[string, string]>) {
 }
 
 describe('the prize lists', () => {
-  it('shows each congregation its own listed prizes, and the in-app list to 青少 until the sheet first arrives', async () => {
+  it('shows each congregation its own listed prizes, and the in-app list to 青年 until the sheet first arrives', async () => {
     const f = setup([['y', '小明'], ['m', '王姊妹']]);
     await f.choose('m', 'main');
     f.db.db.prepare("INSERT INTO rewards(reward_id, name, cost_points, active, revision, created_at, updated_at, updated_by) VALUES('old', '舊獎品', 30, 1, 1, 0, 0, 'admin')").run();

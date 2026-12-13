@@ -21,7 +21,7 @@ export function GoalBar({ value, max }: { value: number; max: number }) {
 }
 
 export function RewardGoalCard({ target, redeemableBalance, earnedTotal, rewards, canEditTarget, onChooseTarget, onOpenPicker, displayName, band, handedOutBy = '輔導' }: {
-  /** Who hands the prize out on Sunday: 青少's 輔導, 主堂's 同工 (維護者 2026-10-17). */
+  /** Who hands the prize out on Sunday: 青年's 輔導, 主堂's 同工 (維護者 2026-10-17). */
   handedOutBy?: '輔導' | '同工';
   target: Reward | null;
   redeemableBalance: number;

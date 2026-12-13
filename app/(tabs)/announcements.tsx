@@ -35,7 +35,7 @@ import { bulletinPageSource, fetchBulletins, type BulletinWeek } from '../../src
  * alive at around 170 MB, and Google's own viewers handle a deck or an audio file better than
  * anything built here would.
  *
- * 「主堂｜青少」 (維護者 2026-10-17; 主堂 on the left since 2026-10-31, the same order as 積分, SIDE_ORDER): the tab
+ * 「主堂｜青年」 (維護者 2026-10-17; 主堂 on the left since 2026-10-31, the same order as 積分, SIDE_ORDER): the tab
  * opens on the member's own side and either can be chosen. 主堂 shows only the 週刊 kept from the church LINE group;
  * that side does need the backend.
  */

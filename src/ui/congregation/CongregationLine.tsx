@@ -7,12 +7,12 @@ import { useCongregation, type CongregationBinding } from './congregationStore';
 import { CHOICES, QUESTION, whereParts, whereSentence } from './congregationCopy';
 
 /**
- * 「我在主堂聚會 (不是青少)」 with its own 「改」 (維護者 2026-10-20, mock v3 ② ⑤). The same line and the same change
+ * 「我在主堂聚會 (不是青年)」 with its own 「改」 (維護者 2026-10-20, mock v3 ② ⑤). The same line and the same change
  * sheet on the 積分 page (under 團體, where a wrong side shows up in the numbers) and on 我的帳戶; one setting.
  *
  * The sheet says what a change does before it is made: past reading days move to the new side's group numbers
  * (they are counted by where the member is now, server/congregation.ts), points stay. Its button names the change
- * itself, 「改成：我在青少聚會 (不是主堂)」, and stays off until the other side is picked.
+ * itself, 「改成：我在青年聚會 (不是主堂)」, and stays off until the other side is picked.
  */
 export function CongregationLine({ variant }: { variant: 'points' | 'account' }) {
   return <CongregationLineView variant={variant} congregation={useCongregation()} />;

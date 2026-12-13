@@ -125,13 +125,13 @@ describe('積分卡：原本的圖加「答題｜讀經」', () => {
 });
 
 describe('一起答題卡：只寫人數加每天走勢', () => {
-  it('切換鈕：青少有小組是 小組｜青少｜全教會；主堂是 小組｜全教會；沒小組就少「小組」；只剩一邊就沒有切換鈕', () => {
+  it('切換鈕：青年有小組是 小組｜青年｜全教會；主堂是 小組｜全教會；沒小組就少「小組」；只剩一邊就沒有切換鈕', () => {
     expect(answerSides('youth', true)).toEqual(['group', 'youth', 'main']);
     expect(answerSides('main', true)).toEqual(['group', 'main']);
     expect(answerSides('youth', false)).toEqual(['youth', 'main']);
     expect(answerSides('main', false)).toEqual(['main']);
     expect(answerTitle(groupView)).toBe('應許一起答題');
-    expect(answerTitle({ scope: 'youth' })).toBe('青少一起答題');
+    expect(answerTitle({ scope: 'youth' })).toBe('青年一起答題');
     expect(answerTitle({ scope: 'main' })).toBe('全教會一起答題');
   });
 
@@ -174,7 +174,7 @@ describe('一起答題卡：只寫人數加每天走勢', () => {
     expect(texts(tree)).toContain('人數先不顯示');
     expect(texts(tree)).toContain('12 月到今天一起答了 45 人次');
     expect(texts(tree)).toContain('每天答題的人數');
-    expect(tabs(tree).map((node) => node.props.accessibilityLabel)).toEqual(['小組', '青少', '全教會']);
+    expect(tabs(tree).map((node) => node.props.accessibilityLabel)).toEqual(['小組', '青年', '全教會']);
     for (const banned of ['不到', '總人數', '名次', '梯隊', '特優', '%', '團體獎', '讀經']) expect(shown).not.toContain(banned);
     // 主堂 without a small group: one side, no switch.
     const alone = render(React.createElement(GroupAnswerCard, { view: { ...groupView, scope: 'main', groupName: undefined, myGroup: null }, sides: answerSides('main', false), onView: () => undefined }));
@@ -234,7 +234,7 @@ describe('一起答題卡：只寫人數加每天走勢', () => {
   });
 });
 
-describe('團體獎：有答題的青少成員照舊看得到', () => {
+describe('團體獎：有答題的青年成員照舊看得到', () => {
   const youthReading: GroupReading = {
     scope: 'youth', month: '2026-12', today: '2026-12-10', todayReaders: 12, yesterdayReaders: 14,
     days: [{ date: '2026-12-09', readers: 14 }, { date: '2026-12-10', readers: 12 }], monthReads: 131, busiest: { date: '2026-12-09', readers: 14 }, qualifyingDays: 15,
@@ -264,7 +264,7 @@ describe('團體獎：有答題的青少成員照舊看得到', () => {
     expect(render(React.createElement(GroupPrizeCard, { view: { ...youthReading, scope: 'main', prizes: [] } })).toJSON()).toBeNull();
   });
 
-  it('積分頁：有答題的青少成員另外讀自己那一邊這個月的 getGroupReading，只畫獎品；主堂不讀', () => {
+  it('積分頁：有答題的青年成員另外讀自己那一邊這個月的 getGroupReading，只畫獎品；主堂不讀', () => {
     const page = source('app/(tabs)/progress.tsx');
     expect(page).toContain("scope !== 'me' || !quizOn || ownSide !== 'youth') return;");
     expect(page).toContain('devotionClient.getGroupReading(today.slice(0, 7))');

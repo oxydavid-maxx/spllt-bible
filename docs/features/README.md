@@ -8,14 +8,14 @@
 
 | 檔案 | 範圍 |
 |---|---|
-| [announcements.md](announcements.md) | 公告分頁：主堂｜青少、地址列、下次聚會、服事、報名狀況、講道紀錄、常設資訊、主堂週刊 |
+| [announcements.md](announcements.md) | 公告分頁：主堂｜青年、地址列、下次聚會、服事、報名狀況、講道紀錄、常設資訊、主堂週刊 |
 | [reader.md](reader.md) | 讀經頁：版面與沉浸模式、靈修分頁與接續靈修、譯本、字體、經節複製、預先載入、閱讀位置、載入失敗與重試 |
 | [narration.md](narration.md) | 朗讀：播放、速度、接續讀經、背景播放、朗讀跟著走 (靈修朗讀見 reader.md) |
 | [reading-plan.md](reading-plan.md) | 讀經計畫與每日完成：開啟日期、日期列、整份計畫清單、當日章節、完成打卡、靈修打勾、補登、撤銷、積分月曆 |
-| [points.md](points.md) | 積分與社群：團體 (青少一起讀經、團體獎)、個人 (月曆、積分圖、目標獎品)、好友、全體 (管理)、兌換 |
+| [points.md](points.md) | 積分與社群：團體 (青年一起讀經、團體獎)、個人 (月曆、積分圖、目標獎品)、好友、全體 (管理)、兌換 |
 | [quiz.md](quiz.md) | 答題分頁 (教會 Google 表單)、每天的表單網址、加入頁與選填邀請碼、測試者名單 |
 | [reminders.md](reminders.md) | 讀經提醒與推播 |
-| [account.md](account.md) | Google/Apple 登入 (含開機分流與登入中斷提示)、帳戶頁、青少/主堂、永久刪除帳號、登出、App 更新提示 |
+| [account.md](account.md) | Google/Apple 登入 (含開機分流與登入中斷提示)、帳戶頁、青年/主堂、永久刪除帳號、登出、App 更新提示 |
 
 ## 公告
 
@@ -25,8 +25,8 @@
 | 報名狀況 | 已有幾人報名、有哪些朋友報名 | 公告的下次聚會卡片 | Android、iOS | [announcements.md](announcements.md) |
 | 講道紀錄 | 一個主日一張卡，最新的一週標「上週」；每堂列名稱、講員和資料連結，同類兩份檔案編成 1、2；沒有內容的堂次收成一行 | 分頁列「公告」 | Android、iOS | [announcements.md](announcements.md) |
 | 離線提示 | 抓不到最新公告時，小字註明目前顯示哪一週 | 公告分頁底部 | Android、iOS | [announcements.md](announcements.md) |
-| 主堂｜青少 | 公告最上面兩個分頁 (主堂在左，跟積分頁一樣)，預設打開自己那一邊 | 分頁列「公告」 | Android、iOS | [announcements.md](announcements.md) |
-| 地址列 | 兩邊最上面釘一條地址 (主堂竹科靈糧堂、青少青年館)，點開可複製地址和地圖連結、開地圖 | 公告最上面 | Android、iOS | [announcements.md](announcements.md) |
+| 主堂｜青年 | 公告最上面兩個分頁 (主堂在左，跟積分頁一樣)，預設打開自己那一邊 | 分頁列「公告」 | Android、iOS | [announcements.md](announcements.md) |
+| 地址列 | 兩邊最上面釘一條地址 (主堂竹科靈糧堂、青年青年館)，點開可複製地址和地圖連結、開地圖 | 公告最上面 | Android、iOS | [announcements.md](announcements.md) |
 | 主堂週刊 | 教會在 LINE 公布欄貼的週刊原圖，最新在上、留 8 週，點了全螢幕放大 | 公告「主堂」 | Android、iOS | [announcements.md](announcements.md) |
 
 ## 讀經
@@ -83,21 +83,21 @@
 | 功能 | 一句話 | 從哪裡進 | 平台 | 規格 |
 |---|---|---|---|---|
 | 答題積分 (有答題的人) | 原本的積分卡多「答題｜讀經」，先看答題：累積答題積分走勢、每月長條、這個月答了幾天；兩個分數不加總 | 積分「自己」的積分圖 | Android、iOS | [points.md](points.md) |
-| 一起答題 (有答題的人) | 我的小組、青少、全教會每天答題的人數：今天、昨天、當月一個累積人次、每天人數的走勢；人數太少寫「人數先不顯示」；不寫小組總人數、不評比 | 積分「自己」的「團體」 | Android、iOS | [points.md](points.md) |
-| 青少一起讀經 | 每天讀經人數的月曆 (2 人以上才顯示)，今天、昨天各幾人；主堂看「全教會一起讀經」；「全教會｜青少」可以看另一邊，上面一行「我在主堂聚會 (不是青少)」和「改」 | 積分「自己」最上方「團體」 | Android、iOS | [points.md](points.md) |
-| 團體獎 | 一個月 15 天讀經的人數夠了就累積一個月：懶骨頭 15 人 × 2 個月、沙發 20 人 × 4 個月；只有青少有 | 積分「團體」 | Android、iOS | [points.md](points.md) |
+| 一起答題 (有答題的人) | 我的小組、青年、全教會每天答題的人數：今天、昨天、當月一個累積人次、每天人數的走勢；人數太少寫「人數先不顯示」；不寫小組總人數、不評比 | 積分「自己」的「團體」 | Android、iOS | [points.md](points.md) |
+| 青年一起讀經 | 每天讀經人數的月曆 (2 人以上才顯示)，今天、昨天各幾人；主堂看「全教會一起讀經」；「全教會｜青年」可以看另一邊，上面一行「我在主堂聚會 (不是青年)」和「改」 | 積分「自己」最上方「團體」 | Android、iOS | [points.md](points.md) |
+| 團體獎 | 一個月 15 天讀經的人數夠了就累積一個月：懶骨頭 15 人 × 2 個月、沙發 20 人 × 4 個月；只有青年有 | 積分「團體」 | Android、iOS | [points.md](points.md) |
 | 完成今日靈修/讀經 | 當天卡兩顆鈕，跟著月曆選的那天：左靈修葉子、右讀經書，未完成白底綠框，完成後填滿深綠白圖示 | 積分「自己」最上面的當天卡 | Android、iOS | [reading-plan.md](reading-plan.md) |
 | 積分月曆 | 點任一天看經文與狀態，未來/過期也能看；期限內可以補打卡；讀了靈修的日子標金色「靈修」 | 積分「自己」的「個人」 | Android、iOS | [reading-plan.md](reading-plan.md) |
 | 匯出讀經卡 | 本月或本季匯出 A4 PDF，含讀經勾選、靈修標記與未完成天數，離線可分享/列印 | 積分「自己」的個人讀經月曆卡下排左邊「匯出讀經卡 ›」 | Android、iOS | [points.md](points.md) |
 | 範圍切換 | 自己、好友兩個分頁；管理者從帳戶頁進來才多一個「全體 (管理)」 | 積分頁頂部 | Android、iOS | [points.md](points.md) |
 | 自己的積分 | 總積分、梯隊、目標獎品進度、「總積分/每月」圖 (金色虛線是靈修) | 積分「自己」的「個人」 | Android、iOS | [points.md](points.md) |
-| 目標獎品 | 從自己那一邊 (青少或主堂) 的獎品選一個，看還差幾分；另一邊的獎品看得到、不能選 | 積分「自己」 | Android、iOS | [points.md](points.md) |
+| 目標獎品 | 從自己那一邊 (青年或主堂) 的獎品選一個，看還差幾分；另一邊的獎品看得到、不能選 | 積分「自己」 | Android、iOS | [points.md](points.md) |
 | 好友 | 加好友後互相看積分（看不到對方的餘額和目標） | 積分「好友」 | Android、iOS | [points.md](points.md) |
 | 好友 QR | 出示或掃描 QR 馬上互加好友 | 積分頁選單 | Android、iOS | [points.md](points.md) |
 | 好友通知 | 有人加你好友時收到通知 | 系統通知 | Android、iOS | [points.md](points.md) |
-| 全體排名 (管理) | 管理者從帳戶頁「管理者」卡片進來，解鎖後看全體積分，每個人旁邊標主堂或青少，第二行是他的手機用哪一版、哪天打開 | 帳戶頁「管理者」卡片「全體 ›」| Android, iOS | [points.md](points.md) |
+| 全體排名 (管理) | 管理者從帳戶頁「管理者」卡片進來，解鎖後看全體積分，每個人旁邊標主堂或青年，第二行是他的手機用哪一版、哪天打開 | 帳戶頁「管理者」卡片「全體 ›」| Android, iOS | [points.md](points.md) |
 | 獎品與兌換 | 獎品清單和兌換紀錄在 Google 試算表；紙本兌換後同工寫一列，可兌換積分跟著扣 | 試算表；App 的積分「自己」和「我的領取紀錄」 | Android、iOS | [points.md](points.md) |
-| 讀經統計與管理者 (試算表) | 試算表青少、主堂各一頁，每人一列讀經數字和手機、版本、最後打開；「管理者」打勾就是管理者，取消就撤銷 | 獎品試算表的讀經統計頁 | Android, iOS | [points.md](points.md) |
+| 讀經統計與管理者 (試算表) | 試算表青年、主堂各一頁，每人一列讀經數字和手機、版本、最後打開；「管理者」打勾就是管理者，取消就撤銷 | 獎品試算表的讀經統計頁 | Android, iOS | [points.md](points.md) |
 
 ## 提醒
 
@@ -116,7 +116,7 @@
 | 刪除帳號 | 二次確認後刪除伺服器個資並登出，無需寄信 | 帳戶頁「刪除帳號與資料」 | Android、iOS | [account.md](account.md) |
 | 啟用碼 | 認不出 Google 帳號時，用一次性啟用碼綁定 | 登入畫面（需要時才出現） | Android、iOS | [account.md](account.md) |
 | 帳戶頁 | 回前景更新名字、歸屬和提醒；進頁重驗管理資格；看自己的名字和小組、設定提醒、登出、刪除帳號與資料、看 App 版本 | 右上角頭像 | Android、iOS | [account.md](account.md) |
-| 青少/主堂 | 新會員第一次登入一定要選青少或主堂 (沒有預設、讀不到也照樣問)；之後在帳戶頁或積分頁「我在主堂聚會 (不是青少)」旁的「改」改 | 登入後第一個畫面、帳戶頁、積分「團體」 | Android、iOS | [account.md](account.md) |
+| 青年/主堂 | 新會員第一次登入一定要選青年或主堂 (沒有預設、讀不到也照樣問)；之後在帳戶頁或積分頁「我在主堂聚會 (不是青年)」旁的「改」改 | 登入後第一個畫面、帳戶頁、積分「團體」 | Android、iOS | [account.md](account.md) |
 | App 更新提示 | 有新版時提示更新：Play 裝的在 App 裡更新，側載的開安裝頁，TestFlight 裝的 iPhone 開 TestFlight | 開 App 或回到前景時自動出現 | Android, iOS (只有 TestFlight 安裝；App Store 安裝不出現) | [account.md](account.md) |
 | JS/圖片背景更新 | 同一商店版本背景下載；下次冷啟動，或離開 30 分鐘以上回來時自動換上 (朗讀中、輸入沒存、面板開著不換)；管理者可先收 preview | 自動；帳戶頁最下面的管理區 | Android, iOS | [account.md](account.md) |
 

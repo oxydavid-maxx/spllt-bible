@@ -1,12 +1,14 @@
 /**
  * 答題 and the optional invitation code (光佑 2026-12-12). Shared by the app and its server.
  *
- * The small groups are the options of the form's 所屬小組 question: the 加入 screen asks before any form is
- * known, so the list lives here. A day's form may carry its own list; the server sends that one along when it has it.
+ * The small groups are the options of the form's 所屬小組 question. The 加入 screen and 我的帳戶 both show the latest
+ * weekday form's own list (server/quiz.ts quizGroupOptions, 光佑 2026-12-13); this one is the spare, for when no form
+ * can be read and for a server from before. The three [青年] groups were added on 2026-12-13, spelled as on the form.
  */
 export const SMALL_GROUPS = [
   '敞開', '以琳', '加百列弟兄', '加百列姊妹', '豐盛', '以斯帖', '但以理', '蒙愛', '美言', '平安', '阿爾發', '愛加倍', '路得',
-  '彩虹', '活石', '好消息', '鴻磐', '應許', '起酵', '結果', '讚美', '青少契', '兒主', '晨光小組', '新十二籃小組', '尚未加入小組',
+  '彩虹', '活石', '好消息', '鴻磐', '應許', '起酵', '結果', '讚美', '青少契', '兒主', '晨光小組', '新十二籃小組',
+  '[青年] 撒母耳', '[青年] 國女二', '[青年] 哥白尼', '尚未加入小組',
 ] as const;
 
 /**

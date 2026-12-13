@@ -186,7 +186,7 @@ export function GroupAnswerSection({ client, own, today, firstMonth, active, ref
 
 const styles = StyleSheet.create({
   plot: { width: '100%', aspectRatio: TREND_BOX.width / TREND_BOX.height },
-  // The same line as 「我在青少聚會 (不是主堂)」 above it on the page, without a button: shown here, changed on 我的帳戶.
+  // The same line as 「我在青年聚會 (不是主堂)」 above it on the page, without a button: shown here, changed on 我的帳戶.
   mine: { paddingHorizontal: theme.spacing.xxs, color: theme.colors.muted, fontSize: theme.type.label.size, lineHeight: theme.type.label.line, fontWeight: '600' },
   mineName: { color: theme.colors.ink, fontWeight: '800' },
   retry: { minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },

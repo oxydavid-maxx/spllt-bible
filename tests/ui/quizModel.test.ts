@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { failedAccessStatus, LEGACY_ACCESS, readMemberAccess, readQuizDay, readingOnly, shortDateLabel, SMALL_GROUPS } from '../../src/domain/quiz';
 import { identityLabel, missingRequired, othersLine, pickedLine, requiredLine, scopeLine, scoreLine, submitLabel, SUBMIT_UNCERTAIN, todayLabel, weekDayLine, weekLine, wrongHeading } from '../../src/ui/quiz/quizModel';
@@ -62,9 +63,17 @@ describe('答題頁的字', () => {
 });
 
 describe('我的小組', () => {
-  it('跟表單「所屬小組」同一份，含「尚未加入小組」', () => {
-    expect([...SMALL_GROUPS]).toEqual((questions as Array<{ title: string; options: string[] }>).find((question) => question.title === '所屬小組')!.options);
-    expect(SMALL_GROUPS).toContain('尚未加入小組');
+  it('備用名單：表單「所屬小組」那一份，加上三個青年小組 (光佑 2026-12-13)，「尚未加入小組」在最後', () => {
+    const form = (questions as Array<{ title: string; options: string[] }>).find((question) => question.title === '所屬小組')!.options;
+    expect([...SMALL_GROUPS]).toEqual([...form.slice(0, -1), '[青年] 撒母耳', '[青年] 國女二', '[青年] 哥白尼', '尚未加入小組']);
+    expect(form.at(-1)).toBe('尚未加入小組');
+  });
+
+  it('加入畫面用伺服器給的名單 (和我的帳戶同一份)，讀不到才用備用名單', () => {
+    const join = readFileSync(new URL('../../src/ui/quiz/JoinGate.tsx', import.meta.url), 'utf8');
+    expect(join).toContain('client.getJoinGroups()');
+    expect(join).toContain('options={groupOptions}');
+    expect(join).not.toContain('options={SMALL_GROUPS}');
   });
 });
 

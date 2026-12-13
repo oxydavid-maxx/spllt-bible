@@ -90,7 +90,7 @@ function readersByDate(db: DatabaseSync, from: string, to: string, scope: Congre
 }
 
 function qualifiedMembers(db: DatabaseSync, month: string): number {
-  // Group prizes belong to 青少 alone.
+  // Group prizes belong to 青年 alone.
   const row = db.prepare(`SELECT COUNT(*) AS qualified FROM (
       SELECT c.member_id FROM completions c JOIN members m ON m.id = c.member_id
       WHERE c.status = 'COMPLETED' AND c.task_date >= ? AND c.task_date <= ? AND (m.disabled_at IS NULL OR m.disabled_at = 0) AND ${countsFor('youth', 'm')}
@@ -107,7 +107,7 @@ export function memberReadingDays(db: DatabaseSync, memberId: string, month: str
 const shown = (readers: number | undefined): number | null => readers !== undefined && readers >= MIN_GROUP_READERS ? readers : null;
 
 export interface GroupReadingView {
-  /** 青少 counts 青少 only and has the prizes; 主堂 counts the whole church and has none (2026-10-17). */
+  /** 青年 counts 青年 only and has the prizes; 主堂 counts the whole church and has none (2026-10-17). */
   scope: Congregation;
   month: string;
   today: string;
