@@ -1,22 +1,23 @@
 import type { Congregation } from '../../services/devotionClient';
 
 /**
- * The words for 青少/主堂 (維護者 2026-10-20, mock v3). Every sentence about where a member meets says "我" and
+ * The words for 青年/主堂 (維護者 2026-10-20, mock v3). Every sentence about where a member meets says "我" and
  * names both the side they are on and the side they are not, so an older member cannot read past it:
- * 「我在主堂聚會 (不是青少)」. One place, so the first choice, the 積分 page and 我的帳戶 never drift apart.
+ * 「我在主堂聚會 (不是青年)」. One place, so the first choice, the 積分 page and 我的帳戶 never drift apart.
  */
-export const SIDE_NAME: Record<Congregation, string> = { youth: '青少', main: '主堂' };
+export const SIDE_NAME: Record<Congregation, string> = { youth: '青年', main: '主堂' };
 /**
- * Left to right wherever 主堂 and 青少 sit side by side (維護者 2026-10-31:「公告首頁大堂在左邊、青年在右邊，這樣才會跟
+ * Left to right wherever 主堂 and 青年 sit side by side (維護者 2026-10-31:「公告首頁大堂在左邊、青年在右邊，這樣才會跟
  * 積分那邊看分數一致」). Every switch takes its order from here; tests/tools/sideOrder.test.ts stops a screen from
  * ordering the two itself. CHOICES below is the first-run question, a list read top to bottom, not a switch.
  */
 export const SIDE_ORDER: readonly Congregation[] = ['main', 'youth'];
-/** The group card counts 主堂 as the whole church (青少 included), so it is named 全教會 there. */
-export const GROUP_NAME: Record<Congregation, string> = { youth: '青少', main: '全教會' };
+/** The group card counts 主堂 as the whole church (青年 included), so it is named 全教會 there. */
+export const GROUP_NAME: Record<Congregation, string> = { youth: '青年', main: '全教會' };
 
 export const CHOICES: ReadonlyArray<{ value: Congregation; name: string; detail: string }> = [
-  { value: 'youth', name: '青少', detail: '國中、高中、大專學生' },
+  // 青年牧區 (光佑 2026-12-13): the full name only here, where a member chooses; everywhere else the two characters.
+  { value: 'youth', name: '青年', detail: '青年牧區：國中、高中、大專' },
   { value: 'main', name: '主堂', detail: '社青、家長、長輩' },
 ];
 
@@ -24,12 +25,12 @@ export function otherSide(side: Congregation): Congregation {
   return side === 'youth' ? 'main' : 'youth';
 }
 
-/** 「我在主堂聚會」 and the quieter 「(不是青少)」, kept apart so a screen can set the second one lighter. */
+/** 「我在主堂聚會」 and the quieter 「(不是青年)」, kept apart so a screen can set the second one lighter. */
 export function whereParts(side: Congregation): { says: string; not: string } {
   return { says: `我在${SIDE_NAME[side]}聚會`, not: `(不是${SIDE_NAME[otherSide(side)]})` };
 }
 
-/** 「我在主堂聚會 (不是青少)」 */
+/** 「我在主堂聚會 (不是青年)」 */
 export function whereSentence(side: Congregation): string {
   const parts = whereParts(side);
   return `${parts.says} ${parts.not}`;

@@ -22,7 +22,7 @@ export interface GroupReadingCardProps {
   onNextMonth?: () => void;
   /** Where the member counts; when the card shows the other side it says so (維護者 2026-10-20). */
   own?: Congregation | null;
-  /** Shows the 「全教會｜青少」 switch: looks at a side, never changes where the member counts. */
+  /** Shows the 「全教會｜青年」 switch: looks at a side, never changes where the member counts. */
   onView?: (side: Congregation) => void;
   /** The side last asked for that could not be read; the card still shows the side it has. */
   failedSide?: Congregation | null;
@@ -62,9 +62,9 @@ export function GroupReadingCard({ view, onPreviousMonth, onNextMonth, own, onVi
   const readers = new Map(view.days.map((day) => [day.date, day.readers]));
   const busiest = view.busiest?.readers ?? 0;
   const summary = monthSummary(view);
-  // 青少/主堂 (維護者 2026-10-17): 主堂 counts the whole church and has no group prizes.
+  // 青年/主堂 (維護者 2026-10-17): 主堂 counts the whole church and has no group prizes.
   // A member with 答題 sees 一起答題 in this place (GroupAnswerCard, 光佑 2026-12-13); this card is reading only.
-  const title = `${view.scope === 'main' ? '全教會' : '青少'}一起讀經`;
+  const title = `${view.scope === 'main' ? '全教會' : '青年'}一起讀經`;
   // Looking at the other side (維護者 2026-10-20): say so in the member's own words, and leave out the
   // 「算你一份」 line, which is about a side they do not count in.
   const onlyLooking = own != null && own !== view.scope;
@@ -116,7 +116,7 @@ export function GroupReadingCard({ view, onPreviousMonth, onNextMonth, own, onVi
 }
 
 /**
- * 團體獎: the prizes the church buys when enough 青少 read fifteen days in a month, and how many days I have this month.
+ * 團體獎: the prizes the church buys when enough 青年 read fifteen days in a month, and how many days I have this month.
  * One block, drawn in the reading card and, for a member with 答題, alone under 一起答題 (GroupPrizeCard): the same
  * rows from the same read, so the two never differ. Nothing when the side has no prizes (主堂).
  */
@@ -143,7 +143,7 @@ function GroupPrizes({ view, onlyLooking, divided }: { view: GroupReading; onlyL
 }
 
 /**
- * The prizes alone, in a card of their own under 一起答題 (光佑 2026-12-13 審查): a 青少 member with 答題 sees answering
+ * The prizes alone, in a card of their own under 一起答題 (光佑 2026-12-13 審查): a 青年 member with 答題 sees answering
  * in the reading card's place and must not lose the prizes that card held. No readers, no calendar.
  */
 export function GroupPrizeCard({ view }: { view: GroupReading }) {

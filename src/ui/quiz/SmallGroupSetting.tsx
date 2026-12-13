@@ -10,7 +10,7 @@ import { useAccessSnapshot, useQuizClient } from './accessStore';
 import { GROUP_SAVE_FAILED, groupRow } from './quizModel';
 
 /**
- * 我的帳戶 → 「我的小組 應許」 and 「改」 (光佑 2026-12-13), right under 「我在青少聚會 (不是主堂)」 and looking the same.
+ * 我的帳戶 → 「我的小組 應許」 and 「改」 (光佑 2026-12-13), right under 「我在青年聚會 (不是主堂)」 and looking the same.
  * The one place the small group is changed: the 答題 page and the 積分 page only show it. Only a member with 答題
  * sees the row. The list is the latest form's own; a saved group that is no longer on it says 「請重選」.
  * Choosing saves at once (the name written on the form stays) and closes the panel.

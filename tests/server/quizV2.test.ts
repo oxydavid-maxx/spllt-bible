@@ -281,7 +281,7 @@ describe('組名對應：管理者貼表單時處理', () => {
 });
 
 describe('一起答題：只寫人數', () => {
-  it('隱私下限只有一處：扣掉我自己，青少和全教會要還有 2 人，小組要還有 3 人', () => {
+  it('隱私下限只有一處：扣掉我自己，青年和全教會要還有 2 人，小組要還有 3 人', () => {
     expect(publicCount(2, false)).toBe(2);
     expect(publicCount(2, true)).toBeNull();
     expect(publicCount(3, true)).toBe(3);
@@ -291,7 +291,7 @@ describe('一起答題：只寫人數', () => {
     expect(publicCount(0, false)).toBeNull();
   });
 
-  it('固定 10 人小組：小組、青少、全教會三邊都有數字；沒有小組總人數、評比、獎品 (§6-3)', async () => {
+  it('固定 10 人小組：小組、青年、全教會三邊都有數字；沒有小組總人數、評比、獎品 (§6-3)', async () => {
     const f = setup();
     const ten = ['tester', ...MEMBERS.slice(3, 12)];
     for (const member of ten) await f.choose(member, '應許');
@@ -319,7 +319,7 @@ describe('一起答題：只寫人數', () => {
     await f.answer('m3');
     // Everybody answered: shown like any other day once over the floor.
     expect((await f.group('tester', 'side=group&month=2026-12')).body).toMatchObject({ todayReaders: 4 });
-    // 青少 needs two others.
+    // 青年 needs two others.
     expect((await f.group('tester', 'side=youth&month=2026-12')).body).toMatchObject({ todayReaders: 4 });
   });
 
@@ -366,7 +366,7 @@ describe('一起答題：只寫人數', () => {
       expect(old).not.toHaveProperty('groupName');
       // The floor of the app before: two answered, shown (the viewer is not left out).
       expect(old).toMatchObject({ metric: 'quiz', todayReaders: 2 });
-      // 青少 still carries its prizes, as before.
+      // 青年 still carries its prizes, as before.
       if (old.scope === 'youth') expect(old.prizes.length).toBeGreaterThan(0);
     }
   });
@@ -453,7 +453,7 @@ describe('週日試答 (暫時，只有測試者)', () => {
 });
 
 describe('效能：新查詢都走索引 (1,000 人、一年資料)', () => {
-  it('小組、青少、全教會的整月人數，和一個人的答題走勢，單次 < 5 ms', () => {
+  it('小組、青年、全教會的整月人數，和一個人的答題走勢，單次 < 5 ms', () => {
     const db = createDatabase({ members: [] });
     databases.push(db);
     createApiHandler({ db, fixtureToken: 'fixture' }); // every table, as the server has them

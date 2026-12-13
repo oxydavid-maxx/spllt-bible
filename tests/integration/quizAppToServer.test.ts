@@ -47,6 +47,18 @@ describe('App → 後端 → 表單', () => {
     expect(await f.tester.getIdentity()).toMatchObject({ identity: { name: '測試tester', group: '應許' }, stale: false });
   });
 
+  it('加入畫面的小組和我的帳戶同一份 (光佑 2026-12-13)；舊後端沒有這條路，App 用內建名單', async () => {
+    const f = setup();
+    await f.admin.setForm('2026-12-08', FIXTURE_QUIZ_FORM_URL);
+    await f.tester.replayJoin();
+    const joinGroups = await f.tester.getJoinGroups();
+    expect(joinGroups).toEqual((await f.admin.getIdentity()).groupOptions);
+    expect(joinGroups!.length).toBeGreaterThan(0);
+    const old = createQuizClient({ baseUrl: 'https://old.test', token: 'fixture', memberId: 'tester',
+      fetchImpl: (async () => new Response(JSON.stringify({ error: { code: 'NOT_FOUND' } }), { status: 404 })) as typeof fetch });
+    expect(await old.getJoinGroups()).toBeNull();
+  });
+
   it('非測試者：App 讀到的是原來的三個分頁，答題的請求被拒絕', async () => {
     const f = setup();
     const access = await f.other.getAccess();

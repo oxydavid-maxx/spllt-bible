@@ -1,7 +1,7 @@
 import type { Congregation } from '../../services/devotionClient';
 
 /**
- * What this phone last saw of a member's 青少/主堂 (維護者 2026-10-20). When the server cannot be read, a phone
+ * What this phone last saw of a member's 青年/主堂 (維護者 2026-10-20). When the server cannot be read, a phone
  * that has seen the member's choice uses it and does not ask; a phone that never saw it asks (CongregationGate).
  * One small value per member in SecureStore, the same store as the member's own points cache. Loaded only when
  * used, and every failure reads as "never seen": a phone that cannot remember still asks, it never skips.

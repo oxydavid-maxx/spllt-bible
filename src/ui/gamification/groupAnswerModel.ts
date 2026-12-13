@@ -5,7 +5,7 @@ import { monthName } from './groupReadingModel';
 import { niceTop } from './scoreHistoryModel';
 
 /**
- * 一起答題 on the 積分 page (光佑 2026-12-13): how many answered each day, in my small group, 青少 or the whole
+ * 一起答題 on the 積分 page (光佑 2026-12-13): how many answered each day, in my small group, 青年 or the whole
  * church. Numbers of people and nothing else. The words and the line's geometry live here so they can be checked.
  */
 export type AnswerSide = GroupAnsweringView['scope'];
@@ -13,7 +13,7 @@ export type AnswerSide = GroupAnsweringView['scope'];
 export const ANSWER_SIDE_NAME: Record<AnswerSide, string> = { group: '小組', youth: GROUP_NAME.youth, main: GROUP_NAME.main };
 
 /**
- * The switch, left to right. 主堂 has no 青少 to look at (全教會 is their side); without a small group there is no
+ * The switch, left to right. 主堂 has no 青年 to look at (全教會 is their side); without a small group there is no
  * 小組. One side left means no switch at all.
  */
 export function answerSides(own: Congregation | null, hasGroup: boolean): AnswerSide[] {

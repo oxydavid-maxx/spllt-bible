@@ -53,6 +53,15 @@ export function createQuizClient(options: QuizClientOptions) {
   return {
     /** What this member sees; a server from before the feature answers without it and the app stays as it was. */
     async getAccess(): Promise<MemberAccess> { return accessOf(await request('/api/me/profile', { timeoutMs: 10_000 })); },
+    /**
+     * 加入畫面的小組: the same list as 我的帳戶 (the latest weekday form's). Null when it cannot be read or the server
+     * is from before (no such route): the screen keeps the built-in list.
+     */
+    async getJoinGroups(): Promise<string[] | null> {
+      const body = object(await request('/api/me/join-groups', { timeoutMs: 8_000 }).catch(() => null));
+      const groups = Array.isArray(body?.groupOptions) ? body.groupOptions.filter((group): group is string => typeof group === 'string' && group.length > 0) : [];
+      return groups.length > 0 ? groups : null;
+    },
     async join(name: string, group: string, inviteCode: string): Promise<MemberAccess> { return accessOf(await request('/api/me/join', { method: 'PUT', body: { name, group, inviteCode } })); },
     async enterInviteCode(inviteCode: string): Promise<MemberAccess> { return accessOf(await request('/api/me/invite', { method: 'POST', body: { inviteCode } })); },
     async replayJoin(): Promise<MemberAccess> { return accessOf(await request('/api/me/join/replay', { method: 'POST', body: {} })); },

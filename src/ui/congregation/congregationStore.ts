@@ -6,7 +6,7 @@ import { createDevotionClient, type Congregation } from '../../services/devotion
 import { recallCongregation, rememberCongregation } from './congregationMemory';
 
 /**
- * Where the signed-in member belongs (青少/主堂, 維護者 2026-10-17), shared by the first-run choice, the account
+ * Where the signed-in member belongs (青年/主堂, 維護者 2026-10-17), shared by the first-run choice, the account
  * page, the 積分 page and the announcements tab. Read on entry and foreground; a failed read is retried the next
  * time a screen asks. A failed read falls back to what this phone last saw of the member (維護者 2026-10-20), so
  * `status: 'error'` can still carry a value; with nothing seen, the value stays null and the member is asked.

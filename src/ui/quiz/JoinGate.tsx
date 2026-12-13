@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -39,6 +39,15 @@ export function JoinGate() {
   const [inviteCode, setInviteCode] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The same list as 我的帳戶 (光佑 2026-12-13): the built-in one at once, the latest form's when the server sends it.
+  const [groupOptions, setGroupOptions] = useState<readonly string[]>(SMALL_GROUPS);
+  const client = access.client;
+  useEffect(() => {
+    if (!client) return;
+    let current = true;
+    void client.getJoinGroups().then((groups) => { if (current && groups) setGroupOptions(groups); }).catch(() => undefined);
+    return () => { current = false; };
+  }, [client]);
   // What is typed here is not saved yet: a downloaded update waits.
   useAutoUpdateHold(true, '填加入資料');
   // The account's own name is offered; the member keeps it or types a nickname.
@@ -75,7 +84,7 @@ export function JoinGate() {
               style={styles.input}
             />
             <Text style={styles.label}>我的小組</Text>
-            <GroupPicker value={group} options={SMALL_GROUPS} onChange={setGroup} disabled={saving} />
+            <GroupPicker value={group} options={groupOptions} onChange={setGroup} disabled={saving} />
             <Text style={styles.label}>邀請碼 <Text style={styles.optional}>(選填)</Text></Text>
             <TextInput
               testID="join-invite-code"

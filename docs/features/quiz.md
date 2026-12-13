@@ -89,11 +89,11 @@
 
 ### 加入頁與邀請碼 (`src/ui/quiz/JoinGate.tsx`、`InviteBar.tsx`、`MemberGates.tsx`)
 
-- 上線後才登入的新會員，第一個畫面是「加入竹科聖經」：名字或暱稱 (先帶入帳號的名字)、我的小組、邀請碼 (選填)。小組的選項跟表單「所屬小組」同一份，含「尚未加入小組」(`src/domain/quiz.ts`)。
+- 上線後才登入的新會員，第一個畫面是「加入竹科聖經」：名字或暱稱 (先帶入帳號的名字)、我的小組、邀請碼 (選填)。小組的選項跟「我的帳戶」同一份：到今天為止最近一份平日表單「所屬小組」的選項 (`GET /api/me/join-groups`)；讀不到或是舊後端時，用 App 內建的備用名單 (`SMALL_GROUPS`，`src/domain/quiz.ts`，含三個青年小組「[青年] 撒母耳」「[青年] 國女二」「[青年] 哥白尼」和「尚未加入小組」)。後端收加入時，表單的選項和備用名單都收，舊版 App 從內建名單選的小組照樣進得來。
 - 邀請碼留空：只有讀經頁，分頁列的位置改成一行「填邀請碼，就能看公告、每天答題 ›」，點了跳出輸入框；填對之後公告、答題、積分三個分頁出現。
 - 邀請碼填錯：什麼都不存，說明「邀請碼不太對，再看一次；沒有的話可以先留空。」。同一個人 10 分鐘內最多試 8 次。
 - 沒填邀請碼的人，後端也不給公告週刊、答題、團體人數、好友的資料 (回 `INVITE_REQUIRED`)，不只是畫面不顯示。
-- 青少/主堂的問題 (見 [account.md](account.md)) 等到有邀請碼、看得到分頁之後才問。
+- 青年/主堂的問題 (見 [account.md](account.md)) 等到有邀請碼、看得到分頁之後才問。
 - 邀請碼的值只放在後端的私人設定 (`QINGMU_INVITE_CODE`)，不在這個公開的程式碼、測試或文件裡。
 
 ### 測試者名單與上線開關
@@ -113,6 +113,7 @@
 
 ## 決定（為什麼這樣做）
 
+- **加入頁的小組跟我的帳戶同一份，備用名單加三個青年小組** (光佑 2026-12-13)：老師在表單加的小組，新人第一天就選得到。舊版 App 只有內建名單，所以後端加入時兩份都收，不讓舊版的新人卡住。選了 [青年] 小組**不**自動帶青年/主堂 (光佑和審查決定不要)。
 **刻意不做：**
 
 - **小組不在答題頁改** (光佑 2026-12-13)：「應該是在系統裡面改…按自己的右上角」。答題頁原本的「答題的名字和小組」面板拿掉；小組只在我的帳戶改，其他地方只顯示。這一版也不做改名字 (送表單的名字是加入時填的)。
@@ -131,7 +132,7 @@
 - **每天的表單網址由管理者在 App 裡貼**：出題老師每天換一份表單。(光佑 2026-12-12)
 - **先只給測試者名單**，名單和邀請碼都放後端私人設定；其他人維持現狀，直到維護者上線時打開。(光佑 2026-12-12)
 - **「重看新人開頭」**：新功能只對測試者打開，而測試者都是舊帳號、看不到新人流程，所以給測試者一個入口在自己的帳號上重走一次。(實作時定的，2026-12-12)
-- **沒填邀請碼的人先不問青少/主堂**：那個問題決定的是公告、獎品和團體人數，這些他們都還看不到。(實作時定的，2026-12-12)
+- **沒填邀請碼的人先不問青年/主堂**：那個問題決定的是公告、獎品和團體人數，這些他們都還看不到。(實作時定的，2026-12-12)
 - **只能答今天的題目、一天一次**：分數以表單收到的那一份為準。表單明確沒收下時重送不會多一份；沒等到回應時不確定，後端不自己重送，由本人決定要不要再送 (可能多一份)。(實作時定的，2026-12-12；審查後 2026-12-13 改成照實寫)
 - **不確定有沒有送到時，讓本人選擇再送**：不給再送的話，那一天就再也答不了；所以講清楚可能有兩份，由本人決定。(實作時定的，2026-12-13)
 - **舊版 App 登入的新會員不放到加入頁**：舊版沒有加入頁，被標成「還沒加入」的話三個分頁全被拒絕、沒有出路。(審查後定的，2026-12-13)
@@ -143,14 +144,15 @@
 ## 資料與後端
 
 - `quiz_forms` (日期 → 表單網址與讀到的題目)、`quiz_submissions` (每人每天一份答案、分數、答錯題)、`quiz_send_attempts` (送出中、或沒等到表單回應的那一次；POST 之前先寫)、`quiz_members` (填在表單上的名字和小組、邀請碼狀態)。刪除帳號時依 `member_id` 一起刪。
-- API：`GET /api/quiz/today`、`GET /api/quiz/status`、`POST /api/quiz/<日期>/answers`、`GET|PUT /api/me/quiz-identity`、`GET /api/me/quiz-summary` (舊版相容)、`PUT /api/admin/quiz-forms/<日期>/group-renames` (`{ renames: [{ from, to }] }`，一次整份)、`GET /api/points/group?metric=quiz&side=…`、`GET /api/me/score-history` 的 `quiz` 欄位、`PUT /api/me/join`、`POST /api/me/invite`、`POST /api/me/join/replay`、`GET|PUT|DELETE /api/admin/quiz-forms`。`GET /api/me/profile` 多回一個 `access` (看得到哪些分頁)，舊版 App 不讀它。
+- API：`GET /api/quiz/today`、`GET /api/quiz/status`、`POST /api/quiz/<日期>/answers`、`GET|PUT /api/me/quiz-identity`、`GET /api/me/quiz-summary` (舊版相容)、`PUT /api/admin/quiz-forms/<日期>/group-renames` (`{ renames: [{ from, to }] }`，一次整份)、`GET /api/points/group?metric=quiz&side=…`、`GET /api/me/score-history` 的 `quiz` 欄位、`GET /api/me/join-groups` (加入頁的小組，回 `{ groupOptions }`；2026-12-13 新加，舊版 App 不會叫)、`PUT /api/me/join`、`POST /api/me/invite`、`POST /api/me/join/replay`、`GET|PUT|DELETE /api/admin/quiz-forms`。`GET /api/me/profile` 多回一個 `access` (看得到哪些分頁)，舊版 App 不讀它。
 - 假資料後端 (`QINGMU_FIXTURE_QUIZ=canned`，`server/fixtureQuiz.ts`)：表單的三個頁面用存好的副本回答，模擬器流程不會連到 Google。
 
 ## 守住它的測試
 
 - `tests/server/quizForm.test.ts`：解析 `FB_PUBLIC_LOAD_DATA_` (測試表單的真資料)、組 `formResponse` 欄位、讀 `viewscore` 的分數與滿分 (10 分、20 分)。
 - `tests/server/quiz.test.ts`：非測試者拿不到新功能、沒邀請碼只回讀經、邀請碼、表單網址、送出失敗與重送、沒等到回應時不自己重送、必答題、表單的小組名單、分數補讀、舊版 App 登入的新會員、讀經和答題分數分開、全教會一起答題的人數、刪除帳號。
-- `tests/integration/quizAppToServer.test.ts`：App 的 client 走到後端再到表單。
+- `tests/integration/quizAppToServer.test.ts`：App 的 client 走到後端再到表單；加入頁的小組和我的帳戶同一份，舊後端時用內建名單。
+- `tests/server/joinGroupOptions.test.ts`：沒有表單用備用名單 (含三個青年小組)、有表單用表單選項、舊版 App 的加入照樣收、舊請求的回應形狀不變。
 - `tests/ui/quizModel.test.ts`、`tests/ui/quizTabs.test.ts`：頁面上的字、分頁列 (四格、紅點、只有讀經時的邀請碼列)。
 - `tests/server/quizV2.test.ts`「組名對應」、`tests/ui/quizFormsPage.test.ts`：按「確認對應」才送整份、已生效的回 409 且畫面寫不能再改、重貼或拿掉表單時刪掉還沒生效的對應、生效時再驗一次、清單帶回對不上的組名和已存的對應。
 - iOS 流程 `.maestro/ios/44-quiz.yaml`、`44-reading-only.yaml`。

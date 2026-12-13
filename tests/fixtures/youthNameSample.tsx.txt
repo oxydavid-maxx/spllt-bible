@@ -1,0 +1,5 @@
+// A sample for tests/tools/youthName.test.ts: the comment says 青少 and is not checked.
+/* 青少 in a block comment */
+const side = '青少';
+const line = `我在${side}聚會`.replace('', `我在青少聚會`);
+export const Title = () => <Text>青少一起讀經</Text>;

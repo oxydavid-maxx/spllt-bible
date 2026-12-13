@@ -186,6 +186,15 @@ export function quizGroupOptions(db: DatabaseSync, date: string): readonly strin
   return SMALL_GROUPS;
 }
 
+/**
+ * The 加入 screen's check (光佑 2026-12-13): the list it shows (quizGroupOptions, the same as 我的帳戶), and also the
+ * spare list, because an app from before shows only that one and its new members must still get in.
+ */
+export function joinGroupOptions(db: DatabaseSync, date: string): readonly string[] {
+  const groups = quizGroupOptions(db, date);
+  return groups === SMALL_GROUPS ? groups : [...new Set([...groups, ...SMALL_GROUPS])];
+}
+
 /** A group name alone (我的帳戶), from the list a member may save. */
 export function validGroup(group: unknown, groups: readonly string[]): string | null {
   return typeof group === 'string' && groups.includes(group) ? group : null;
@@ -560,7 +569,7 @@ function prepared(db: DatabaseSync, sql: string): StatementSync {
   return statement;
 }
 function sideAnswerers(db: DatabaseSync, from: string, to: string, scope: Congregation, memberId: string): AnswererRow[] {
-  // 主堂 is the whole church; 青少 leaves out the members who chose 主堂 (server/congregation.ts), as its readers did.
+  // 主堂 is the whole church; 青年 leaves out the members who chose 主堂 (server/congregation.ts), as its readers did.
   // Three reads by index, none per answer: every answer of each day (the day index alone), the answers of the few
   // members who are left out (by member), and the viewer's own days. Sundays are dropped once per day: written on
   // MIN(task_date), because SQLite moves a HAVING on the grouped column itself into the WHERE and then works the
@@ -584,7 +593,7 @@ function groupAnswerers(db: DatabaseSync, from: string, to: string, group: strin
 
 /**
  * The one place the privacy floor is written (光佑 2026-12-13). A day's number is shown only when, with the viewer
- * left out, enough others answered: 2 for 青少 and 全教會, 3 for a small group, whose members know how many they
+ * left out, enough others answered: 2 for 青年 and 全教會, 3 for a small group, whose members know how many they
  * are (so a group of four or fewer hardly ever shows a number, on purpose). Otherwise null, and the app says only
  * 「人數先不顯示」. A day everybody answered shows like any other once it is over the floor.
  */
@@ -596,7 +605,7 @@ export type QuizSide = 'main' | 'youth' | 'all' | 'group' | 'auto';
 export const isQuizSide = (value: unknown): value is QuizSide => value === 'main' || value === 'youth' || value === 'all' || value === 'group' || value === 'auto';
 
 /**
- * 一起答題 (光佑 2026-12-13): how many answered each day, in my small group, 青少 or the whole church. Numbers of
+ * 一起答題 (光佑 2026-12-13): how many answered each day, in my small group, 青年 or the whole church. Numbers of
  * people and nothing else: no group size, no rate, no rank, no names. `auto` is the first load: my group when I have
  * one, otherwise my own side, so the page asks once. The shape is the reading card's, with its prizes left empty.
  */

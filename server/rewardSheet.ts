@@ -74,7 +74,7 @@ function synced(db: DatabaseSync, side: Congregation): boolean {
   return Boolean(db.prepare('SELECT 1 FROM reward_sheet_sync WHERE congregation = ?').get(side));
 }
 
-/** The prizes a member of this side can aim at: the sheet's listed ones, or for 青少 the in-app list until the sheet first arrives. */
+/** The prizes a member of this side can aim at: the sheet's listed ones, or for 青年 the in-app list until the sheet first arrives. */
 export function listRewards(db: DatabaseSync, side: Congregation): ListedReward[] {
   const rows = synced(db, side)
     ? db.prepare('SELECT reward_id, name, cost_points, revision FROM rewards WHERE active = 1 AND congregation = ? ORDER BY cost_points, name, reward_id').all(side)
@@ -85,7 +85,7 @@ export function listRewards(db: DatabaseSync, side: Congregation): ListedReward[
 }
 
 /**
- * Whether a prize belongs to this side: the sheet's own tab, or for 青少 a prize from the in-app list before the
+ * Whether a prize belongs to this side: the sheet's own tab, or for 青年 a prize from the in-app list before the
  * sheet. A member who changes sides keeps their target row; it shows again if they come back (維護者 2026-10-20).
  */
 export function rewardOnSide(db: DatabaseSync, rewardId: string, side: Congregation): boolean {
@@ -177,7 +177,7 @@ function applySide(db: DatabaseSync, side: Congregation, sheet: RewardSheetSide,
   // Prizes taken out of the sheet stay as rows (a member's target still names them) but are no longer listed.
   db.prepare(`UPDATE rewards SET active = 0, updated_at = ?, updated_by = 'sheet' WHERE congregation = ? AND active = 1 AND reward_id NOT IN (SELECT value FROM json_each(?))`).run(nowMs, side, JSON.stringify(kept));
   if (side === 'youth') {
-    // The in-app prizes were 青少's: a target on one moves to the sheet prize of the same name, then the old list retires.
+    // The in-app prizes were 青年's: a target on one moves to the sheet prize of the same name, then the old list retires.
     db.prepare(`UPDATE reward_targets SET reward_id = (SELECT s.reward_id FROM rewards s JOIN rewards o ON o.reward_id = reward_targets.reward_id WHERE s.congregation = 'youth' AND s.name = o.name)
       WHERE reward_id IN (SELECT reward_id FROM rewards WHERE congregation IS NULL)
         AND EXISTS (SELECT 1 FROM rewards s JOIN rewards o ON o.reward_id = reward_targets.reward_id WHERE s.congregation = 'youth' AND s.name = o.name)`).run();
