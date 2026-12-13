@@ -29,21 +29,22 @@ function setup() {
 }
 
 describe('App → 後端 → 表單', () => {
-  it('管理者貼網址，測試者答題、送出、讀回分數，積分卡兩個數字分開', async () => {
+  it('管理者貼網址，測試者答題、送出、讀回分數；小組只存小組、名字不變', async () => {
     const f = setup();
     await f.admin.setForm('2026-12-08', FIXTURE_QUIZ_FORM_URL);
     expect((await f.admin.listForms('2026-12-07', '2026-12-12')).find((day) => day.date === '2026-12-08')).toMatchObject({ questionCount: 10 });
     expect(await f.tester.isWaiting()).toBe(true);
-    await f.tester.saveIdentity('王小明', '應許');
+    expect((await f.tester.saveGroup('應許')).identity.group).toBe('應許');
     const open = await f.tester.getToday();
     expect(open.state).toBe('open');
-    expect(open.identity).toEqual({ name: '王小明', group: '應許' });
+    // 我的帳戶 saves the group alone: the name on the form is the account's own.
+    expect(open.identity).toEqual({ name: '測試tester', group: '應許' });
     const done = await f.tester.submit(open.date, { [open.questions[3].id]: open.questions[3].options[0] });
     expect(done.state).toBe('done');
     expect(done.result).toMatchObject({ score: 18, maxScore: 20, questionCount: 10 });
     expect(done.result!.wrong[0]).toMatchObject({ chosen: '三萬六千人管理耶和華殿的事', correct: '六千人作官長和士師' });
     expect(await f.tester.isWaiting()).toBe(false);
-    expect(await f.tester.getMonthSummary('2026-12')).toEqual({ month: '2026-12', readingPoints: 0, quizPoints: 18, quizDays: 1, formDays: 1 });
+    expect(await f.tester.getIdentity()).toMatchObject({ identity: { name: '測試tester', group: '應許' }, stale: false });
   });
 
   it('非測試者：App 讀到的是原來的三個分頁，答題的請求被拒絕', async () => {

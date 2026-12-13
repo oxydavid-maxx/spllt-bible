@@ -191,16 +191,18 @@ describe('新人開頭與選填邀請碼', () => {
 
 describe('每天的表單網址', () => {
   it('管理者貼上網址，後端馬上讀題；清單不含週日', async () => {
-    const f = setup();
+    // The administrator is not a tester here: a tester's list has the Sundays too (週日試答, quizV2.test.ts).
+    const f = setup({ testers: [], launched: true });
     const saved = await f.setForm();
-    expect(saved.body).toEqual({ day: { date: '2026-12-08', url: `${FORM}viewform`, title: '歷代志上22-24 ；提摩太後書3', questionCount: 10 } });
+    expect(saved.body).toMatchObject({ day: { date: '2026-12-08', url: `${FORM}viewform`, title: '歷代志上22-24 ；提摩太後書3', questionCount: 10, groupMismatches: [] } });
     const listed = (await f.call('admin', 'GET', '/api/admin/quiz-forms?from=2026-12-06&to=2026-12-13')).body as { days: Array<{ date: string; url: string | null }> };
     expect(listed.days.map((day) => day.date)).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12']);
     expect(listed.days.filter((day) => day.url).map((day) => day.date)).toEqual(['2026-12-08']);
   });
 
-  it('不是 Google 表單的網址、週日，都不收', async () => {
-    const f = setup();
+  it('不是 Google 表單的網址、週日，都不收 (測試者的週日試答另見 quizV2.test.ts)', async () => {
+    // Launched, and the administrator is not a tester: Sunday is a day without questions for them too.
+    const f = setup({ testers: [], launched: true });
     const bad = await f.call('admin', 'PUT', '/api/admin/quiz-forms/2026-12-08', { url: 'https://example.com/form' });
     expect([bad.status, (bad.body as { error: { code: string } }).error.code]).toEqual([400, 'QUIZ_URL_INVALID']);
     const sunday = await f.call('admin', 'PUT', '/api/admin/quiz-forms/2026-12-13', { url: `${FORM}viewform` });
@@ -331,7 +333,7 @@ describe('答題', () => {
     expect(day.identity).toEqual({ name: '王小明', group: null });
     expect(day.groupOptions).not.toContain('應許');
     const sent = await f.call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers: f.answers });
-    expect((sent.body as { error: { code: string } }).error.code).toBe('QUIZ_GROUP_REQUIRED');
+    expect((sent.body as { error: { code: string } }).error.code).toBe('QUIZ_GROUP_STALE');
   });
 
   it('當天沒讀到的分數，之後打開答題頁或積分頁會補讀回來', async () => {

@@ -1,6 +1,6 @@
 import { notifyAuthExpired } from './authState';
 import { withClientHeaders } from './clientInfo';
-import { readMemberAccess, readQuizDay, readQuizMonthSummary, type MemberAccess, type QuizDayView, type QuizMonthSummary } from '../domain/quiz';
+import { readMemberAccess, readQuizDay, readQuizGroupMismatches, readQuizIdentitySetting, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting } from '../domain/quiz';
 
 /**
  * 答題, the 加入 screen and the invitation code (光佑 2026-12-12): the app's side of server/quiz.ts. The app never
@@ -12,6 +12,7 @@ export class QuizApiError extends Error {
 }
 
 export interface QuizFormDay { date: string; url: string | null; title: string | null; questionCount: number | null; }
+export interface QuizFormSaved { groupOptions: string[]; groupMismatches: QuizGroupMismatch[]; }
 
 export interface QuizClientOptions { baseUrl: string; token: string; memberId: string; fetchImpl?: typeof fetch; timeoutMs?: number; }
 
@@ -48,6 +49,7 @@ export function createQuizClient(options: QuizClientOptions) {
     return readMemberAccess(item.access, object(item.capabilities)?.canViewAllScores === true);
   };
   const day = (body: unknown): QuizDayView => { const view = readQuizDay(body); if (!view) throw invalid(); return view; };
+  const identity = (body: unknown): QuizIdentitySetting => { const view = readQuizIdentitySetting(body); if (!view) throw invalid(); return view; };
   return {
     /** What this member sees; a server from before the feature answers without it and the app stays as it was. */
     async getAccess(): Promise<MemberAccess> { return accessOf(await request('/api/me/profile', { timeoutMs: 10_000 })); },
@@ -61,19 +63,23 @@ export function createQuizClient(options: QuizClientOptions) {
      * waits for the form three times at most (the questions, the answer, the score: 15 s each), so this waits longer.
      */
     async submit(date: string, answers: Record<string, string>, resend = false): Promise<QuizDayView> { return day(await request(`/api/quiz/${date}/answers`, { method: 'POST', body: resend ? { answers, resend: true } : { answers }, timeoutMs: 50_000 })); },
-    async saveIdentity(name: string, group: string): Promise<void> { await request('/api/me/quiz-identity', { method: 'PUT', body: { name, group } }); },
-    async getMonthSummary(month: string): Promise<QuizMonthSummary> {
-      const summary = readQuizMonthSummary(await request(`/api/me/quiz-summary?month=${month}`));
-      if (!summary) throw invalid();
-      return summary;
-    },
+    /** 我的小組, as 我的帳戶 shows it: the saved group, the list to choose from, and whether to choose again. */
+    async getIdentity(): Promise<QuizIdentitySetting> { return identity(await request('/api/me/quiz-identity', { timeoutMs: 10_000 })); },
+    /** Saves the small group alone; the name written on the form stays. */
+    async saveGroup(group: string): Promise<QuizIdentitySetting> { return identity(await request('/api/me/quiz-identity', { method: 'PUT', body: { group } })); },
     async listForms(from: string, to: string): Promise<QuizFormDay[]> {
       const days = object(await request(`/api/admin/quiz-forms?from=${from}&to=${to}`))?.days;
       if (!Array.isArray(days)) throw invalid();
       return days.map(object).filter((item): item is Record<string, unknown> => item !== null && typeof item.date === 'string')
         .map((item) => ({ date: item.date as string, url: typeof item.url === 'string' ? item.url : null, title: typeof item.title === 'string' ? item.title : null, questionCount: typeof item.questionCount === 'number' ? item.questionCount : null }));
     },
-    async setForm(date: string, url: string): Promise<void> { await request(`/api/admin/quiz-forms/${date}`, { method: 'PUT', body: { url }, timeoutMs: 30_000 }); },
+    /** Resolves with the saved small groups the pasted form does not list (and its own groups to rename them to). */
+    async setForm(date: string, url: string): Promise<QuizFormSaved> {
+      const saved = object(object(await request(`/api/admin/quiz-forms/${date}`, { method: 'PUT', body: { url }, timeoutMs: 30_000 }))?.day);
+      return { groupOptions: Array.isArray(saved?.groupOptions) ? saved.groupOptions.filter((item): item is string => typeof item === 'string') : [], groupMismatches: readQuizGroupMismatches(saved?.groupMismatches) };
+    },
+    /** 「改成」 a group of the form pasted for `date`, from that day on; `to` null is 先不改. */
+    async setGroupRename(date: string, from: string, to: string | null): Promise<void> { await request(`/api/admin/quiz-forms/${date}/group-renames`, { method: 'PUT', body: { from, to } }); },
     async removeForm(date: string): Promise<void> { await request(`/api/admin/quiz-forms/${date}`, { method: 'DELETE' }); },
   };
 }

@@ -26,7 +26,8 @@ async function main(): Promise<void> {
   const access = await client.getAccess();
   console.log(`[${stamp()}] access: tabs=${access.tabs.join(',')} quiz=${access.quiz}`);
   await client.setForm(today, formUrl);
-  await client.saveIdentity(process.env.QUIZ_NAME ?? '聖經App驗收', process.env.QUIZ_GROUP ?? '尚未加入小組');
+  // The name written on the form is the account's own (我的帳戶 changes the small group alone).
+  await client.saveGroup(process.env.QUIZ_GROUP ?? '尚未加入小組');
   const open = await client.getToday();
   console.log(`[${stamp()}] today ${open.date}: state=${open.state} scope=${open.scope} questions=${open.questions.length} identity=${open.identity.name}·${open.identity.group}`);
   if (open.state !== 'open') throw new Error(`today is ${open.state}, nothing to send`);
@@ -38,8 +39,6 @@ async function main(): Promise<void> {
   for (const wrong of done.result?.wrong ?? []) console.log(`  ✗ ${wrong.title} | 選：${wrong.chosen} | 正確：${wrong.correct}`);
   const again = await client.submit(open.date, answers);
   console.log(`[${stamp()}] sent again (must not add an answer): score=${again.result?.score}/${again.result?.maxScore}`);
-  const summary = await client.getMonthSummary(today.slice(0, 7));
-  console.log(`[${stamp()}] month ${summary.month}: 讀經積分=${summary.readingPoints} 答題積分=${summary.quizPoints} 答題天數=${summary.quizDays}/${summary.formDays}`);
   console.log(`[${stamp()}] waiting dot: ${await client.isWaiting()}`);
 }
 

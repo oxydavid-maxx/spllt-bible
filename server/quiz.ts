@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { timingSafeEqual } from 'node:crypto';
-import { SMALL_GROUPS, type JoinState, type MemberAccess, type QuizDayView, type QuizMonthSummary, type QuizResultView, type QuizWeekView } from '../src/domain/quiz';
-import { countsFor, type Congregation } from './congregation';
+import { SMALL_GROUPS, type GroupAnsweringView, type JoinState, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting, type QuizMonthSummary, type QuizResultView, type QuizScoreHistory, type QuizWeekView } from '../src/domain/quiz';
+import { leftOutOf, type Congregation } from './congregation';
 import { loadForm, readScore, sendFormResponse, QuizFormError, type FormFetch, type QuizForm, type QuizScore } from './quizForm';
 
 /**
@@ -64,8 +64,34 @@ export function ensureQuizSchema(db: DatabaseSync): void {
       small_group TEXT,
       updated_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS quiz_group_renames (
+      old_name TEXT NOT NULL,
+      new_name TEXT NOT NULL,
+      effective_date TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      applied_at TEXT,
+      PRIMARY KEY (old_name, effective_date)
+    );
+  `);
+  // 答題 v2 (光佑 2026-12-13): a day's answer is counted in the small group the member was in when they sent it, so
+  // somebody changing group never moves a group's past numbers. Rows from before take the group as it is now, once.
+  const columns = db.prepare('PRAGMA table_info(quiz_submissions)').all() as Array<{ name: string }>;
+  if (!columns.some((column) => column.name === 'small_group')) {
+    db.exec(`ALTER TABLE quiz_submissions ADD COLUMN small_group TEXT;
+      UPDATE quiz_submissions SET small_group = (SELECT q.small_group FROM quiz_members q WHERE q.member_id = quiz_submissions.member_id);`);
+  }
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_quiz_submissions_group_date ON quiz_submissions(small_group, task_date);
+    CREATE INDEX IF NOT EXISTS idx_quiz_submissions_date ON quiz_submissions(task_date, member_id);
+    CREATE INDEX IF NOT EXISTS idx_quiz_members_group ON quiz_members(small_group);
   `);
 }
+
+/**
+ * 週日試答 (光佑 2026-12-13, 暫時): a tester may answer a test form on a Sunday, and that answer is in no number:
+ * 答題積分, the month's days, 一起答題. Every count of answers or forms carries this one condition.
+ */
+export const notSunday = (column: string) => `strftime('%w', ${column}) != '0'`;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -142,17 +168,75 @@ export function acceptInvite(db: DatabaseSync, memberId: string, nowIso: string)
   saveMember(db, memberId, { joinState: 'invited' }, nowIso);
 }
 
-export function saveQuizIdentity(db: DatabaseSync, memberId: string, identity: { name: string; group: string }, nowIso: string): void {
+/** 我的帳戶 changes the small group alone; the name written on the form stays as it was. */
+export function saveQuizIdentity(db: DatabaseSync, memberId: string, identity: { name?: string; group: string }, nowIso: string): void {
   saveMember(db, memberId, identity, nowIso);
 }
 
 /**
- * The small groups a member may save: the day's form's own list when it is known (a teacher may add or rename one),
- * otherwise the list the 加入 screen offers.
+ * The small groups a member may save: the list of the latest form up to `date` that asks for one (a teacher may add
+ * or rename a group; Sunday's test forms are left out), otherwise the list the 加入 screen offers. Never empty.
  */
 export function quizGroupOptions(db: DatabaseSync, date: string): readonly string[] {
+  const rows = db.prepare(`SELECT task_date, form_url, form_json, read_at FROM quiz_forms WHERE task_date <= ? AND ${notSunday('task_date')} ORDER BY task_date DESC LIMIT 14`).all(date) as unknown as FormRow[];
+  for (const row of rows) {
+    const form = parsedForm(row);
+    if (form?.groupEntry && form.groupOptions.length > 0) return form.groupOptions;
+  }
+  return SMALL_GROUPS;
+}
+
+/** A group name alone (我的帳戶), from the list a member may save. */
+export function validGroup(group: unknown, groups: readonly string[]): string | null {
+  return typeof group === 'string' && groups.includes(group) ? group : null;
+}
+
+/** 我的帳戶「我的小組」: the saved group, the list to choose from, and whether the saved one is no longer on it. */
+export function quizIdentityView(db: DatabaseSync, memberId: string, date: string): QuizIdentitySetting {
+  const identity = quizIdentity(db, memberId);
+  const groupOptions = [...quizGroupOptions(db, date)];
+  return { identity, groupOptions, stale: identity.group !== null && !groupOptions.includes(identity.group) };
+}
+
+// ── a form that renames a small group ───────────────────────────────────────────────────────────────────────
+
+/**
+ * Saved groups the pasted form does not list, with how many members hold each (光佑 2026-12-13). An administrator
+ * answers each with 「改成：<新表單的某一組>」 or leaves it; a name already answered for this form is not asked again.
+ */
+export function groupMismatches(db: DatabaseSync, date: string, options: readonly string[]): QuizGroupMismatch[] {
+  if (options.length === 0) return [];
+  const answered = new Map((db.prepare('SELECT old_name, new_name FROM quiz_group_renames WHERE effective_date = ?').all(date) as Array<{ old_name: string; new_name: string }>).map((row) => [row.old_name, row.new_name]));
+  const rows = db.prepare('SELECT small_group AS name, COUNT(*) AS members FROM quiz_members WHERE small_group IS NOT NULL GROUP BY small_group ORDER BY small_group').all() as Array<{ name: string; members: number }>;
+  return rows.filter((row) => !options.includes(row.name)).map((row) => ({ name: row.name, members: Number(row.members), renameTo: answered.get(row.name) ?? null }));
+}
+
+/**
+ * 「改成」: the old name becomes the new one on the form's own day (Taipei), not before, so a form pasted for
+ * tomorrow leaves today alone. `to` null takes the answer back (先不改): those members see 「請重選」 instead.
+ */
+export function setGroupRename(db: DatabaseSync, date: string, from: unknown, to: unknown, today: string, nowIso: string): { ok: true } | { error: 'QUIZ_FORM_MISSING' | 'INVALID_GROUP_RENAME' } {
   const form = parsedForm(formRow(db, date));
-  return form?.groupEntry && form.groupOptions.length > 0 ? form.groupOptions : SMALL_GROUPS;
+  if (!form) return { error: 'QUIZ_FORM_MISSING' };
+  if (typeof from !== 'string' || !from || form.groupOptions.includes(from) || !(to === null || (typeof to === 'string' && form.groupOptions.includes(to)))) return { error: 'INVALID_GROUP_RENAME' };
+  if (to === null) db.prepare('DELETE FROM quiz_group_renames WHERE old_name = ? AND effective_date = ? AND applied_at IS NULL').run(from, date);
+  else db.prepare(`INSERT INTO quiz_group_renames(old_name, new_name, effective_date, created_at) VALUES (?, ?, ?, ?)
+    ON CONFLICT(old_name, effective_date) DO UPDATE SET new_name = excluded.new_name, created_at = excluded.created_at WHERE applied_at IS NULL`).run(from, to, date, nowIso);
+  applyDueGroupRenames(db, today, nowIso);
+  return { ok: true };
+}
+
+/**
+ * Renames whose day has come. The group keeps its past: the members and the answers already counted under the old
+ * name move to the new one together (a rename is the same group; a member changing group moves nothing).
+ */
+export function applyDueGroupRenames(db: DatabaseSync, today: string, nowIso: string): void {
+  const due = db.prepare('SELECT old_name, new_name, effective_date FROM quiz_group_renames WHERE applied_at IS NULL AND effective_date <= ? ORDER BY effective_date').all(today) as Array<{ old_name: string; new_name: string; effective_date: string }>;
+  for (const row of due) {
+    db.prepare('UPDATE quiz_members SET small_group = ?, updated_at = ? WHERE small_group = ?').run(row.new_name, nowIso, row.old_name);
+    db.prepare('UPDATE quiz_submissions SET small_group = ? WHERE small_group = ?').run(row.new_name, row.old_name);
+    db.prepare('UPDATE quiz_group_renames SET applied_at = ? WHERE old_name = ? AND effective_date = ?').run(nowIso, row.old_name, row.effective_date);
+  }
 }
 
 export function quizIdentity(db: DatabaseSync, memberId: string): { name: string; group: string | null } {
@@ -168,11 +252,12 @@ const formRow = (db: DatabaseSync, date: string) => db.prepare('SELECT task_date
 const parsedForm = (row: FormRow | undefined): QuizForm | null => { try { return row?.form_json ? JSON.parse(row.form_json) as QuizForm : null; } catch { return null; } };
 
 export interface QuizFormListing { date: string; url: string | null; title: string | null; questionCount: number | null; }
-export function listQuizForms(db: DatabaseSync, from: string, to: string): QuizFormListing[] {
+export type QuizFormSaved = QuizFormListing & { groupOptions: string[]; groupMismatches: QuizGroupMismatch[] };
+export function listQuizForms(db: DatabaseSync, from: string, to: string, sundayRest = true): QuizFormListing[] {
   const rows = new Map((db.prepare('SELECT task_date, form_url, form_json, read_at FROM quiz_forms WHERE task_date >= ? AND task_date <= ?').all(from, to) as unknown as FormRow[]).map((row) => [row.task_date, row]));
   const days: QuizFormListing[] = [];
   for (let date = from; date <= to; date = shiftDate(date, 1)) {
-    if (weekday(date) === 0) continue; // no form on Sundays
+    if (sundayRest && weekday(date) === 0) continue; // no form on Sundays (a tester's list has them: 週日試答)
     const row = rows.get(date); const form = parsedForm(row);
     days.push({ date, url: row ? `${row.form_url}viewform` : null, title: form ? form.scope || form.title : null, questionCount: form ? form.questions.length : null });
   }
@@ -180,14 +265,15 @@ export function listQuizForms(db: DatabaseSync, from: string, to: string): QuizF
 }
 
 /** An administrator pastes the day's link; the form is read at once, so a wrong link is refused here and not at answer time. */
-export async function setQuizForm(db: DatabaseSync, fetchPage: FormFetch, date: string, pasted: string, now: Date, sundayRest = true): Promise<QuizFormListing | { error: QuizFormError['code'] | 'QUIZ_NO_SUNDAY' }> {
+export async function setQuizForm(db: DatabaseSync, fetchPage: FormFetch, date: string, pasted: string, now: Date, sundayRest = true): Promise<QuizFormSaved | { error: QuizFormError['code'] | 'QUIZ_NO_SUNDAY' }> {
   if (sundayRest && weekday(date) === 0) return { error: 'QUIZ_NO_SUNDAY' };
   let form: QuizForm;
   try { form = await loadForm(fetchPage, pasted); } catch (error) { return { error: error instanceof QuizFormError ? error.code : 'QUIZ_FORM_UNREACHABLE' }; }
   db.prepare(`INSERT INTO quiz_forms(task_date, form_url, form_json, read_at, updated_at) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(task_date) DO UPDATE SET form_url = excluded.form_url, form_json = excluded.form_json, read_at = excluded.read_at, updated_at = excluded.updated_at`)
     .run(date, form.baseUrl, JSON.stringify(form), now.getTime(), now.toISOString());
-  return { date, url: `${form.baseUrl}viewform`, title: form.scope || form.title, questionCount: form.questions.length };
+  const groupOptions = form.groupEntry ? form.groupOptions : [];
+  return { date, url: `${form.baseUrl}viewform`, title: form.scope || form.title, questionCount: form.questions.length, groupOptions, groupMismatches: groupMismatches(db, date, groupOptions) };
 }
 
 export function removeQuizForm(db: DatabaseSync, date: string): boolean {
@@ -261,22 +347,25 @@ export async function readPendingScores(db: DatabaseSync, fetchPage: FormFetch, 
 
 export async function quizDay(db: DatabaseSync, fetchPage: FormFetch, memberId: string, date: string, now: Date, sundayRest = true): Promise<QuizDayView> {
   await readPendingScores(db, fetchPage, memberId, now);
-  const base = { date, scope: '', questions: [], identity: quizIdentity(db, memberId), groupOptions: [...SMALL_GROUPS] as string[], result: null, sendUncertain: false };
+  const base = { date, scope: '', questions: [], identity: quizIdentity(db, memberId), groupOptions: [...SMALL_GROUPS] as string[], result: null, sendUncertain: false, groupStale: false };
   const sent = submission(db, memberId, date);
   if (sent) {
     const form = parsedForm(formRow(db, date));
     return { ...base, state: 'done', scope: form?.scope ?? '', result: resultView(sent), week: weekView(db, memberId, date) };
   }
   const week = weekView(db, memberId, date);
-  if (sundayRest && weekday(date) === 0) return { ...base, state: 'rest', week };
+  // A tester's Sunday (週日試答) has questions only when a test form was pasted for it; otherwise it is Sunday as always.
+  if (weekday(date) === 0 && (sundayRest || !formRow(db, date))) return { ...base, state: 'rest', week };
   const form = await currentForm(db, fetchPage, date, now);
   if (form === null) return { ...base, state: 'none', week };
   if (form === 'unavailable') return { ...base, state: 'unavailable', week };
   const formGroups = form.groupEntry && form.groupOptions.length > 0 ? form.groupOptions : null;
-  // A saved group the day's form does not list (a teacher renamed it) cannot be sent: the page asks for it again.
-  const identity = formGroups && base.identity.group && !formGroups.includes(base.identity.group) ? { ...base.identity, group: null } : base.identity;
+  // A saved group the day's form does not list (a teacher renamed it) cannot be sent. `groupStale` says so to the app
+  // that sends the member to 我的帳戶; the group itself goes out empty, which is what an app from before asks again on.
+  const groupStale = Boolean(formGroups && base.identity.group && !formGroups.includes(base.identity.group));
+  const identity = groupStale ? { ...base.identity, group: null } : base.identity;
   return {
-    ...base, state: 'open', scope: form.scope, identity,
+    ...base, state: 'open', scope: form.scope, identity, groupStale,
     questions: form.questions.map((question) => ({ ...question, required: question.required === true })),
     groupOptions: formGroups ?? base.groupOptions, week,
     // A row still marked as sending while nothing is in flight is a send the server did not see the end of.
@@ -292,7 +381,7 @@ function review(form: Pick<QuizForm, 'questions'>, answers: Readonly<Record<stri
 }
 
 const sending = new Set<string>();
-export type QuizSubmitError = 'QUIZ_NOT_OPEN' | 'QUIZ_GROUP_REQUIRED' | 'QUIZ_ANSWERS_INVALID' | 'QUIZ_REQUIRED_MISSING' | 'QUIZ_SUBMIT_IN_PROGRESS' | 'QUIZ_SUBMIT_FAILED' | 'QUIZ_SUBMIT_UNCERTAIN';
+export type QuizSubmitError = 'QUIZ_NOT_OPEN' | 'QUIZ_GROUP_REQUIRED' | 'QUIZ_GROUP_STALE' | 'QUIZ_ANSWERS_INVALID' | 'QUIZ_REQUIRED_MISSING' | 'QUIZ_SUBMIT_IN_PROGRESS' | 'QUIZ_SUBMIT_FAILED' | 'QUIZ_SUBMIT_UNCERTAIN';
 
 /**
  * Sends the member's answers to the day's form. A failure is always reported, in one of two ways:
@@ -325,7 +414,8 @@ export async function submitQuiz(db: DatabaseSync, fetchPage: FormFetch, memberI
     if (!identity.name || !identity.group) return { error: 'QUIZ_GROUP_REQUIRED' };
     const form = await currentForm(db, fetchPage, date, now);
     if (!form || form === 'unavailable') return { error: 'QUIZ_SUBMIT_FAILED' };
-    if (form.groupEntry && !form.groupOptions.includes(identity.group)) return { error: 'QUIZ_GROUP_REQUIRED' };
+    // Judged by the form being answered, never by a later one already pasted: tomorrow's form cannot stop today.
+    if (form.groupEntry && !form.groupOptions.includes(identity.group)) return { error: 'QUIZ_GROUP_STALE' };
     const given = answers && typeof answers === 'object' && !Array.isArray(answers) ? answers as Record<string, unknown> : null;
     const clean: Record<string, string> = {};
     for (const [id, answer] of Object.entries(given ?? {})) {
@@ -351,7 +441,7 @@ export async function submitQuiz(db: DatabaseSync, fetchPage: FormFetch, memberI
       return { error: 'QUIZ_SUBMIT_UNCERTAIN' };
     }
     // The form has the answer now: record it before reading the score, so a failed read never sends twice.
-    db.prepare('INSERT INTO quiz_submissions(member_id, task_date, answers_json, score_url, question_count, submitted_at) VALUES (?, ?, ?, ?, ?, ?)').run(memberId, date, JSON.stringify(clean), link, form.questions.length, now.toISOString());
+    db.prepare('INSERT INTO quiz_submissions(member_id, task_date, answers_json, score_url, question_count, submitted_at, small_group) VALUES (?, ?, ?, ?, ?, ?, ?)').run(memberId, date, JSON.stringify(clean), link, form.questions.length, now.toISOString(), identity.group);
     db.prepare('DELETE FROM quiz_send_attempts WHERE member_id = ? AND task_date = ?').run(memberId, date);
     if (link) {
       try {
@@ -365,29 +455,117 @@ export async function submitQuiz(db: DatabaseSync, fetchPage: FormFetch, memberI
 
 // ── numbers ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** 讀經積分 and 答題積分 for one month, side by side and never added together. */
+/**
+ * 舊版相容: the two-number 我的積分 card of the app before 答題 v2 (2026-12-13) reads this; the app now takes its
+ * quiz numbers from /api/me/score-history. Kept until the next store version, then removed with its route.
+ */
 export function quizMonthSummary(db: DatabaseSync, memberId: string, month: string, today: string): QuizMonthSummary | null {
   if (!MONTH.test(month) || month > today.slice(0, 7)) return null;
   const from = `${month}-01`, to = month === today.slice(0, 7) ? today : `${month}-31`;
   const reading = db.prepare('SELECT COALESCE(SUM(amount), 0) AS total FROM daily_point_entitlements WHERE member_id = ? AND active = 1 AND task_date >= ? AND task_date <= ?').get(memberId, from, to) as { total: number };
-  const quiz = db.prepare('SELECT COALESCE(SUM(score), 0) AS total, COUNT(*) AS days FROM quiz_submissions WHERE member_id = ? AND task_date >= ? AND task_date <= ?').get(memberId, from, to) as { total: number; days: number };
-  const forms = db.prepare(`SELECT COUNT(*) AS days FROM (SELECT task_date FROM quiz_forms WHERE task_date >= ? AND task_date <= ?
-    UNION SELECT task_date FROM quiz_submissions WHERE member_id = ? AND task_date >= ? AND task_date <= ?)`).get(from, to, memberId, from, to) as { days: number };
-  return { month, readingPoints: Number(reading.total), quizPoints: Number(quiz.total), quizDays: Number(quiz.days), formDays: Number(forms.days) };
+  const quiz = db.prepare(`SELECT COALESCE(SUM(score), 0) AS total, COUNT(*) AS days FROM quiz_submissions WHERE member_id = ? AND task_date >= ? AND task_date <= ? AND ${notSunday('task_date')}`).get(memberId, from, to) as { total: number; days: number };
+  return { month, readingPoints: Number(reading.total), quizPoints: Number(quiz.total), quizDays: Number(quiz.days), formDays: formDates(db, memberId, from, to).length };
+}
+
+/** The days with questions: a form was there, or the member answered one since removed. Sundays never. */
+function formDates(db: DatabaseSync, memberId: string, from: string, to: string): string[] {
+  return (db.prepare(`SELECT task_date FROM (SELECT task_date FROM quiz_forms WHERE task_date >= ? AND task_date <= ?
+    UNION SELECT task_date FROM quiz_submissions WHERE member_id = ? AND task_date >= ? AND task_date <= ?) WHERE ${notSunday('task_date')}`).all(from, to, memberId, from, to) as Array<{ task_date: string }>).map((row) => row.task_date);
 }
 
 /**
- * 全教會一起答題: how many members answered each day. Only members with the code count: an account from before,
- * or one that joined with it; a member reading without a code is never in the number.
+ * 答題 on the 積分 page's one chart (光佑 2026-12-13): the running 答題積分 on the same days as the reading line
+ * (`from`..`today`), and each month's points, days answered and days with questions. Two reads, both by key.
+ */
+export function quizScoreHistory(db: DatabaseSync, memberId: string, from: string | null, today: string): QuizScoreHistory {
+  if (!from) return { points: [], months: [] };
+  const scored = new Map((db.prepare(`SELECT task_date, COALESCE(score, 0) AS score FROM quiz_submissions WHERE member_id = ? AND task_date <= ? AND ${notSunday('task_date')}`).all(memberId, today) as Array<{ task_date: string; score: number }>).map((row) => [row.task_date, Number(row.score)]));
+  const withForm = new Set(formDates(db, memberId, from, today));
+  let total = [...scored].filter(([date]) => date < from).reduce((sum, [, score]) => sum + score, 0);
+  const points: number[] = [];
+  const months = new Map<string, { points: number; answeredDays: number; formDays: number }>();
+  for (let date = from; date <= today; date = shiftDate(date, 1)) {
+    const score = scored.get(date);
+    total += score ?? 0;
+    points.push(total);
+    const month = months.get(date.slice(0, 7)) ?? { points: 0, answeredDays: 0, formDays: 0 };
+    month.points += score ?? 0;
+    if (score !== undefined) month.answeredDays += 1;
+    if (withForm.has(date)) month.formDays += 1;
+    months.set(date.slice(0, 7), month);
+  }
+  return { points, months: [...months].map(([month, value]) => ({ month, ...value })) };
+}
+
+/**
+ * 全教會一起答題 as the app before 答題 v2 asks for it (no `side`): how many members answered each day. Only members
+ * with the code count: an account from before, or one that joined with it; a member reading without a code is never
+ * in the number.
  */
 export function quizAnswerersByDate(db: DatabaseSync, from: string, to: string, scope: Congregation = 'main'): Map<string, number> {
-  // 主堂 is the whole church; 青少 leaves out the members who chose 主堂 (server/congregation.ts), as its readers did.
-  const rows = db.prepare(`SELECT s.task_date AS date, COUNT(*) AS answerers FROM quiz_submissions s JOIN members m ON m.id = s.member_id
-    WHERE s.task_date >= ? AND s.task_date <= ? AND (m.disabled_at IS NULL OR m.disabled_at = 0) AND ${countsFor(scope, 'm')}
-      AND NOT EXISTS (SELECT 1 FROM quiz_members q WHERE q.member_id = s.member_id AND q.join_state IN ('pending', 'reading'))
-    GROUP BY s.task_date`).all(from, to) as Array<{ date: string; answerers: number }>;
-  return new Map(rows.map((row) => [row.date, Number(row.answerers)]));
+  return new Map(sideAnswerers(db, from, to, scope, '').map((row) => [row.date, row.answered]));
 }
+
+interface AnswererRow { date: string; answered: number; mine: number; }
+function sideAnswerers(db: DatabaseSync, from: string, to: string, scope: Congregation, memberId: string): AnswererRow[] {
+  // 主堂 is the whole church; 青少 leaves out the members who chose 主堂 (server/congregation.ts), as its readers did.
+  // Counted from the day index with the few left-out members taken away, and Sundays dropped once per day, not per
+  // row: a month of a thousand members is read in a couple of milliseconds (tests/server/quizV2.test.ts).
+  const leftOut = ['SELECT id FROM members WHERE disabled_at IS NOT NULL AND disabled_at != 0', "SELECT member_id FROM quiz_members WHERE join_state IN ('pending', 'reading')", leftOutOf(scope)].filter(Boolean).join(' UNION ');
+  const rows = db.prepare(`SELECT task_date AS date, COUNT(*) AS answered, COALESCE(SUM(member_id = ?), 0) AS mine FROM quiz_submissions INDEXED BY idx_quiz_submissions_date
+    WHERE task_date >= ? AND task_date <= ? AND member_id NOT IN (${leftOut})
+    GROUP BY task_date HAVING ${notSunday('task_date')}`).all(memberId, from, to) as Array<{ date: string; answered: number; mine: number }>;
+  return rows.map((row) => ({ date: row.date, answered: Number(row.answered), mine: Number(row.mine) }));
+}
+
+/** The day's answers counted in one small group: the group each member was in when they sent theirs. */
+function groupAnswerers(db: DatabaseSync, from: string, to: string, group: string, memberId: string): AnswererRow[] {
+  const rows = db.prepare(`SELECT task_date AS date, COUNT(*) AS answered, COALESCE(SUM(member_id = ?), 0) AS mine FROM quiz_submissions
+    WHERE small_group = ? AND task_date >= ? AND task_date <= ? GROUP BY task_date HAVING ${notSunday('task_date')}`).all(memberId, group, from, to) as Array<{ date: string; answered: number; mine: number }>;
+  return rows.map((row) => ({ date: row.date, answered: Number(row.answered), mine: Number(row.mine) }));
+}
+
+/**
+ * The one place the privacy floor is written (光佑 2026-12-13). A day's number is shown only when, with the viewer
+ * left out, enough others answered: 2 for 青少 and 全教會, 3 for a small group, whose members know how many they
+ * are (so a group of four or fewer hardly ever shows a number, on purpose). Otherwise null, and the app says only
+ * 「人數先不顯示」. A day everybody answered shows like any other once it is over the floor.
+ */
+export function publicCount(answered: number, iAnswered: boolean, scope: 'side' | 'group' = 'side'): number | null {
+  return answered - (iAnswered ? 1 : 0) >= (scope === 'group' ? 3 : 2) ? answered : null;
+}
+
+export type QuizSide = 'main' | 'youth' | 'all' | 'group' | 'auto';
+export const isQuizSide = (value: unknown): value is QuizSide => value === 'main' || value === 'youth' || value === 'all' || value === 'group' || value === 'auto';
+
+/**
+ * 一起答題 (光佑 2026-12-13): how many answered each day, in my small group, 青少 or the whole church. Numbers of
+ * people and nothing else: no group size, no rate, no rank, no names. `auto` is the first load: my group when I have
+ * one, otherwise my own side, so the page asks once. The shape is the reading card's, with its prizes left empty.
+ */
+export function groupAnswering(db: DatabaseSync, memberId: string, month: string, today: string, side: QuizSide, own: Congregation): GroupAnsweringView | { error: 'INVALID_MONTH' | 'NO_SMALL_GROUP' } {
+  if (!MONTH.test(month) || month > today.slice(0, 7)) return { error: 'INVALID_MONTH' };
+  const group = memberRow(db, memberId)?.small_group ?? null;
+  const scope: 'main' | 'youth' | 'group' = side === 'auto' ? (group ? 'group' : own) : side === 'all' ? 'main' : side;
+  if (scope === 'group' && !group) return { error: 'NO_SMALL_GROUP' };
+  const first = `${month}-01`;
+  const last = month === today.slice(0, 7) ? today : shiftDate(`${shiftMonth(month)}-01`, -1);
+  const yesterday = shiftDate(today, -1);
+  // One read: the month, and (on the 1st, or for a past month) today and yesterday with it.
+  const from = yesterday < first ? yesterday : first, to = today > last ? today : last;
+  const rows = scope === 'group' ? groupAnswerers(db, from, to, group!, memberId) : sideAnswerers(db, from, to, scope, memberId);
+  const shown = new Map(rows.map((row) => [row.date, publicCount(row.answered, row.mine > 0, scope === 'group' ? 'group' : 'side')]));
+  const days: GroupAnsweringView['days'] = [];
+  for (let date = first; date <= last; date = shiftDate(date, 1)) if (weekday(date) !== 0) days.push({ date, readers: shown.get(date) ?? null });
+  return {
+    scope, ...(scope === 'group' ? { groupName: group! } : {}), month, today,
+    todayReaders: shown.get(today) ?? null, yesterdayReaders: shown.get(yesterday) ?? null, days,
+    // 人次 adds up the shown days only, so a hidden day can never be worked out from the total.
+    monthReads: days.reduce((total, day) => total + (day.readers ?? 0), 0),
+    busiest: null, qualifyingDays: 0, prizes: [], myDaysThisMonth: 0, metric: 'quiz',
+  };
+}
+const shiftMonth = (month: string) => { const [year, value] = month.split('-').map(Number); return new Date(Date.UTC(year, value, 1, 12)).toISOString().slice(0, 7); };
 
 /** Whether today still waits for this member's answer (the red dot on 答題). */
 export function quizWaiting(db: DatabaseSync, memberId: string, date: string, sundayRest = true): boolean {
