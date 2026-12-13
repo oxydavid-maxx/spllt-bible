@@ -1,13 +1,13 @@
 {
-  "week": "2026-11-29",
-  "generatedAt": "2026-12-03T01:01:07.251Z",
+  "week": "2026-12-13",
+  "generatedAt": "2026-12-13T01:01:35.437Z",
   "sermon": {
     "label": "第一堂",
-    "title": "跟隨：神怎樣指引我們？",
-    "speaker": "德馨",
+    "title": "聖靈：聖靈是誰？聖靈有什麼工作？",
+    "speaker": "中亮",
     "passage": null,
     "audio": null,
-    "slides": "https://drive.google.com/file/d/1_HDf4pXEm2gy-hjBS_nRdcze0nZVMuV8/view",
+    "slides": "https://drive.google.com/file/d/187nN8sXq_aC4qqs8dPFechG2GCsPoHKm/view",
     "sermonSlides": null,
     "transcript": null,
     "youtube": null
@@ -15,18 +15,18 @@
   "sessions": [
     {
       "label": "第一堂",
-      "title": "跟隨：神怎樣指引我們？",
-      "speaker": "德馨",
+      "title": "聖靈：聖靈是誰？聖靈有什麼工作？",
+      "speaker": "中亮",
       "passage": null,
       "audio": null,
-      "slides": "https://drive.google.com/file/d/1_HDf4pXEm2gy-hjBS_nRdcze0nZVMuV8/view",
+      "slides": "https://drive.google.com/file/d/187nN8sXq_aC4qqs8dPFechG2GCsPoHKm/view",
       "sermonSlides": null,
       "transcript": null,
       "youtube": null
     },
     {
       "label": "第二堂",
-      "title": "感恩節特別活動",
+      "title": "送禮自用兩相宜系列: 聖誕節餅乾",
       "speaker": null,
       "passage": null,
       "audio": null,
@@ -37,48 +37,32 @@
     }
   ],
   "next": {
-    "date": "12/6",
-    "topic": "神和亞伯拉罕立約，以實瑪利，應許生以撒",
-    "owner": "中亮",
+    "date": "12/20",
+    "topic": "所多瑪，蛾摩拉，摩押人，亞門人",
+    "owner": null,
     "signup": null,
     "sessions": [
       {
         "label": "第一堂",
         "kind": "信息",
-        "title": "神和亞伯拉罕立約，以實瑪利，應許生以撒",
-        "owner": "中亮"
+        "title": "所多瑪，蛾摩拉，摩押人，亞門人",
+        "owner": null
       },
       {
         "label": "第二堂",
         "kind": null,
-        "title": "創世記9~10章",
+        "title": "做傷心人的朋友3",
         "owner": "分組進行"
       }
     ],
     "roles": [
       {
         "label": "講員",
-        "value": "中亮"
-      },
-      {
-        "label": "敬拜團+詩歌",
-        "value": "大專團"
-      },
-      {
-        "label": "主領(報告)",
-        "value": "傅老師"
+        "value": "聖誕主日：第一堂參加成人崇拜"
       },
       {
         "label": "招待",
-        "value": "品希/語樂"
-      },
-      {
-        "label": "影音(投影/音控)",
-        "value": "柏睿＆采人"
-      },
-      {
-        "label": "聖餐",
-        "value": "軍廷傳道/全體"
+        "value": "同工"
       },
       {
         "label": "愛筵",
@@ -92,6 +76,70 @@
   },
   "standing": null,
   "past": [
+    {
+      "week": "2026-12-06",
+      "title": "神和亞伯拉罕立約，以實瑪利，應許生以撒",
+      "speaker": "中亮",
+      "sessions": [
+        {
+          "label": "第一堂",
+          "title": "神和亞伯拉罕立約，以實瑪利，應許生以撒",
+          "speaker": "中亮",
+          "passage": "創15-18:15",
+          "audio": null,
+          "slides": "https://docs.google.com/document/d/1Vh1joxbkmWokzbLhgQ16DRQ08SO_VUYE2315Ae7Tgeo/view",
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null
+        },
+        {
+          "label": "第二堂",
+          "title": "創世記9~10章",
+          "speaker": null,
+          "passage": null,
+          "audio": null,
+          "slides": null,
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null
+        }
+      ],
+      "audio": null,
+      "slides": "https://docs.google.com/document/d/1Vh1joxbkmWokzbLhgQ16DRQ08SO_VUYE2315Ae7Tgeo/view",
+      "transcript": null
+    },
+    {
+      "week": "2026-11-29",
+      "title": "跟隨：神怎樣指引我們？",
+      "speaker": "德馨",
+      "sessions": [
+        {
+          "label": "第一堂",
+          "title": "跟隨：神怎樣指引我們？",
+          "speaker": "德馨",
+          "passage": null,
+          "audio": null,
+          "slides": "https://drive.google.com/file/d/1_HDf4pXEm2gy-hjBS_nRdcze0nZVMuV8/view",
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null
+        },
+        {
+          "label": "第二堂",
+          "title": "感恩節特別活動",
+          "speaker": null,
+          "passage": null,
+          "audio": null,
+          "slides": null,
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null
+        }
+      ],
+      "audio": null,
+      "slides": "https://drive.google.com/file/d/1_HDf4pXEm2gy-hjBS_nRdcze0nZVMuV8/view",
+      "transcript": null
+    },
     {
       "week": "2026-11-22",
       "title": "聖經：為什麼要讀聖經？怎樣讀聖經？",
@@ -251,70 +299,6 @@
       "audio": null,
       "slides": "https://drive.google.com/file/d/1Y4uSW9hHg6gsbg4O-vfURcv3dHjmjzXO/view",
       "transcript": "https://drive.google.com/file/d/1M_3nmifJgcmkoaQZoYKAN0AHc6NdWztA/view"
-    },
-    {
-      "week": "2026-10-11",
-      "title": "十架：耶穌為什麼死？",
-      "speaker": "中亮",
-      "sessions": [
-        {
-          "label": "第一堂",
-          "title": "十架：耶穌為什麼死？",
-          "speaker": "中亮",
-          "passage": null,
-          "audio": null,
-          "slides": "https://drive.google.com/file/d/1vu5hUIGAZRjF-cuVPbD8bMgZC7mhHSuE/view",
-          "sermonSlides": null,
-          "transcript": "https://drive.google.com/file/d/184Vm_S4_MGD9-49P12iNxwoSk532J65e/view",
-          "youtube": null
-        },
-        {
-          "label": "第二堂",
-          "title": "人生開外掛系列: 讀書\"一本書終結你的拖延症\"",
-          "speaker": null,
-          "passage": null,
-          "audio": null,
-          "slides": null,
-          "sermonSlides": null,
-          "transcript": null,
-          "youtube": null
-        }
-      ],
-      "audio": null,
-      "slides": "https://drive.google.com/file/d/1vu5hUIGAZRjF-cuVPbD8bMgZC7mhHSuE/view",
-      "transcript": "https://drive.google.com/file/d/184Vm_S4_MGD9-49P12iNxwoSk532J65e/view"
-    },
-    {
-      "week": "2026-10-04",
-      "title": "亞當的後代",
-      "speaker": "佑駿",
-      "sessions": [
-        {
-          "label": "第一堂",
-          "title": "亞當的後代",
-          "speaker": "佑駿",
-          "passage": "創4-5",
-          "audio": null,
-          "slides": "https://drive.google.com/file/d/1hUIHese2l-W7AFi6xI7ZyRZzLhyGZ84O/view",
-          "sermonSlides": null,
-          "transcript": null,
-          "youtube": null
-        },
-        {
-          "label": "第二堂",
-          "title": "創世記3~5章",
-          "speaker": null,
-          "passage": null,
-          "audio": null,
-          "slides": null,
-          "sermonSlides": null,
-          "transcript": null,
-          "youtube": null
-        }
-      ],
-      "audio": null,
-      "slides": "https://drive.google.com/file/d/1hUIHese2l-W7AFi6xI7ZyRZzLhyGZ84O/view",
-      "transcript": null
     }
   ]
 }
