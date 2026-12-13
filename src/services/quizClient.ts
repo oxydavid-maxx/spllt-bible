@@ -1,6 +1,6 @@
 import { notifyAuthExpired } from './authState';
 import { withClientHeaders } from './clientInfo';
-import { readMemberAccess, readQuizDay, readQuizMonthSummary, type MemberAccess, type QuizDayView, type QuizMonthSummary } from '../domain/quiz';
+import { readGroupAnswering, readMemberAccess, readQuizDay, readQuizGroupMismatches, readQuizIdentitySetting, type GroupAnsweringView, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting } from '../domain/quiz';
 
 /**
  * 答題, the 加入 screen and the invitation code (光佑 2026-12-12): the app's side of server/quiz.ts. The app never
@@ -11,7 +11,8 @@ export class QuizApiError extends Error {
   constructor(readonly code: string, readonly retryable: boolean, readonly status: number, readonly missing: number[] = []) { super(code); }
 }
 
-export interface QuizFormDay { date: string; url: string | null; title: string | null; questionCount: number | null; }
+/** `groupOptions`, `groupMismatches`: the form's own small groups, and the saved groups it does not list with what was answered. */
+export interface QuizFormDay { date: string; url: string | null; title: string | null; questionCount: number | null; groupOptions: string[]; groupMismatches: QuizGroupMismatch[]; }
 
 export interface QuizClientOptions { baseUrl: string; token: string; memberId: string; fetchImpl?: typeof fetch; timeoutMs?: number; }
 
@@ -48,6 +49,7 @@ export function createQuizClient(options: QuizClientOptions) {
     return readMemberAccess(item.access, object(item.capabilities)?.canViewAllScores === true);
   };
   const day = (body: unknown): QuizDayView => { const view = readQuizDay(body); if (!view) throw invalid(); return view; };
+  const identity = (body: unknown): QuizIdentitySetting => { const view = readQuizIdentitySetting(body); if (!view) throw invalid(); return view; };
   return {
     /** What this member sees; a server from before the feature answers without it and the app stays as it was. */
     async getAccess(): Promise<MemberAccess> { return accessOf(await request('/api/me/profile', { timeoutMs: 10_000 })); },
@@ -61,19 +63,33 @@ export function createQuizClient(options: QuizClientOptions) {
      * waits for the form three times at most (the questions, the answer, the score: 15 s each), so this waits longer.
      */
     async submit(date: string, answers: Record<string, string>, resend = false): Promise<QuizDayView> { return day(await request(`/api/quiz/${date}/answers`, { method: 'POST', body: resend ? { answers, resend: true } : { answers }, timeoutMs: 50_000 })); },
-    async saveIdentity(name: string, group: string): Promise<void> { await request('/api/me/quiz-identity', { method: 'PUT', body: { name, group } }); },
-    async getMonthSummary(month: string): Promise<QuizMonthSummary> {
-      const summary = readQuizMonthSummary(await request(`/api/me/quiz-summary?month=${month}`));
-      if (!summary) throw invalid();
-      return summary;
+    /**
+     * 一起答題: `auto` on the first load (my small group when I have one, otherwise my own side; the answer's `scope`
+     * says which), then the side tapped. One read, in place of the reading card's.
+     */
+    async getGroupAnswering(month: string, side: 'auto' | GroupAnsweringView['scope']): Promise<GroupAnsweringView> {
+      const view = readGroupAnswering(await request(`/api/points/group?metric=quiz&side=${side}&month=${month}`, { timeoutMs: 8_000 }));
+      if (!view) throw invalid();
+      return view;
     },
+    /** 我的小組, as 我的帳戶 shows it: the saved group, the list to choose from, and whether to choose again. */
+    async getIdentity(): Promise<QuizIdentitySetting> { return identity(await request('/api/me/quiz-identity', { timeoutMs: 10_000 })); },
+    /** Saves the small group alone; the name written on the form stays. */
+    async saveGroup(group: string): Promise<QuizIdentitySetting> { return identity(await request('/api/me/quiz-identity', { method: 'PUT', body: { group } })); },
     async listForms(from: string, to: string): Promise<QuizFormDay[]> {
       const days = object(await request(`/api/admin/quiz-forms?from=${from}&to=${to}`))?.days;
       if (!Array.isArray(days)) throw invalid();
       return days.map(object).filter((item): item is Record<string, unknown> => item !== null && typeof item.date === 'string')
-        .map((item) => ({ date: item.date as string, url: typeof item.url === 'string' ? item.url : null, title: typeof item.title === 'string' ? item.title : null, questionCount: typeof item.questionCount === 'number' ? item.questionCount : null }));
+        .map((item) => ({ date: item.date as string, url: typeof item.url === 'string' ? item.url : null, title: typeof item.title === 'string' ? item.title : null, questionCount: typeof item.questionCount === 'number' ? item.questionCount : null,
+          groupOptions: Array.isArray(item.groupOptions) ? item.groupOptions.filter((group): group is string => typeof group === 'string') : [], groupMismatches: readQuizGroupMismatches(item.groupMismatches) }));
     },
+    /** The list is read again afterwards: it says which saved small groups the pasted form does not list. */
     async setForm(date: string, url: string): Promise<void> { await request(`/api/admin/quiz-forms/${date}`, { method: 'PUT', body: { url }, timeoutMs: 30_000 }); },
+    /**
+     * 「確認對應」: the whole answer for the form of `date`, each old name 「改成」 one of that form's groups from that
+     * day on, or `to` null (先不改). Refused whole with GROUP_RENAME_APPLIED (409) when one is already in effect.
+     */
+    async setGroupRenames(date: string, renames: ReadonlyArray<{ from: string; to: string | null }>): Promise<void> { await request(`/api/admin/quiz-forms/${date}/group-renames`, { method: 'PUT', body: { renames } }); },
     async removeForm(date: string): Promise<void> { await request(`/api/admin/quiz-forms/${date}`, { method: 'DELETE' }); },
   };
 }

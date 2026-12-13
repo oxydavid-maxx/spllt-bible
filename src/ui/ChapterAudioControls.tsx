@@ -68,6 +68,9 @@ interface LockScreenPlayer {
   updateLockScreenMetadata?(metadata: AudioMetadata): void;
 }
 
+/** `start`..`end`: the part of the recording that is the assigned passage (the whole recording for a whole chapter). */
+export interface NarrationStatus { atMs: number; position: number; playing: boolean; rate: number; start: number; end: number; }
+
 export interface ChapterAudioAutoplayContextValue {
   /** Provider presence is explicit so standalone chapter controls keep their old shape. */
   available: boolean;
@@ -83,6 +86,11 @@ export interface ChapterAudioAutoplayContextValue {
   onAutoplayUnavailable(chapterUsfm: string, status: ResolutionStatus): void;
   /** Verse currently narrated in `chapterUsfm` (null = none). Emitted only when it changes. */
   onPlayingVerse?(chapterUsfm: string, verse: number | null): void;
+  /**
+   * Every progress event of the native player, also while the app is hidden (朗讀聽完就算讀完, 光佑 2026-12-13,
+   * src/services/listenedChapters.ts). The payload is the event's own: no native getter is read for it.
+   */
+  onNarrationStatus?(chapterUsfm: string, status: NarrationStatus): void;
   /** Narration speed, applied to the live player and remembered per member. */
   speed?: number;
   /** The assigned passage stays scoped to its date even when two days share one chapter. */
@@ -465,6 +473,12 @@ export const ChapterAudioControls = forwardRef<ChapterAudioControlsHandle, Chapt
       if (!bindingIsCurrent()) return;
       if (status.error) { reportPlaybackError(); return; }
       const hidden = hiddenRef.current;
+      if (autoplayRef.current.onNarrationStatus && typeof status.currentTime === 'number' && status.duration > 0) {
+        autoplayRef.current.onNarrationStatus(chapterUsfm, {
+          atMs: Date.now(), position: status.currentTime, playing: status.playing === true, rate: status.playbackRate > 0 ? status.playbackRate : 1,
+          start: rangeStart ?? 0, end: rangeEnd ?? status.duration,
+        });
+      }
       // The status payload is the native clock, also while hidden. Do not query five native getters
       // or paint verse N+1 before stopping the assigned range. A range end is the same EOF handoff.
       const rangeFinished = rangeEnd !== null && typeof status.currentTime === 'number'

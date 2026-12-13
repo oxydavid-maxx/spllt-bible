@@ -11,9 +11,9 @@ import { ActionSheet } from '../../src/ui/gamification/ActionSheet';
 import { FriendQrPanel } from '../../src/ui/gamification/FriendQrPanel';
 import { PeopleList } from '../../src/ui/gamification/PeopleList';
 import { RedemptionList } from '../../src/ui/gamification/RedemptionList';
-import { GroupReadingCard } from '../../src/ui/gamification/GroupReadingCard';
-import { MyPointsCard } from '../../src/ui/quiz/MyPointsCard';
-import { useAccessSnapshot } from '../../src/ui/quiz/accessStore';
+import { GroupPrizeCard, GroupReadingCard } from '../../src/ui/gamification/GroupReadingCard';
+import { GroupAnswerSection } from '../../src/ui/gamification/GroupAnswerCard';
+import { useAccessSnapshot, useQuizClient } from '../../src/ui/quiz/accessStore';
 import { ScoreHistoryCard } from '../../src/ui/gamification/ScoreHistoryCard';
 import { DevotionTodayButton } from '../../src/ui/gamification/DevotionTodayButton';
 import { createDevotionClient, type Congregation, type GroupReading, type ScoreHistory } from '../../src/services/devotionClient';
@@ -217,7 +217,7 @@ export default function ProgressScreen() {
     setSheet(preserveScanner ? 'scan' : null);
     if (!preserveView) {
       setProfileStale(Boolean(ownProfile)); setRewards(null); setRedemptions([]); setPrimaryReady(Boolean(ownProfile));
-      setShelfRewards(null); setGroupReading(null); groupCache.current.clear(); otherRewardsCache.current.clear(); setGroupTapped(null); setGroupMonthFrom(null); setGroupMonthFailed(null); setScoreHistory(null);
+      setShelfRewards(null); setGroupReading(null); setGroupPrizes(null); groupCache.current.clear(); otherRewardsCache.current.clear(); setGroupTapped(null); setGroupMonthFrom(null); setGroupMonthFailed(null); setScoreHistory(null);
     }
     if (!preserveScanner) { scannerActivityRequest.current = null; resumeScannerAfterActivity.current = false; }
   }, [client, session, stopPrefetch]);
@@ -478,10 +478,14 @@ export default function ProgressScreen() {
   // 光佑 20261128「點擊青少或是主堂，按鈕反應很慢」: one request is 0.5 s or more, so each side and month read is kept
   // here and shown at once on the next tap (then read again), and the other side is read once the page has its own.
   const groupCache = useRef(new Map<string, GroupReading>());
-  // 答題 on (光佑 2026-12-12): 全教會 shows who answered each day, and 我的積分 shows the two numbers apart.
+  // 答題 on (光佑 2026-12-13): 團體 shows 一起答題 (GroupAnswerSection, with its own one read) in the reading card's
+  // place, so the reading card's numbers are not asked for; the chart below gets its 答題｜讀經 from the history.
   const quizOn = useAccessSnapshot().access.quiz;
-  const groupMetric = quizOn ? 'quiz' as const : undefined;
+  const quizClient = useQuizClient();
   const groupReadingAhead = useRef(new Set<string>());
+  // 團體獎 stays for a 青少 member with 答題 (光佑 2026-12-13 審查): the reading card's own read, my side, this month,
+  // of which only the prizes are drawn under 一起答題. 主堂 has no prizes, so nothing is read for it.
+  const [groupPrizes, setGroupPrizes] = useState<GroupReading | null>(null);
   // The month shown before a ‹ › tap whose numbers have not come yet; a failed read goes back to it.
   const [groupMonthFrom, setGroupMonthFrom] = useState<string | null>(null);
   const groupMonthFromRef = useRef(groupMonthFrom); groupMonthFromRef.current = groupMonthFrom;
@@ -509,23 +513,22 @@ export default function ProgressScreen() {
   }, [client, session, scope, hasOwnPrivateProfile, focused, primaryReady, secondaryRefresh, isViewLive]);
 
   useEffect(() => {
-    if (!devotionClient || !session || !focused || !primaryReady || scope !== 'me') return;
+    if (!devotionClient || !session || !focused || !primaryReady || scope !== 'me' || quizOn) return;
     let active = true; const generation = viewGeneration.current;
     // The member's own side asks without naming it, as before (and as an older server understands).
     const asked = groupSide;
     const cache = groupCache.current;
-    const key = `${groupMonth}:${asked ?? `own:${ownSide ?? ''}`}:${groupMetric ?? ''}`;
+    const key = `${groupMonth}:${asked ?? `own:${ownSide ?? ''}`}`;
     const kept = cache.get(key);
     if (kept) { setGroupReading(kept); setGroupFailed(null); setGroupTapped(null); setGroupMonthFrom(null); }
-    // Without 答題 the call is exactly what it always was.
-    const readGroup = (side?: Congregation) => groupMetric ? devotionClient.getGroupReading(groupMonth, side, groupMetric) : side ? devotionClient.getGroupReading(groupMonth, side) : devotionClient.getGroupReading(groupMonth);
+    const readGroup = (side?: Congregation) => side ? devotionClient.getGroupReading(groupMonth, side) : devotionClient.getGroupReading(groupMonth);
     void readGroup(asked ?? undefined).then((value) => {
       if (!active || !isViewLive(generation)) return;
       if (!asked || value.scope === asked) cache.set(key, value);
       setGroupReading(value); setGroupFailed(asked && value.scope !== asked ? asked : null); setGroupTapped(null); setGroupMonthFrom(null);
       // Read the other side once, quietly, so its first tap needs no wait; a failure is left to that tap.
       const other: Congregation | null = asked ? null : value.scope === 'main' ? 'youth' : 'main';
-      const ahead = `${groupMonth}:${other}:${groupMetric ?? ''}`;
+      const ahead = `${groupMonth}:${other}`;
       if (other && ownSide === value.scope && !cache.has(ahead) && !groupReadingAhead.current.has(ahead)) {
         groupReadingAhead.current.add(ahead);
         void readGroup(other)
@@ -544,7 +547,14 @@ export default function ProgressScreen() {
       if (asked) setGroupFailed(asked);
     });
     return () => { active = false; };
-  }, [devotionClient, session, scope, focused, primaryReady, secondaryRefresh, groupMonth, groupSide, isViewLive, ownSide, groupTaps, groupMetric]);
+  }, [devotionClient, session, scope, focused, primaryReady, secondaryRefresh, groupMonth, groupSide, isViewLive, ownSide, groupTaps, quizOn]);
+  useEffect(() => {
+    if (!devotionClient || !session || !focused || !primaryReady || scope !== 'me' || !quizOn || ownSide !== 'youth') return;
+    let active = true; const generation = viewGeneration.current;
+    // A read that fails leaves what is on screen (nothing, the first time), as the reading card's own first read does.
+    void devotionClient.getGroupReading(today.slice(0, 7)).then((value) => { if (active && isViewLive(generation)) setGroupPrizes(value); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [devotionClient, session, scope, focused, primaryReady, secondaryRefresh, isViewLive, ownSide, quizOn, today]);
   const viewGroup = (side: Congregation) => { setGroupFailed(null); setGroupMonthFailed(null); setGroupTapped(side); setGroupSide(side === ownSide ? null : side); setGroupTaps((taps) => taps + 1); };
   // After a change of side (here, on 我的帳戶, or on another phone) the page reads everything again for the new
   // side: its group numbers, its prizes, and the profile, whose target from the side left behind is gone.
@@ -740,12 +750,14 @@ export default function ProgressScreen() {
             {completion.syncError ? <Text accessibilityRole="alert" style={styles.stale}>{completion.record.syncStatus === 'SAVE_FAILED' && !completion.retryable ? '完成記錄無法同步，本機完成狀態仍保留。' : '同步遇到問題，完成狀態已保留，連線後會重試。'}</Text> : null}
           </View>}
         />
-        {quizOn ? <MyPointsCard month={today.slice(0, 7)} refreshKey={`${completion.record.status}:${secondaryRefresh}`} /> : null}
-        {groupReading || ownSide ? <>
+        {groupReading || ownSide || quizOn ? <>
           <SectionHeader title="團體" />
           {/* Where I count, said once with its own 改 (維護者 2026-10-20): a wrong side shows up here, in the numbers. */}
           {ownSide ? <CongregationLineView variant="points" congregation={congregation} /> : null}
-          {groupReading ? <GroupReadingCard
+          {quizOn ? <>
+            <GroupAnswerSection client={quizClient} own={ownSide} today={today} firstMonth={groupFirstMonth} active={focused && primaryReady && appForeground} refreshKey={secondaryRefresh} />
+            {ownSide === 'youth' && groupPrizes?.scope === 'youth' ? <GroupPrizeCard view={groupPrizes} /> : null}
+          </> : groupReading ? <GroupReadingCard
             view={groupReading}
             own={ownSide}
             onView={ownSide ? viewGroup : undefined}

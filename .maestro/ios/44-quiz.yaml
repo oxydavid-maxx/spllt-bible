@@ -14,20 +14,29 @@ appId: org.qingmu.youth
     timeout: 120000
 - takeScreenshot: 44-quiz-tab-dot
 - tapOn: "答題，今天還沒答"
-# The fixture member has no small group yet: it is asked before anything is sent.
+# The fixture member has no small group yet. It is chosen on 我的帳戶 and nowhere else (光佑 2026-12-13): the 答題 page
+# only says where to go, and shows the group once it is saved.
+- extendedWaitUntil:
+    visible: "先到我的帳戶選小組"
+    timeout: 30000
+- tapOn: "去選"
 - extendedWaitUntil:
     visible: "選我的小組"
     timeout: 30000
+- takeScreenshot: 44-quiz-account-group
 - tapOn: "選我的小組"
 - extendedWaitUntil:
-    visible: "會填在表單的「姓名」和「所屬小組」。"
+    visible: "敞開"
     timeout: 15000
-- tapOn: "我的小組，還沒選"
 - tapOn: "敞開"
-- tapOn: "存好"
+- extendedWaitUntil:
+    visible: "改我的小組"
+    timeout: 15000
+- assertVisible: "我的小組 敞開"
+- tapOn: "返回"
 - extendedWaitUntil:
     visible: "答題的名字和小組，測試成員甲 · 敞開"
-    timeout: 15000
+    timeout: 30000
 # All of the day's questions on one page.
 - tapOn: "高大輝煌"
 - scrollUntilVisible:
@@ -55,25 +64,32 @@ appId: org.qingmu.youth
 - assertVisible: "其他 9 題都答對了"
 - assertNotVisible: "答題，今天還沒答"
 - takeScreenshot: 44-quiz-done
-# 積分: the two numbers apart, and 全教會一起答題.
+# 積分 (答題 v2): 一起答題 starts on my small group, with 小組｜青少｜全教會; the chart starts on 答題. The numbers
+# themselves are not asserted: one member answered (under the privacy floor), and a Sunday run counts nothing.
 - tapOn: "積分"
 - extendedWaitUntil:
     visible: "開啟積分操作"
     timeout: 30000
-- extendedWaitUntil:
-    visible: "答題積分 18"
-    timeout: 30000
-- assertVisible: "答題天數 1/1"
 - scrollUntilVisible:
-    element: '我在青少聚會 \(不是主堂\)'
+    element: "我的小組 敞開"
     direction: DOWN
     timeout: 30000
+- scrollUntilVisible:
+    element: "每天答題的人數"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: "敞開一起答題"
+- takeScreenshot: 44-quiz-points
 - tapOn: "全教會"
 - extendedWaitUntil:
     visible: "全教會一起答題"
     timeout: 20000
-- takeScreenshot: 44-quiz-points
 - tapOn: "青少"
 - extendedWaitUntil:
-    visible: "青少一起讀經"
+    visible: "青少一起答題"
     timeout: 20000
+- scrollUntilVisible:
+    element: '答題積分 \d+ 分'
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: 44-quiz-score-card

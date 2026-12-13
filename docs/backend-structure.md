@@ -105,9 +105,10 @@
 | `reminder_deliveries` | 聚會送達 claim、狀態、provider ID、分類錯誤；`db.ts`/`meetingSchedules.ts` | `remoteReminders.ts`；保留 `reminders.ts` 有另一實作 | `remoteReminders.ts` 防重送；`reminders.ts` | 依 `member_id` 刪本人 |
 | `auth_sessions` | 裝置 token 雜湊或舊 session 撤銷紀錄；`mobileSessions.ts` | `mobileSessions.ts` | `mobileSessions.ts`，由認證/路由呼叫 | 依 `member_id` 刪本人 |
 | `quiz_forms` | 日期對應的表單網址、讀到的題目 JSON 與讀取時間；`quiz.ts` | `quiz.ts` 管理者貼網址、重讀表單 | `quiz.ts` 答題頁、送出、月摘要 | 公共內容保留 (不含會員 ID) |
+| `quiz_group_renames` | 管理者貼表單時回答的組名對應：舊名、新名、生效日 (那份表單的日期)、套用時間；`quiz.ts` | `quiz.ts` 管理者按「確認對應」(一次整份)、到期套用；重貼或拿掉那天的表單時刪掉還沒生效的；生效時新名字不在那天表單的選項裡也刪掉 | `quiz.ts` 到生效日把成員和答題紀錄的舊組名改成新組名；列表單清單時讀出已存的對應 | 公共內容保留 (不含會員 ID) |
 | `quiz_members` | 填在表單上的名字和小組、邀請碼狀態 (舊帳號沒有列)；`quiz.ts` | `quiz.ts` 加入頁、邀請碼、改名字小組、上線後新會員 | `quiz.ts` 決定分頁與答題身分、答題人數 | 依 `member_id` 刪本人 |
 | `quiz_send_attempts` | 送出中、或沒等到表單回應的那一次 (POST 之前先寫；表單收下或明確退回就刪)；`quiz.ts` | `quiz.ts` 送出 | `quiz.ts` 答題頁的「不確定有沒有收到」、擋住自動重送 | 依 `member_id` 刪本人 |
-| `quiz_submissions` | 每人每天一份答案、分數頁連結、分數、滿分與答錯題；`quiz.ts` | `quiz.ts` 送出與讀分 | `quiz.ts` 結果、週/月摘要、答題人數 | 依 `member_id` 刪本人 |
+| `quiz_submissions` | 每人每天一份答案、分數頁連結、分數、滿分、答錯題，和送出當下的小組 (`small_group`)；`quiz.ts` | `quiz.ts` 送出與讀分 | `quiz.ts` 結果、週/月摘要、答題人數 | 依 `member_id` 刪本人 |
 | `reading_days` | 每日計畫、USFM 章節、來源 revision/digest；`gamification.ts` | `gamification.ts` 建庫種子/新版計畫同步 | `gamification.ts`、`routes.ts`、`devotionProgress.ts` | 公共計畫保留 |
 | `daily_point_entitlements` | 每會員每天的有效得分、完成 revision、policy、遷移來源；`gamification.ts` | `gamification.ts`、`legacyPointMigration.ts` | `gamification.ts` 的總分/圖表、`devotionProgress.ts`、`legacyPointMigration.ts` | 依 `member_id` 刪本人 |
 | `wallet_entries` | 讀經與舊兌換增減/遷移期初帳；`gamification.ts` | `gamification.ts` 完成/撤銷；`legacyPointMigration.ts` 期初帳；現行無 App 兌換寫入口 | `gamification.ts` 餘額、`legacyPointMigration.ts` | 依 `member_id` 刪本人 |

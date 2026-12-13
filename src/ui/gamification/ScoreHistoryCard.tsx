@@ -2,26 +2,41 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import type { ScoreHistory } from '../../services/devotionClient';
-import { MONTHLY_BOX, TOTAL_BOX, monthBars, totalChart } from './scoreHistoryModel';
+import { MONTHLY_BOX, TOTAL_BOX, monthBars, quizDaysLine, quizHistoryView, totalChart } from './scoreHistoryModel';
+import { SideSwitch } from '../congregation/SideSwitch';
 import { theme } from '../Theme';
 
 /**
  * The 積分 page's one chart (維護者 2026-10-14): 總積分 (default) or 每月. Green is reading points;
  * the gold dashed line is 靈修, which earns no points and only sits beside them.
+ *
+ * A member with 答題 (光佑 2026-12-13) gets 「答題｜讀經」 above it, 答題 first: the same line and the same bars drawn
+ * from 答題積分, without 靈修, and one line saying how many days were answered. 讀經 is the card exactly as it was,
+ * and a member without 答題 never sees the switch. The two scores are never added together.
  */
 
 type View_ = 'total' | 'monthly';
+type Kind = 'quiz' | 'reading';
+const KIND_NAME: Record<Kind, string> = { quiz: '答題', reading: '讀經' };
+const KIND_ORDER: readonly Kind[] = ['quiz', 'reading'];
 
 function DashSwatch() {
   return <View style={styles.dashSwatch} />;
 }
 
-export function ScoreHistoryCard({ history }: { history: ScoreHistory }) {
+export function ScoreHistoryCard({ history: all }: { history: ScoreHistory }) {
   const [view, setView] = useState<View_>('total');
+  const [kind, setKind] = useState<Kind>('quiz');
+  const quizHistory = quizHistoryView(all);
+  const quiz = quizHistory !== null && kind === 'quiz';
+  const history = quiz ? quizHistory : all;
+  const name = quiz ? '答題' : '讀經';
+  const daysLine = quiz ? quizDaysLine(all) : null;
   const total = totalChart(history);
   const bars = monthBars(history);
   const thisMonth = history.months.find((month) => month.month === history.today.slice(0, 7))?.points ?? 0;
   return <View style={styles.card}>
+    {quizHistory ? <View style={styles.kindRow}><SideSwitch labels={KIND_NAME} order={KIND_ORDER} selected={kind} onSelect={setKind} /></View> : null}
     <View accessibilityRole="tablist" style={styles.tabs}>
       {(['total', 'monthly'] as const).map((item, index) => {
         const selected = item === view;
@@ -35,14 +50,14 @@ export function ScoreHistoryCard({ history }: { history: ScoreHistory }) {
       <Text style={styles.headline}>{view === 'total' ? `${total?.pointsTotal ?? 0} 分` : `本月 ${thisMonth} 分`}</Text>
     </View>
     {view === 'total' ? (total ? <>
-      <View style={styles.totalSvg}><Svg viewBox={`0 0 ${TOTAL_BOX.width} ${TOTAL_BOX.height}`} width="100%" height="100%" accessibilityLabel={`總積分折線圖：從第一天的 0 分開始，到今天累積 ${total.pointsTotal} 分；靈修 ${total.devotionsTotal} 天`}>
+      <View style={styles.totalSvg}><Svg viewBox={`0 0 ${TOTAL_BOX.width} ${TOTAL_BOX.height}`} width="100%" height="100%" accessibilityLabel={quiz ? `答題積分折線圖：從第一天到今天累積 ${total.pointsTotal} 分` : `總積分折線圖：從第一天的 0 分開始，到今天累積 ${total.pointsTotal} 分；靈修 ${total.devotionsTotal} 天`}>
         <Line x1={TOTAL_BOX.left} y1={TOTAL_BOX.bottom} x2={326} y2={TOTAL_BOX.bottom} stroke={theme.colors.borderStrong} strokeWidth={1} />
         <Line x1={TOTAL_BOX.left} y1={82} x2={326} y2={82} stroke={theme.colors.border} strokeWidth={1} strokeDasharray="3 3" />
         <Line x1={TOTAL_BOX.left} y1={TOTAL_BOX.top} x2={326} y2={TOTAL_BOX.top} stroke={theme.colors.border} strokeWidth={1} strokeDasharray="3 3" />
         <SvgText x={18} y={134} fontSize={11} fill={theme.colors.muted} textAnchor="end">0</SvgText>
         <SvgText x={18} y={86} fontSize={11} fill={theme.colors.muted} textAnchor="end">{String(total.top / 2)}</SvgText>
         <SvgText x={18} y={38} fontSize={11} fill={theme.colors.muted} textAnchor="end">{String(total.top)}</SvgText>
-        <Polyline points={total.devotions} fill="none" stroke={theme.colors.goldLine} strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" />
+        {quiz ? null : <Polyline points={total.devotions} fill="none" stroke={theme.colors.goldLine} strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" />}
         <Polyline points={total.points} fill="none" stroke={theme.colors.primary} strokeWidth={2.5} strokeLinejoin="round" />
         <Circle cx={total.end.x} cy={total.end.y} r={5} fill={theme.colors.primary} />
         <SvgText x={TOTAL_BOX.left} y={150} fontSize={11} fill={theme.colors.muted}>第一天</SvgText>
@@ -50,15 +65,15 @@ export function ScoreHistoryCard({ history }: { history: ScoreHistory }) {
         <SvgText x={326} y={150} fontSize={11} fill={theme.colors.muted} textAnchor="end">今天</SvgText>
       </Svg></View>
       <View style={styles.legend}>
-        <View style={styles.legendItem}><View style={styles.lineSwatch} /><Text style={styles.legendText}>{`讀經積分 ${total.pointsTotal} 分`}</Text></View>
-        <View style={styles.legendItem}><DashSwatch /><Text style={styles.legendText}>{`靈修 ${total.devotionsTotal}`}</Text></View>
+        <View style={styles.legendItem}><View style={styles.lineSwatch} /><Text style={styles.legendText}>{`${name}積分 ${total.pointsTotal} 分`}</Text></View>
+        {quiz ? null : <View style={styles.legendItem}><DashSwatch /><Text style={styles.legendText}>{`靈修 ${total.devotionsTotal}`}</Text></View>}
       </View>
     </> : <Text style={styles.empty}>讀經計畫開始後，這裡會畫出你的積分</Text>) : <>
       <View style={[styles.legend, styles.legendRight]}>
-        <View style={styles.legendItem}><View style={styles.barSwatch} /><Text style={styles.legendText}>讀經</Text></View>
-        <View style={styles.legendItem}><DashSwatch /><Text style={styles.legendText}>靈修</Text></View>
+        <View style={styles.legendItem}><View style={styles.barSwatch} /><Text style={styles.legendText}>{name}</Text></View>
+        {quiz ? null : <View style={styles.legendItem}><DashSwatch /><Text style={styles.legendText}>靈修</Text></View>}
       </View>
-      {bars.length > 0 ? <View style={bars.length > 2 ? styles.monthlySvgTall : styles.monthlySvg}><Svg viewBox={`0 0 ${MONTHLY_BOX.width} ${bars.length > 2 ? 156 : MONTHLY_BOX.height}`} width="100%" height="100%" accessibilityLabel={`每月柱狀圖：${bars.map((bar) => `${bar.label}讀經 ${bar.points}${bar.devotion ? `、靈修 ${bar.devotion.days}` : ''}`).join('，')}`}>
+      {bars.length > 0 ? <View style={bars.length > 2 ? styles.monthlySvgTall : styles.monthlySvg}><Svg viewBox={`0 0 ${MONTHLY_BOX.width} ${bars.length > 2 ? 156 : MONTHLY_BOX.height}`} width="100%" height="100%" accessibilityLabel={`每月柱狀圖：${bars.map((bar) => `${bar.label}${name} ${bar.points}${bar.devotion ? `、靈修 ${bar.devotion.days}` : ''}`).join('，')}`}>
         <Line x1={20} y1={MONTHLY_BOX.baseline} x2={310} y2={MONTHLY_BOX.baseline} stroke={theme.colors.border} strokeWidth={1} />
         {bars.map((bar) => {
           const middle = bar.x + MONTHLY_BOX.barWidth / 2;
@@ -77,11 +92,13 @@ export function ScoreHistoryCard({ history }: { history: ScoreHistory }) {
         })}
       </Svg></View> : <Text style={styles.empty}>讀經計畫開始後，這裡會畫出每個月的積分</Text>}
     </>}
+    {daysLine ? <Text style={styles.subtitle}>{daysLine}</Text> : null}
   </View>;
 }
 
 const styles = StyleSheet.create({
   card: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, padding: 14, gap: theme.spacing.sm },
+  kindRow: { flexDirection: 'row', justifyContent: 'flex-end' },
   tabs: { flexDirection: 'row', borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, borderRadius: theme.radius.button, overflow: 'hidden' },
   tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.surface },
   tabDivider: { borderLeftWidth: theme.control.hairline, borderLeftColor: theme.colors.borderStrong },

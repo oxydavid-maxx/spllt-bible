@@ -41,6 +41,11 @@ export function setCongregation(db: DatabaseSync, memberId: string, congregation
 }
 
 /** SQL condition on a members alias: who counts in a group number for this congregation. */
+/** The same rule as `countsFor`, as the members a side leaves out (null: nobody), for a count that starts from the rows and not from the members. */
+export function leftOutOf(scope: Congregation): string | null {
+  return scope === 'main' ? null : "SELECT member_id FROM member_affiliations WHERE congregation = 'main'";
+}
+
 export function countsFor(scope: Congregation, memberAlias: string): string {
   // 主堂 is the whole church, 青少 included; 青少 leaves out the members who chose 主堂.
   return scope === 'main' ? '1 = 1'

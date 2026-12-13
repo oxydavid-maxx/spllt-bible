@@ -23,7 +23,7 @@ export type AppTab = 'announcements' | 'reader' | 'quiz' | 'progress';
 export interface MemberAccess {
   joinState: JoinState;
   tabs: AppTab[];
-  /** 答題 and the two-number points card are on for this member. */
+  /** 答題, and the 答題 side of the 積分 page, are on for this member. */
   quiz: boolean;
   /** Sees 先收到測試版更新 (administrators and the testers' list). */
   previewUpdates: boolean;
@@ -91,8 +91,47 @@ export interface QuizDayView {
    * when the member asks for it knowing the form may then hold two.
    */
   sendUncertain: boolean;
+  /**
+   * The saved small group is not on the day's form (a teacher renamed it): `identity.group` comes empty, and the
+   * member is sent to 我的帳戶 to choose again. An older server sends none: false.
+   */
+  groupStale: boolean;
 }
+/** 舊版相容: the answer of /api/me/quiz-summary, read by the app before 答題 v2 only. */
 export interface QuizMonthSummary { month: string; readingPoints: number; quizPoints: number; quizDays: number; formDays: number; }
+
+/** 我的帳戶「我的小組」 (光佑 2026-12-13): the only place the small group is changed. */
+export interface QuizIdentitySetting { identity: QuizIdentityView; groupOptions: string[]; /** The saved group is no longer on the list: 「請重選」. */ stale: boolean; }
+/**
+ * A saved group a day's form does not list, and what the administrator answered (null: 先不改). `applied`: the
+ * answer took effect on the form's day and cannot be changed (nobody holds the old name any more).
+ */
+export interface QuizGroupMismatch { name: string; members: number; renameTo: string | null; applied: boolean; }
+
+/** 答題 on the 積分 page's chart: `points[i]` is the running 答題積分 on the same day as the reading line's `points[i]`. */
+export interface QuizScoreHistory { points: number[]; months: Array<{ month: string; points: number; answeredDays: number; formDays: number }>; }
+
+/**
+ * 一起答題 (光佑 2026-12-13): the reading card's shape with `readers` = who answered that day (null under the privacy
+ * floor, Sundays not listed), prizes empty, and a third scope, my small group.
+ */
+export interface GroupAnsweringView {
+  scope: 'main' | 'youth' | 'group';
+  groupName?: string;
+  /** The viewer's own small group whatever side is shown (null: none chosen), so the page needs no second read to say it. */
+  myGroup: string | null;
+  month: string;
+  today: string;
+  todayReaders: number | null;
+  yesterdayReaders: number | null;
+  days: Array<{ date: string; readers: number | null }>;
+  monthReads: number;
+  busiest: null;
+  qualifyingDays: 0;
+  prizes: [];
+  myDaysThisMonth: 0;
+  metric: 'quiz';
+}
 
 const object = (value: unknown): Record<string, unknown> | null => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
 const strings = (value: unknown): string[] => Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
@@ -122,15 +161,44 @@ export function readQuizDay(value: unknown): QuizDayView | null {
       answeredDays: numberOrNull(week.answeredDays) ?? 0, formDays: numberOrNull(week.formDays) ?? 0, score: numberOrNull(week.score) ?? 0,
     },
     sendUncertain: item.sendUncertain === true,
+    groupStale: item.groupStale === true,
   };
 }
 
-export function readQuizMonthSummary(value: unknown): QuizMonthSummary | null {
+export function readQuizIdentitySetting(value: unknown): QuizIdentitySetting | null {
+  const item = object(value); const identity = object(item?.identity);
+  if (!item || !identity) return null;
+  return { identity: { name: typeof identity.name === 'string' ? identity.name : '', group: typeof identity.group === 'string' ? identity.group : null }, groupOptions: strings(item.groupOptions), stale: item.stale === true };
+}
+
+export function readQuizGroupMismatches(value: unknown): QuizGroupMismatch[] {
+  return (Array.isArray(value) ? value : []).map(object).filter((item): item is Record<string, unknown> => item !== null && typeof item.name === 'string')
+    .map((item) => ({ name: item.name as string, members: numberOrNull(item.members) ?? 0, renameTo: typeof item.renameTo === 'string' ? item.renameTo : null, applied: item.applied === true }));
+}
+
+const count = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0;
+const countOrNull = (value: unknown): value is number | null => value === null || count(value);
+
+export function readGroupAnswering(value: unknown): GroupAnsweringView | null {
   const item = object(value);
-  if (!item || typeof item.month !== 'string') return null;
-  const numbers = [item.readingPoints, item.quizPoints, item.quizDays, item.formDays].map(numberOrNull);
-  if (numbers.some((number) => number === null)) return null;
-  return { month: item.month, readingPoints: numbers[0]!, quizPoints: numbers[1]!, quizDays: numbers[2]!, formDays: numbers[3]! };
+  if (!item || item.metric !== 'quiz' || !['main', 'youth', 'group'].includes(item.scope as string) || typeof item.month !== 'string' || typeof item.today !== 'string'
+    || !countOrNull(item.todayReaders) || !countOrNull(item.yesterdayReaders) || !count(item.monthReads) || !Array.isArray(item.days)) return null;
+  const days = item.days.map(object).map((day) => day && typeof day.date === 'string' && countOrNull(day.readers) ? { date: day.date, readers: day.readers } : null);
+  if (days.some((day) => !day) || (item.scope === 'group' && typeof item.groupName !== 'string')) return null;
+  return {
+    scope: item.scope as GroupAnsweringView['scope'], ...(typeof item.groupName === 'string' ? { groupName: item.groupName } : {}),
+    myGroup: typeof item.myGroup === 'string' ? item.myGroup : null, month: item.month, today: item.today,
+    todayReaders: item.todayReaders, yesterdayReaders: item.yesterdayReaders, days: days as GroupAnsweringView['days'], monthReads: item.monthReads,
+    busiest: null, qualifyingDays: 0, prizes: [], myDaysThisMonth: 0, metric: 'quiz',
+  };
+}
+/** `days`: how many days the reading line has; a quiz line of another length is not drawn. */
+export function readQuizScoreHistory(value: unknown, days: number): QuizScoreHistory | null {
+  const item = object(value);
+  if (!item || !Array.isArray(item.points) || !item.points.every(count) || item.points.length !== days || !Array.isArray(item.months)) return null;
+  const months = item.months.map(object).map((month) => month && typeof month.month === 'string' && count(month.points) && count(month.answeredDays) && count(month.formDays)
+    ? { month: month.month, points: month.points, answeredDays: month.answeredDays, formDays: month.formDays } : null);
+  return months.some((month) => !month) ? null : { points: item.points as number[], months: months as QuizScoreHistory['months'] };
 }
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];

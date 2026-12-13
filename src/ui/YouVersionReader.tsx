@@ -12,7 +12,7 @@ import { buildReaderDomBridge, readReaderUiMessage, readReaderCanvasScrollEvent,
 import { useReaderPreferencesBinding, type ReaderPreferencesBinding } from './useReaderPreferencesBinding';
 import { readReadAlongMessage, type ReadAlongPosition } from './readAlongBridge';
 import { BibleContentPreloadHost } from './BibleContentPreloadHost';
-import { ChapterAudioAutoplayContext, type ChapterAudioAutoplayContextValue } from './ChapterAudioControls';
+import { ChapterAudioAutoplayContext, type ChapterAudioAutoplayContextValue, type NarrationStatus } from './ChapterAudioControls';
 import { createReaderAutoplayController, type AutoplayChapter, type AutoplayIntent } from '../services/readerAutoplayController';
 import { parseAssignedVerseRange } from '../domain/partialChapter';
 import type { ResolutionStatus } from '../domain/chapterAudioContract';
@@ -34,7 +34,7 @@ function chapterForReference(reference: string): string | null {
   return match ? `${match[1]}.${match[2]}` : null;
 }
 
-export function YouVersionReader({ date, references, adjacentReferences = [], assignedReading = true, appKey, versionId, book, chapter, allowTechnicalProbe, attributionMode = 'compact', allowedVersionIds = versionId === null ? [] : [versionId], onBookChange, onChapterChange, onVersionChange, onVersionPickerPress, activeReferenceIndex: controlledIndex, onActiveReferenceChange, fullscreen = false, onCanvasReveal, onCanvasScroll, onCanvasEdge, canvasInsets, onVerseSelectionChange, onSheetOpenChange, followNarration = false, followRequest = 0, reduceMotion = false, onNarrationChange, onFollowRelease, onFollowPosition, clearVerseSelectionSignal = 0, retrySignal = 0, readerPreferences, continuousPlaybackEnabled = true, onContinuousPlaybackChange, renderScreen = (reader) => reader, narrationSpeed = 1, onLastChapterNarrated }: { date: string; references: string[]; adjacentReferences?: string[]; assignedReading?: boolean; appKey: string | null; versionId: number | null; book?: string; chapter?: string; allowTechnicalProbe: boolean; attributionMode?: 'compact' | 'full'; allowedVersionIds?: number[]; onBookChange?: (book: string) => void; onChapterChange?: (chapter: string) => void; onVersionChange?: (versionId: number) => void; onVersionPickerPress?: () => void; activeReferenceIndex?: number; onActiveReferenceChange?: (index: number) => void; fullscreen?: boolean; onCanvasReveal?: (reason: ReaderRevealReason) => void; onCanvasScroll?: (event: { direction: 'up' | 'down'; deltaY: number }) => void; onCanvasEdge?: (event: { atEnd: boolean }) => void; canvasInsets?: ReaderCanvasInsets; onVerseSelectionChange?: (selected: boolean) => void; onSheetOpenChange?: (open: boolean) => void; followNarration?: boolean; followRequest?: number; reduceMotion?: boolean; onNarrationChange?: (verse: number | null) => void; onFollowRelease?: () => void; onFollowPosition?: (position: ReadAlongPosition) => void; clearVerseSelectionSignal?: number; retrySignal?: number; readerPreferences?: ReaderPreferencesBinding; continuousPlaybackEnabled?: boolean; onContinuousPlaybackChange?: (enabled: boolean) => void | Promise<void>; renderScreen?: (reader: ReactNode, controls: ReaderOverlayControls) => ReactNode; narrationSpeed?: number; onLastChapterNarrated?: () => void }) {
+export function YouVersionReader({ date, references, adjacentReferences = [], assignedReading = true, appKey, versionId, book, chapter, allowTechnicalProbe, attributionMode = 'compact', allowedVersionIds = versionId === null ? [] : [versionId], onBookChange, onChapterChange, onVersionChange, onVersionPickerPress, activeReferenceIndex: controlledIndex, onActiveReferenceChange, fullscreen = false, onCanvasReveal, onCanvasScroll, onCanvasEdge, canvasInsets, onVerseSelectionChange, onSheetOpenChange, followNarration = false, followRequest = 0, reduceMotion = false, onNarrationChange, onFollowRelease, onFollowPosition, clearVerseSelectionSignal = 0, retrySignal = 0, readerPreferences, continuousPlaybackEnabled = true, onContinuousPlaybackChange, renderScreen = (reader) => reader, narrationSpeed = 1, onLastChapterNarrated, onNarrationStatus }: { date: string; references: string[]; adjacentReferences?: string[]; assignedReading?: boolean; appKey: string | null; versionId: number | null; book?: string; chapter?: string; allowTechnicalProbe: boolean; attributionMode?: 'compact' | 'full'; allowedVersionIds?: number[]; onBookChange?: (book: string) => void; onChapterChange?: (chapter: string) => void; onVersionChange?: (versionId: number) => void; onVersionPickerPress?: () => void; activeReferenceIndex?: number; onActiveReferenceChange?: (index: number) => void; fullscreen?: boolean; onCanvasReveal?: (reason: ReaderRevealReason) => void; onCanvasScroll?: (event: { direction: 'up' | 'down'; deltaY: number }) => void; onCanvasEdge?: (event: { atEnd: boolean }) => void; canvasInsets?: ReaderCanvasInsets; onVerseSelectionChange?: (selected: boolean) => void; onSheetOpenChange?: (open: boolean) => void; followNarration?: boolean; followRequest?: number; reduceMotion?: boolean; onNarrationChange?: (verse: number | null) => void; onFollowRelease?: () => void; onFollowPosition?: (position: ReadAlongPosition) => void; clearVerseSelectionSignal?: number; retrySignal?: number; readerPreferences?: ReaderPreferencesBinding; continuousPlaybackEnabled?: boolean; onContinuousPlaybackChange?: (enabled: boolean) => void | Promise<void>; renderScreen?: (reader: ReactNode, controls: ReaderOverlayControls) => ReactNode; narrationSpeed?: number; onLastChapterNarrated?: () => void; /** Each native progress event of an assigned reference's narration (朗讀聽完就算讀完). */ onNarrationStatus?: (reference: string, status: NarrationStatus) => void }) {
   const [readerModule, setReaderModule] = useState<YouVersionReaderUiModule | null>(null);
   const preferencesBinding = useReaderPreferencesBinding(readerModule, readerPreferences);
   const [error, setError] = useState<string | null>(null);
@@ -154,6 +154,17 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
   }, [cancelAutoplay, currentAssignedChapter]);
   const lastChapterNarrated = useRef(onLastChapterNarrated);
   lastChapterNarrated.current = onLastChapterNarrated;
+  const narrationStatus = useRef(onNarrationStatus);
+  narrationStatus.current = onNarrationStatus;
+  // The reference that is being narrated, whatever chapter is on screen: the assigned one in front when it is that
+  // chapter, otherwise the day's first reference of the chapter. Free browsing has no references and reports nothing.
+  const handleNarrationStatus = useCallback((chapterUsfm: string, status: NarrationStatus): void => {
+    if (!narrationStatus.current || !assignedReading) return;
+    const narrated = normalizeChapter(chapterUsfm);
+    const front = references[activeReferenceIndex];
+    const reference = front && chapterForReference(front) === narrated ? front : references.find((candidate) => chapterForReference(candidate) === narrated);
+    if (reference) narrationStatus.current(reference, status);
+  }, [assignedReading, activeReferenceIndex, references.join('|')]);
   const handlePlaybackEnded = useCallback((chapterUsfm: string): void => {
     const current = currentAssignedChapter(chapterUsfm);
     if (!current) return;
@@ -230,9 +241,10 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
     onPlaybackError: handlePlaybackError,
     onAutoplayUnavailable: handleAutoplayUnavailable,
     onPlayingVerse: handlePlayingVerse,
+    onNarrationStatus: handleNarrationStatus,
     speed: narrationSpeed,
     passageRange, passageKey, onRangeAudioNotice: handleRangeAudioNotice,
-  }), [passageRange, passageKey, handleRangeAudioNotice, narrationSpeed, handlePlayingVerse, autoplayEnabled, autoplayIntent, autoplayNotice, cancelAutoplay, toggleAutoplay, handlePlaybackStarted, handlePlaybackPaused, handlePlaybackEnded, handlePlaybackError, handleAutoplayUnavailable, externalControlledChange]);
+  }), [passageRange, passageKey, handleRangeAudioNotice, narrationSpeed, handlePlayingVerse, handleNarrationStatus, autoplayEnabled, autoplayIntent, autoplayNotice, cancelAutoplay, toggleAutoplay, handlePlaybackStarted, handlePlaybackPaused, handlePlaybackEnded, handlePlaybackError, handleAutoplayUnavailable, externalControlledChange]);
   const [retryNonce, setRetryNonce] = useState(0);
   const configs = appKey && versionId ? references.map((reference) => buildYouVersionReaderConfig({ references: [reference], appKey, versionId, allowTechnicalProbe })) : [];
   // Assigned tasks are optional. A controlled free-browse location is sufficient

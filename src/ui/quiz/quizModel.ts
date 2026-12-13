@@ -27,7 +27,26 @@ export function submitLabel(state: { picked: number; total: number; confirming: 
 export const SUBMIT_FAILED = '沒有送出去，你選的答案都還在，請再按一次「重送」。';
 /** The answers left and no reply came back: said plainly, and sending again is the member's own choice. */
 export const SUBMIT_UNCERTAIN = '連線中斷了，不確定教會的表單有沒有收到你的答案。可以先問老師有沒有收到；再送一次的話，表單上可能會有兩份。';
-export const GROUP_CHANGED = '今天表單的小組名單不一樣了，請重新選你的小組再送出。';
+
+/**
+ * 我的小組 is changed on 我的帳戶 and nowhere else (光佑 2026-12-13); this page only says where to go. `stale`: the
+ * saved group is not on the day's form any more (a teacher renamed it), so it cannot be sent under the old name.
+ */
+export const GROUP_REQUIRED_NOTICE = '先到我的帳戶選小組';
+export const GROUP_STALE_NOTICE = '你的小組名稱改了，先到我的帳戶重選';
+export const GROUP_GO = '去選';
+export function groupNotice(day: Pick<QuizDayView, 'identity' | 'groupStale'>, refused: 'QUIZ_GROUP_REQUIRED' | 'QUIZ_GROUP_STALE' | null = null): string | null {
+  if (day.groupStale || refused === 'QUIZ_GROUP_STALE') return GROUP_STALE_NOTICE;
+  return !day.identity.group || refused === 'QUIZ_GROUP_REQUIRED' ? GROUP_REQUIRED_NOTICE : null;
+}
+
+/** The 我的小組 row on 我的帳戶: 「我的小組 應許」＋改, 「我的小組 還沒選」＋選, 「我的小組 應許 · 請重選」＋重選. */
+export function groupRow(setting: { identity: { group: string | null }; stale: boolean }): { value: string; action: '改' | '選' | '重選'; warn: boolean } {
+  const group = setting.identity.group;
+  if (!group) return { value: '還沒選', action: '選', warn: false };
+  return setting.stale ? { value: `${group} · 請重選`, action: '重選', warn: true } : { value: group, action: '改', warn: false };
+}
+export const GROUP_SAVE_FAILED = '沒有存到，請再按一次';
 
 /** The numbers (1-based) of the required questions with nothing picked. */
 export function missingRequired(questions: readonly Pick<QuizQuestionView, 'id' | 'required'>[], picks: Readonly<Record<string, string>>): number[] {

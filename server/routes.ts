@@ -34,7 +34,7 @@ import { createBulletinPhoneCopies } from './bulletinsResize';
 import { issueBulletinCookie, readBulletinCookie } from './bulletinAccess';
 import { readAdminLinks } from './adminLinks';
 import { JOIN_SCREEN_HEADER } from '../src/domain/quiz';
-import { acceptInvite, ensureQuizSchema, inviteCodeMatches, isQuizDate, joinMember, listQuizForms, memberAccess, quizAnswerersByDate, quizDay, quizGroupOptions, quizMonthSummary, quizWaiting, readPendingScores, removeQuizForm, replayJoin, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
+import { acceptInvite, applyDueGroupRenames, ensureQuizSchema, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinMember, listQuizForms, memberAccess, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
 import type { FormFetch } from './quizForm';
 import { createDeviceSession, isLegacySessionRevoked, isMemberEnabled, resolveDeviceSession, revokeSession } from './mobileSessions';
 import {
@@ -441,7 +441,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
       let on = false;
       try { on = parseBody(request.body).tester === true; } catch { return json(400, { error: 'INVALID_JSON' }); }
       quizSettings.testerMemberIds = [...quizSettings.testerMemberIds.filter((id) => id !== fixture.memberId), ...(on ? [fixture.memberId] : [])];
-      if (on) await setQuizForm(options.db.db, quizFetch, taipeiDate(now()), fixture.formUrl, now(), sundayRest);
+      if (on) await setQuizForm(options.db.db, quizFetch, taipeiDate(now()), fixture.formUrl, now(), taipeiDate(now()), sundayRest);
       return json(200, { tester: on });
     }
     if (request.method === 'POST' && url.pathname === '/api/device/reminders/revoke') {
@@ -650,6 +650,9 @@ export function createApiHandler(options: ApiHandlerOptions) {
       // list or the maintainer has launched it; an older app never asks for any of these.
       const access = () => memberAccess(options.db.db, auth.memberId, quizSettings, resolvedAdminMemberIds().includes(auth.memberId));
       const accessJson = () => gamificationJson(200, { access: access() as unknown as Record<string, unknown> });
+      // 週日試答 (光佑 2026-12-13, 暫時；2027-01-01 前拿掉): a tester may answer a test form on a Sunday. For everyone else,
+      // and in every number, Sunday stays a day without questions (server/quiz.ts notSunday).
+      const memberSundayRest = sundayRest && !quizSettings.testerMemberIds.includes(auth.memberId);
       // A member reading without the code is given the reader and nothing else.
       if (access().tabs.length === 1 && (url.pathname.startsWith('/api/quiz/') || url.pathname.startsWith('/api/bulletins') || url.pathname === '/api/points/group' || url.pathname === '/api/points/community' || url.pathname === '/api/points/people' || url.pathname.startsWith('/api/friends/') || url.pathname === '/api/me/quiz-summary')) {
         return gamificationError({ status: 403, code: 'INVITE_REQUIRED' });
@@ -685,12 +688,13 @@ export function createApiHandler(options: ApiHandlerOptions) {
       if (url.pathname.startsWith('/api/quiz/') || url.pathname === '/api/me/quiz-identity' || url.pathname === '/api/me/quiz-summary') {
         if (!access().quiz) return gamificationError({ status: 404, code: 'QUIZ_NOT_AVAILABLE' });
         const today = taipeiDate(now());
+        applyDueGroupRenames(options.db.db, today, now().toISOString());
         if (url.pathname === '/api/quiz/today' && request.method === 'GET') {
-          return gamificationJson(200, await quizDay(options.db.db, quizFetch, auth.memberId, today, now(), sundayRest) as unknown as Record<string, unknown>);
+          return gamificationJson(200, await quizDay(options.db.db, quizFetch, auth.memberId, today, now(), memberSundayRest) as unknown as Record<string, unknown>);
         }
         // One cheap read for the red dot on the tab: no form is fetched.
         if (url.pathname === '/api/quiz/status' && request.method === 'GET') {
-          return gamificationJson(200, { date: today, waiting: quizWaiting(options.db.db, auth.memberId, today, sundayRest) });
+          return gamificationJson(200, { date: today, waiting: quizWaiting(options.db.db, auth.memberId, today, memberSundayRest) });
         }
         const answersMatch = url.pathname.match(/^\/api\/quiz\/(\d{4}-\d{2}-\d{2})\/answers$/);
         if (answersMatch && request.method === 'POST') {
@@ -698,21 +702,30 @@ export function createApiHandler(options: ApiHandlerOptions) {
           if (answersMatch[1] !== today) return gamificationError({ status: 409, code: 'QUIZ_NOT_OPEN' });
           const sent = parseBody(request.body);
           // `resend`: the member was told the form may already hold these answers and asked to send them again.
-          const result = await submitQuiz(options.db.db, quizFetch, auth.memberId, today, sent.answers, now(), sundayRest, sent.resend === true);
+          const result = await submitQuiz(options.db.db, quizFetch, auth.memberId, today, sent.answers, now(), memberSundayRest, sent.resend === true);
           if ('error' in result) {
+            // QUIZ_GROUP_STALE (the saved group is not on this form) and QUIZ_GROUP_REQUIRED (none saved) are both 409.
             const status = result.error === 'QUIZ_SUBMIT_FAILED' ? 502 : result.error === 'QUIZ_ANSWERS_INVALID' || result.error === 'QUIZ_REQUIRED_MISSING' ? 400 : 409;
             return gamificationJson(status, { error: { code: result.error, retryable: result.error === 'QUIZ_SUBMIT_FAILED' || result.error === 'QUIZ_SUBMIT_IN_PROGRESS', ...(result.missing ? { missing: result.missing } : {}) } });
           }
-          return gamificationJson(200, await quizDay(options.db.db, quizFetch, auth.memberId, today, now(), sundayRest) as unknown as Record<string, unknown>);
+          return gamificationJson(200, await quizDay(options.db.db, quizFetch, auth.memberId, today, now(), memberSundayRest) as unknown as Record<string, unknown>);
+        }
+        // 我的小組 (光佑 2026-12-13): shown in many places, changed on 我的帳戶 alone.
+        if (url.pathname === '/api/me/quiz-identity' && request.method === 'GET') {
+          return gamificationJson(200, quizIdentityView(options.db.db, auth.memberId, today) as unknown as Record<string, unknown>);
         }
         if (url.pathname === '/api/me/quiz-identity' && request.method === 'PUT') {
           const body = parseBody(request.body);
-          // The day's form's own list when there is one: a group a teacher just added can be chosen.
-          const identity = validIdentity(body.name, body.group, quizGroupOptions(options.db.db, today));
+          // The latest form's own list when there is one: a group a teacher just added can be chosen.
+          const groups = quizGroupOptions(options.db.db, today);
+          // 我的帳戶 sends the group alone and the name stays; the app before 答題 v2 sends both.
+          const group = body.name === undefined ? validGroup(body.group, groups) : null;
+          const identity = group ? { group } : validIdentity(body.name, body.group, groups);
           if (!identity) return gamificationError({ status: 400, code: 'INVALID_QUIZ_IDENTITY' });
           saveQuizIdentity(options.db.db, auth.memberId, identity, now().toISOString());
-          return gamificationJson(200, { identity });
+          return gamificationJson(200, quizIdentityView(options.db.db, auth.memberId, today) as unknown as Record<string, unknown>);
         }
+        // 舊版相容: only the app before 答題 v2 asks for this (server/quiz.ts quizMonthSummary).
         if (url.pathname === '/api/me/quiz-summary' && request.method === 'GET') {
           await readPendingScores(options.db.db, quizFetch, auth.memberId, now());
           const summary = quizMonthSummary(options.db.db, auth.memberId, url.searchParams.get('month') ?? today.slice(0, 7), today);
@@ -727,13 +740,21 @@ export function createApiHandler(options: ApiHandlerOptions) {
         if (url.pathname === '/api/admin/quiz-forms' && request.method === 'GET') {
           const from = url.searchParams.get('from') ?? '', to = url.searchParams.get('to') ?? '';
           if (!isQuizDate(from) || !isQuizDate(to) || from > to || Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`) > 31 * 86_400_000) return gamificationError({ status: 400, code: 'INVALID_DATE_RANGE' });
-          return gamificationJson(200, { days: listQuizForms(options.db.db, from, to) });
+          return gamificationJson(200, { days: listQuizForms(options.db.db, from, to, taipeiDate(now()), memberSundayRest) });
+        }
+        // A form that renames a small group: 「確認對應」 sends the day's whole answer, each old name 「改成」 one of the
+        // form's own groups or left alone (`to` null). An answer already in effect cannot be changed (409).
+        const renameDate = url.pathname.match(/^\/api\/admin\/quiz-forms\/(\d{4}-\d{2}-\d{2})\/group-renames$/)?.[1];
+        if (renameDate && isQuizDate(renameDate) && request.method === 'PUT') {
+          const body = parseBody(request.body);
+          const saved = setGroupRenames(options.db.db, renameDate, body.renames, taipeiDate(now()), now().toISOString());
+          return 'error' in saved ? gamificationError({ status: saved.error === 'QUIZ_FORM_MISSING' ? 404 : saved.error === 'GROUP_RENAME_APPLIED' ? 409 : 400, code: saved.error }) : gamificationJson(200, { saved: true });
         }
         const formDate = url.pathname.match(/^\/api\/admin\/quiz-forms\/(\d{4}-\d{2}-\d{2})$/)?.[1];
         if (formDate && isQuizDate(formDate) && request.method === 'PUT') {
           const pasted = parseBody(request.body).url;
           if (typeof pasted !== 'string' || !pasted.trim()) return gamificationError({ status: 400, code: 'QUIZ_URL_INVALID' });
-          const saved = await setQuizForm(options.db.db, quizFetch, formDate, pasted, now(), sundayRest);
+          const saved = await setQuizForm(options.db.db, quizFetch, formDate, pasted, now(), taipeiDate(now()), memberSundayRest);
           if ('error' in saved) return gamificationJson(saved.error === 'QUIZ_FORM_UNREACHABLE' ? 502 : 400, { error: { code: saved.error, retryable: saved.error === 'QUIZ_FORM_UNREACHABLE' } });
           return gamificationJson(200, { day: saved as unknown as Record<string, unknown> });
         }
@@ -842,6 +863,15 @@ export function createApiHandler(options: ApiHandlerOptions) {
         // the new title asks for it, and only a member the feature is on for gets it.
         const side = asked ?? congregationOf(options.db.db, auth.memberId);
         const quizNumbers = url.searchParams.get('metric') === 'quiz' && access().quiz;
+        // 一起答題 v2 (光佑 2026-12-13): an app that names a `side` gets my small group, 青少 or the whole church, with
+        // the privacy floor. Without `side` the answer is exactly what the app before it got, never a small group.
+        const quizSide = url.searchParams.get('side');
+        if (quizNumbers && quizSide !== null) {
+          if (!isQuizSide(quizSide)) return gamificationError({ status: 400, code: 'INVALID_SIDE' });
+          applyDueGroupRenames(options.db.db, today, now().toISOString());
+          const answering = groupAnswering(options.db.db, auth.memberId, url.searchParams.get('month') ?? today.slice(0, 7), today, quizSide, congregationOf(options.db.db, auth.memberId));
+          return 'error' in answering ? gamificationError({ status: answering.error === 'NO_SMALL_GROUP' ? 404 : 400, code: answering.error }) : gamificationJson(200, answering as unknown as Record<string, unknown>);
+        }
         const view = getGroupReading(options.db.db, auth.memberId, url.searchParams.get('month') ?? today.slice(0, 7), today, asked ?? undefined, quizNumbers ? (from, to) => quizAnswerersByDate(options.db.db, from, to, side) : undefined);
         return view ? gamificationJson(200, view as unknown as Record<string, unknown>) : gamificationError({ status: 400, code: 'INVALID_MONTH' });
       }
@@ -855,7 +885,11 @@ export function createApiHandler(options: ApiHandlerOptions) {
         return gamificationJson(200, { congregation: setCongregation(options.db.db, auth.memberId, value, now().toISOString()) });
       }
       if (request.method === 'GET' && url.pathname === '/api/me/score-history') {
-        return gamificationJson(200, getScoreHistory(options.db.db, auth.memberId, taipeiDate(now())) as unknown as Record<string, unknown>);
+        const history = getScoreHistory(options.db.db, auth.memberId, taipeiDate(now()));
+        // 答題 on the same chart (光佑 2026-12-13): one more field, only for a member with 答題; an older app ignores it.
+        if (!access().quiz) return gamificationJson(200, history as unknown as Record<string, unknown>);
+        await readPendingScores(options.db.db, quizFetch, auth.memberId, now());
+        return gamificationJson(200, { ...history, quiz: quizScoreHistory(options.db.db, auth.memberId, history.from, history.today) } as unknown as Record<string, unknown>);
       }
       if (request.method === 'GET' && url.pathname === '/api/me/devotions') {
         const dates = listDevotionDates(options.db.db, auth.memberId, url.searchParams.get('from') ?? '', url.searchParams.get('to') ?? '');

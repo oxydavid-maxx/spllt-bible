@@ -16,7 +16,11 @@ export function buildCompletionAwardMessage(event: CompletionFeedbackEvent, toda
 }
 
 /** `bottomOffset` floats the award up from just above a bottom action (the Reader's ○) instead of under the header. */
-export function CompletionAwardFeedback({ event, onFinished, bottomOffset }: { event: CompletionFeedbackEvent | null; onFinished: (operationId: string) => void; bottomOffset?: number }) {
+/** Under the award the first time narration completed a day by itself (朗讀聽完就算讀完, 光佑 2026-12-13); never again. */
+export const LISTEN_COMPLETION_NOTE = '朗讀聽完就算讀完，可在我的帳戶關掉';
+
+/** `note`: one small line under the award, for the event with that operationId only. */
+export function CompletionAwardFeedback({ event, onFinished, bottomOffset, note }: { event: CompletionFeedbackEvent | null; onFinished: (operationId: string) => void; bottomOffset?: number; note?: { operationId: string; text: string } | null }) {
   const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
   const opacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(0)).current;
@@ -48,12 +52,13 @@ export function CompletionAwardFeedback({ event, onFinished, bottomOffset }: { e
 
   if (!event || reduceMotion === null) return null;
   return <Animated.View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.container, bottomOffset !== undefined && [styles.aboveAction, { bottom: bottomOffset }], { opacity, transform: [{ translateY }] }]}>
-    <Text style={styles.label}>{buildCompletionAwardMessage(event)}</Text>
+    <Text style={styles.label}>{buildCompletionAwardMessage(event)}{note && note.operationId === event.operationId ? <Text style={styles.note}>{`\n${note.text}`}</Text> : null}</Text>
   </Animated.View>;
 }
 
 const styles = StyleSheet.create({
   container: { position: 'absolute', top: 82, left: theme.spacing.lg, right: theme.spacing.lg, alignItems: 'center', zIndex: 20 },
   aboveAction: { top: undefined, right: theme.spacing.sm, alignItems: 'flex-end' },
+  note: { fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, fontWeight: '600' },
   label: { color: theme.colors.white, backgroundColor: theme.colors.ink, borderRadius: theme.radius.chip, overflow: 'hidden', paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.sm, fontSize: theme.type.label.size, lineHeight: theme.type.label.line, fontWeight: '800' },
 });

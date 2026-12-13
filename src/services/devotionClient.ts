@@ -1,6 +1,7 @@
 import { notifyAuthExpired } from './authState';
 import { GamificationApiError } from './gamificationApiClient';
 import { withClientHeaders } from './clientInfo';
+import { readQuizScoreHistory, type QuizScoreHistory } from '../domain/quiz';
 
 /**
  * The 積分 page's 團體 / 個人 data and the 靈修 tab (維護者 2026-10-14). See server/devotionProgress.ts
@@ -43,8 +44,6 @@ export interface GroupReading {
   qualifyingDays: number;
   prizes: GroupPrizeProgress[];
   myDaysThisMonth: number;
-  /** What a day's number counts: readers, or who answered that day's questions (全教會一起答題, 2026-12-12). An older server sends none: readers. */
-  metric?: 'quiz';
 }
 
 export interface ScoreHistory {
@@ -53,6 +52,8 @@ export interface ScoreHistory {
   points: number[];
   devotions: number[];
   months: Array<{ month: string; points: number; devotionDays: number }>;
+  /** 答題積分 on the same days (光佑 2026-12-13): only for a member with 答題, from a server that knows it. */
+  quiz?: QuizScoreHistory;
 }
 
 export interface DevotionClient {
@@ -60,7 +61,7 @@ export interface DevotionClient {
   getDevotionDates(from: string, to: string): Promise<string[]>;
   setDevotion(date: string, completed: boolean): Promise<void>;
   /** Without a side, the member's own; with one, that side's numbers to look at (維護者 2026-10-20). */
-  getGroupReading(month: string, side?: Congregation, metric?: 'quiz'): Promise<GroupReading>;
+  getGroupReading(month: string, side?: Congregation): Promise<GroupReading>;
   getScoreHistory(): Promise<ScoreHistory>;
   /** Null until the member has chosen (a member from before the split is 青少 already). */
   getCongregation(): Promise<Congregation | null>;
@@ -105,7 +106,6 @@ export function parseGroupReading(value: unknown): GroupReading | null {
     month: item.month, today: item.today, todayReaders: item.todayReaders, yesterdayReaders: item.yesterdayReaders,
     days: days as GroupReading['days'], monthReads: item.monthReads, busiest: busiest ? { date: busiest.date as string, readers: busiest.readers as number } : null,
     qualifyingDays: item.qualifyingDays, prizes: prizes as GroupPrizeProgress[], myDaysThisMonth: item.myDaysThisMonth,
-    ...(item.metric === 'quiz' ? { metric: 'quiz' as const } : {}),
   };
 }
 
@@ -115,7 +115,8 @@ export function parseScoreHistory(value: unknown): ScoreHistory | null {
   if (!item.points.every(count) || !item.devotions.every(count) || item.points.length !== item.devotions.length) return null;
   const months = item.months.map((month) => { const entry = object(month); return entry && text(entry.month) && count(entry.points) && count(entry.devotionDays) ? { month: entry.month, points: entry.points, devotionDays: entry.devotionDays } : null; });
   if (months.some((month) => !month)) return null;
-  return { from: item.from as string | null, today: item.today, points: item.points as number[], devotions: item.devotions as number[], months: months as ScoreHistory['months'] };
+  const quiz = readQuizScoreHistory(item.quiz, item.points.length);
+  return { from: item.from as string | null, today: item.today, points: item.points as number[], devotions: item.devotions as number[], months: months as ScoreHistory['months'], ...(quiz ? { quiz } : {}) };
 }
 
 export function createDevotionClient(options: DevotionClientOptions): DevotionClient {
@@ -167,8 +168,8 @@ export function createDevotionClient(options: DevotionClientOptions): DevotionCl
         await readingProgressCache.setDevotion(options.memberId, date, completed);
       } catch { /* The server already accepted the change; do not roll it back on a cache error. */ }
     },
-    async getGroupReading(month, side, metric) {
-      const view = parseGroupReading((await request(`/api/points/group?month=${encodeURIComponent(month)}${side ? `&congregation=${side}` : ''}${metric ? `&metric=${metric}` : ''}`)).body);
+    async getGroupReading(month, side) {
+      const view = parseGroupReading((await request(`/api/points/group?month=${encodeURIComponent(month)}${side ? `&congregation=${side}` : ''}`)).body);
       if (!view) throw invalid();
       return view;
     },

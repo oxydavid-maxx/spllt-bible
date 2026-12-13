@@ -26,7 +26,8 @@ import { AppStoreMoveBanner } from '../../src/ui/AppStoreMoveBanner';
 import { runtimeConfig } from '../../src/config/runtime';
 import { useCompletionController } from '../../src/services/useCompletionController';
 import type { CompletionAwardEvent } from '../../src/services/completionController';
-import { CompletionAwardFeedback } from '../../src/ui/CompletionAwardFeedback';
+import { CompletionAwardFeedback, LISTEN_COMPLETION_NOTE } from '../../src/ui/CompletionAwardFeedback';
+import { useListenCompletion } from '../../src/ui/useListenCompletion';
 import { useReaderRetrySignal } from '../../src/ui/readerRetrySignal';
 import { ReadingPlanSheet } from '../../src/ui/ReadingPlanSheet';
 import { useReaderDevotion } from '../../src/ui/devotion/useReaderDevotion';
@@ -194,11 +195,17 @@ export default function ReaderScreen() {
     setSelection({ source: 'ASSIGNED', index: 0 });
   };
   const [awardEvent, setAwardEvent] = useState<CompletionAwardEvent | null>(null);
+  // The first day narration completed by itself: the award says once that this can be turned off (朗讀聽完就算讀完).
+  const [awardNote, setAwardNote] = useState<{ operationId: string; text: string } | null>(null);
+  const firstListenExplanation = useRef<(date: string) => boolean>(() => false);
   const completion = useCompletionController({
     planId,
     taskDate: selectedDate,
     canComplete: Boolean(memberId && day),
-    onAward: (event) => setAwardEvent(event),
+    onAward: (event) => {
+      if (firstListenExplanation.current(event.taskDate)) setAwardNote({ operationId: event.operationId, text: LISTEN_COMPLETION_NOTE });
+      setAwardEvent(event);
+    },
   });
   const record = completion.record;
   const readerDevotion = useReaderDevotion({
@@ -318,6 +325,16 @@ export default function ReaderScreen() {
   const completionLabel = !memberId ? '登入後完成' : !day ? '無排定讀經' : !withinCompletionWindow ? '超過補登期限' : '完成讀經';
   const completionDisabled = completionPending || (!completed && !completionFailed && (!memberId || !day || !withinCompletionWindow));
   const onComplete = () => { void completion.complete(); };
+  // 朗讀聽完就算讀完 (光佑 2026-12-13): the same complete() as the button, when every chapter of this day was listened to.
+  const listenCompletion = useListenCompletion({
+    memberId: auth.status === 'signed-in' ? memberId : null,
+    date: selectedDate,
+    references,
+    canComplete: Boolean(memberId && day) && withinCompletionWindow && !completed && !completionPending,
+    completed,
+    complete: onComplete,
+  });
+  firstListenExplanation.current = listenCompletion.takeFirstExplanation;
   const requestUndo = completion.requestUndo;
   const youVersionChapterUrl = buildYouVersionChapterUrl(selectedVersionId, currentUsfm);
   const openYouVersionChapter = () => {
@@ -377,6 +394,7 @@ export default function ReaderScreen() {
       canvasInsets={readerCanvasInsets(chrome.settledInsets)}
       narrationSpeed={narrationSpeed}
       onLastChapterNarrated={readerDevotion.onLastChapterNarrated}
+      onNarrationStatus={listenCompletion.onNarrationStatus}
       renderScreen={(reader, controls) => (
         <FullscreenReaderLayout
           reader={reader}
@@ -410,7 +428,8 @@ export default function ReaderScreen() {
           statusMessage={syncError ? '同步遇到問題，完成狀態已保留；連線後會重試。' : completionPending ? '已記錄，等待同步。同步成功後才會顯示加分。' : undefined}
           completionFeedback={<CompletionAwardFeedback
             event={readerDevotion.completionEvent ?? awardEvent}
-            onFinished={(operationId) => { readerDevotion.clearCompletionFeedback(operationId); setAwardEvent(current => current?.operationId === operationId ? null : current); }}
+            note={awardNote}
+            onFinished={(operationId) => { setAwardNote(current => current?.operationId === operationId ? null : current); readerDevotion.clearCompletionFeedback(operationId); setAwardEvent(current => current?.operationId === operationId ? null : current); }}
           />}
           canOpenYouVersion={youVersionChapterUrl !== null}
           onOpenYouVersion={openYouVersionChapter}

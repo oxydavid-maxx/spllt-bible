@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { taipeiDate } from '../../domain/gamificationV1';
-import { shortDateLabel } from '../../domain/quiz';
+import { shortDateLabel, type QuizGroupMismatch } from '../../domain/quiz';
 import { QuizApiError, type QuizFormDay } from '../../services/quizClient';
+import { GroupPicker } from '../quiz/GroupPicker';
 import { useMemberAccess } from '../quiz/accessStore';
 import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
@@ -12,7 +13,10 @@ import { adminRowStyles } from './adminRowStyles';
 /**
  * 答題表單 (光佑 2026-12-12): the teachers make a new Google Form every day, so an administrator pastes the day's
  * answer link here. The server reads the form at once, so a wrong link is refused on this page and not when the
- * members open the questions. Two weeks are listed, Monday to Saturday; there is no form on Sundays.
+ * members open the questions. Two weeks are listed, Monday to Saturday; there is no form on Sundays (a tester's list has them: 週日試答).
+ * A form that renames a small group says so on its day's card, on every visit: each old name is answered with
+ * 「改成」 or 先不改, and nothing is sent until 「確認對應」 sends the day's whole answer (光佑 2026-12-13 審查: a tap on
+ * the list must not move people). An answer that took effect is shown and cannot be changed.
  */
 export function QuizFormsEntry() {
   return <Pressable accessibilityRole="button" accessibilityLabel="答題表單" accessibilityHint="貼上每天的表單網址" onPress={() => router.push('/quiz-forms')} style={adminRowStyles.row}>
@@ -52,6 +56,18 @@ export function formErrorText(reason: unknown): string {
   return '暫時連不上表單，請稍後再按一次。';
 }
 
+/** 「應許 (5 人) 新表單沒有這個名字」. */
+export const mismatchLine = (item: { name: string; members: number }) => `${item.name} (${item.members} 人) 新表單沒有這個名字`;
+export const GROUP_RENAME_APPLIED_TEXT = '這個對應已經生效，不能再改';
+/** What is chosen on screen but not confirmed, by old name; a name not in it stands as saved. */
+type RenameChoices = Record<string, string | null>;
+const chosen = (item: QuizGroupMismatch, choices: RenameChoices | undefined) => choices && item.name in choices ? choices[item.name] : item.renameTo;
+/** The day's whole answer as 「確認對應」 sends it: every name still open, changed or not. */
+export function renameAnswers(mismatches: readonly QuizGroupMismatch[], choices: RenameChoices | undefined): Array<{ from: string; to: string | null }> {
+  return mismatches.filter((item) => !item.applied).map((item) => ({ from: item.name, to: chosen(item, choices) }));
+}
+const renamesChanged = (mismatches: readonly QuizGroupMismatch[], choices: RenameChoices | undefined) => mismatches.some((item) => !item.applied && chosen(item, choices) !== item.renameTo);
+
 export function QuizFormsPage() {
   const { client } = useMemberAccess();
   const [days, setDays] = useState<QuizFormDay[] | null>(null);
@@ -59,8 +75,11 @@ export function QuizFormsPage() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  // A pasted link that is not saved yet is not reloaded away by a downloaded update.
+  // 組名對應 chosen but not confirmed, by day. The saved answers come with the list, so they are there on every visit.
+  const [choices, setChoices] = useState<Record<string, RenameChoices>>({});
+  // A pasted link that is not saved yet is not reloaded away by a downloaded update; nor is a choice not confirmed.
   useAutoUpdateHold(Object.values(drafts).some((draft) => draft.trim().length > 0), '表單連結還沒儲存');
+  useAutoUpdateHold((days ?? []).some((day) => renamesChanged(day.groupMismatches, choices[day.date])), '組名對應還沒確認');
   const today = taipeiDate();
   const load = useCallback(() => {
     if (!client) return;
@@ -72,6 +91,7 @@ export function QuizFormsPage() {
   }, [client, today]);
   useEffect(load, [load]);
 
+  const forget = (date: string) => setChoices((current) => { const { [date]: _gone, ...rest } = current; return rest; });
   const save = async (date: string) => {
     const url = drafts[date]?.trim();
     if (!client || !url || busy) return;
@@ -79,13 +99,30 @@ export function QuizFormsPage() {
     try {
       await client.setForm(date, url);
       setDrafts((current) => ({ ...current, [date]: '' }));
+      forget(date);
       load();
     } catch (reason) { setErrors((current) => ({ ...current, [date]: formErrorText(reason) })); } finally { setBusy(null); }
+  };
+  /** Only on screen: 「改成」 one of the form's groups, or null for 先不改. Sent by 「確認對應」. */
+  const choose = (date: string, from: string, to: string | null) => setChoices((current) => ({ ...current, [date]: { ...current[date], [from]: to } }));
+  /** 「確認對應」: the day's whole answer at once, then the list is read again so the screen shows what was saved. */
+  const confirm = async (day: QuizFormDay) => {
+    if (!client || busy) return;
+    setBusy(day.date); setErrors((current) => ({ ...current, [day.date]: '' }));
+    try {
+      await client.setGroupRenames(day.date, renameAnswers(day.groupMismatches, choices[day.date]));
+      forget(day.date);
+      load();
+    } catch (reason) {
+      // Somebody else confirmed it and its day came: the choice here is dropped and the list shows what is in effect.
+      if (reason instanceof QuizApiError && reason.code === 'GROUP_RENAME_APPLIED') { forget(day.date); load(); setErrors((current) => ({ ...current, [day.date]: GROUP_RENAME_APPLIED_TEXT })); }
+      else setErrors((current) => ({ ...current, [day.date]: '沒有存到，請再按一次。' }));
+    } finally { setBusy(null); }
   };
   const remove = async (date: string) => {
     if (!client || busy) return;
     setBusy(date);
-    try { await client.removeForm(date); load(); } catch (reason) { setErrors((current) => ({ ...current, [date]: formErrorText(reason) })); } finally { setBusy(null); }
+    try { await client.removeForm(date); forget(date); load(); } catch (reason) { setErrors((current) => ({ ...current, [date]: formErrorText(reason) })); } finally { setBusy(null); }
   };
 
   return <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
@@ -121,6 +158,32 @@ export function QuizFormsPage() {
           style={[styles.button, (!drafts[day.date]?.trim() || busy !== null) && styles.buttonOff]}
         ><Text style={styles.buttonText}>{busy === day.date ? '讀取表單中…' : '儲存'}</Text></Pressable>
       </>}
+      {day.groupMismatches.map((item) => {
+        if (item.applied) return <View key={item.name} style={styles.rename}>
+          <Text style={styles.set}>{`${item.name} → ${item.renameTo ?? ''}`}</Text>
+          <Text style={styles.note}>{GROUP_RENAME_APPLIED_TEXT}</Text>
+        </View>;
+        const to = chosen(item, choices[day.date]);
+        return <View key={item.name} style={styles.rename}>
+          <Text accessibilityRole="alert" style={styles.set}>{mismatchLine(item)}</Text>
+          <Text style={styles.note}>{to !== item.renameTo ? `${to ? `要改成：${to}` : '要改回先不改'}。按「確認對應」才會存。`
+            : to ? `${shortDateLabel(day.date)} 起改成：${to}` : '先不改：這些人到那天要自己到我的帳戶重選。要一起改，選新表單的哪一組：'}</Text>
+          <GroupPicker value={to} options={day.groupOptions} onChange={(group) => choose(day.date, item.name, group)} disabled={busy !== null} />
+          {to ? <Pressable accessibilityRole="button" accessibilityLabel={`${item.name} 先不改`} disabled={busy !== null} onPress={() => choose(day.date, item.name, null)} style={styles.link}><Text style={styles.linkText}>先不改</Text></Pressable> : null}
+        </View>;
+      })}
+      {day.groupMismatches.some((item) => !item.applied) ? (() => {
+        const off = busy !== null || !renamesChanged(day.groupMismatches, choices[day.date]);
+        return <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`確認 ${shortDateLabel(day.date)} 的組名對應`}
+          accessibilityHint="按了才會存，到表單那天生效"
+          accessibilityState={{ disabled: off, busy: busy === day.date }}
+          disabled={off}
+          onPress={() => { void confirm(day); }}
+          style={[styles.button, off && styles.buttonOff]}
+        ><Text style={styles.buttonText}>確認對應</Text></Pressable>;
+      })() : null}
       {errors[day.date] ? <Text accessibilityRole="alert" style={styles.error}>{errors[day.date]}</Text> : null}
     </View>)}
   </ScrollView>;
@@ -137,6 +200,7 @@ const styles = StyleSheet.create({
   button: { minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
   buttonOff: { opacity: 0.45 },
   buttonText: { color: theme.colors.white, fontSize: theme.type.body.size, fontWeight: '800' },
+  rename: { gap: theme.spacing.xs, paddingTop: theme.spacing.sm, borderTopWidth: theme.control.hairline, borderTopColor: theme.colors.border },
   link: { minHeight: theme.control.tap, justifyContent: 'center', alignSelf: 'flex-start' },
   linkText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '700' },
   error: { color: theme.colors.danger, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
