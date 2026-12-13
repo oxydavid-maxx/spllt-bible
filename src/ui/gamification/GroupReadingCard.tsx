@@ -62,8 +62,6 @@ export function GroupReadingCard({ view, onPreviousMonth, onNextMonth, own, onVi
   const readers = new Map(view.days.map((day) => [day.date, day.readers]));
   const busiest = view.busiest?.readers ?? 0;
   const summary = monthSummary(view);
-  const firstOpen = view.prizes.findIndex((prize) => prize.achievedMonths < prize.months);
-  const currentMonthName = monthName(view.today.slice(0, 7));
   // 青少/主堂 (維護者 2026-10-17): 主堂 counts the whole church and has no group prizes.
   // A member with 答題 sees 一起答題 in this place (GroupAnswerCard, 光佑 2026-12-13); this card is reading only.
   const title = `${view.scope === 'main' ? '全教會' : '青少'}一起讀經`;
@@ -112,24 +110,45 @@ export function GroupReadingCard({ view, onPreviousMonth, onNextMonth, own, onVi
     </View>
     {summary ? <Text style={styles.summary}>{summary.lead}<Text style={styles.bold}>{summary.reads}</Text>{summary.middle}{summary.busiest ? <Text style={styles.bold}>{summary.busiest}</Text> : null}{summary.tail}</Text> : null}
 
-    {view.prizes.length ? <View style={styles.prizes}>
-      <View style={styles.prizeHeader}><Text accessibilityRole="header" style={styles.prizeTitle}>團體獎</Text><Text style={styles.prizeNote}>大家一起達成，教會買給大家</Text></View>
-      {view.prizes.map((prize, index) => {
-        const first = index === firstOpen;
-        return <View key={prize.id} style={styles.prize}>
-          <PrizeIcon icon={prize.icon} />
-          <View style={styles.prizeCopy}>
-            <View style={styles.prizeNameRow}><Text style={styles.prizeName}>{prize.name}</Text><Text style={[styles.prizeMonths, first && styles.prizeMonthsActive]}>{`${prize.achievedMonths}/${prize.months} 個月`}</Text></View>
-            <Text style={styles.prizeRule}>{prizeRule(prize, view.qualifyingDays, index === 0)}</Text>
-            <View style={styles.bar}><View style={[styles.barFill, { width: `${Math.round(prizeProgress(prize) * 100)}%` }, !first && styles.barFillQuiet]} /></View>
-            <Text style={styles.prizeLine}>{`${currentMonthName}已有 `}<Text style={styles.bold}>{prize.qualifiedThisMonth}</Text>{`/${prize.members} 人讀滿 ${view.qualifyingDays} 天`}</Text>
-            {first && !onlyLooking ? <Text style={styles.prizeMine}>{myPrizeLine(view.myDaysThisMonth, view.qualifyingDays)}</Text> : null}
-          </View>
-        </View>;
-      })}
-    </View> : null}
+    <GroupPrizes view={view} onlyLooking={onlyLooking} divided />
     </View>
   </View>;
+}
+
+/**
+ * 團體獎: the prizes the church buys when enough 青少 read fifteen days in a month, and how many days I have this month.
+ * One block, drawn in the reading card and, for a member with 答題, alone under 一起答題 (GroupPrizeCard): the same
+ * rows from the same read, so the two never differ. Nothing when the side has no prizes (主堂).
+ */
+function GroupPrizes({ view, onlyLooking, divided }: { view: GroupReading; onlyLooking: boolean; /** Under the reading card's numbers: a line above. */ divided: boolean }) {
+  if (!view.prizes.length) return null;
+  const firstOpen = view.prizes.findIndex((prize) => prize.achievedMonths < prize.months);
+  const currentMonthName = monthName(view.today.slice(0, 7));
+  return <View style={divided ? styles.prizes : styles.prizesAlone}>
+    <View style={styles.prizeHeader}><Text accessibilityRole="header" style={styles.prizeTitle}>團體獎</Text><Text style={styles.prizeNote}>大家一起達成，教會買給大家</Text></View>
+    {view.prizes.map((prize, index) => {
+      const first = index === firstOpen;
+      return <View key={prize.id} style={styles.prize}>
+        <PrizeIcon icon={prize.icon} />
+        <View style={styles.prizeCopy}>
+          <View style={styles.prizeNameRow}><Text style={styles.prizeName}>{prize.name}</Text><Text style={[styles.prizeMonths, first && styles.prizeMonthsActive]}>{`${prize.achievedMonths}/${prize.months} 個月`}</Text></View>
+          <Text style={styles.prizeRule}>{prizeRule(prize, view.qualifyingDays, index === 0)}</Text>
+          <View style={styles.bar}><View style={[styles.barFill, { width: `${Math.round(prizeProgress(prize) * 100)}%` }, !first && styles.barFillQuiet]} /></View>
+          <Text style={styles.prizeLine}>{`${currentMonthName}已有 `}<Text style={styles.bold}>{prize.qualifiedThisMonth}</Text>{`/${prize.members} 人讀滿 ${view.qualifyingDays} 天`}</Text>
+          {first && !onlyLooking ? <Text style={styles.prizeMine}>{myPrizeLine(view.myDaysThisMonth, view.qualifyingDays)}</Text> : null}
+        </View>
+      </View>;
+    })}
+  </View>;
+}
+
+/**
+ * The prizes alone, in a card of their own under 一起答題 (光佑 2026-12-13 審查): a 青少 member with 答題 sees answering
+ * in the reading card's place and must not lose the prizes that card held. No readers, no calendar.
+ */
+export function GroupPrizeCard({ view }: { view: GroupReading }) {
+  if (!view.prizes.length) return null;
+  return <View style={styles.card} accessibilityLabel="團體獎"><GroupPrizes view={view} onlyLooking={false} divided={false} /></View>;
 }
 
 /** Shared with 一起答題 (GroupAnswerCard): the same card, tiles and month row, so the two never drift apart. */
@@ -171,6 +190,7 @@ export const groupCardStyles = StyleSheet.create({
   summary: { color: theme.colors.ink, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
   bold: { fontWeight: '800' },
   prizes: { borderTopWidth: theme.control.hairline, borderTopColor: theme.colors.border, paddingTop: theme.spacing.md, gap: theme.spacing.md },
+  prizesAlone: { gap: theme.spacing.md },
   prizeHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
   prizeTitle: { flex: 1, color: theme.colors.ink, fontSize: 17, lineHeight: 24, fontWeight: '800' },
   prizeNote: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },

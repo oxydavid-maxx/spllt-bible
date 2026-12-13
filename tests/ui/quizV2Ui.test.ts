@@ -10,7 +10,10 @@ vi.mock('react-native-svg', () => { const el = (name: string) => (props: { child
 
 import type { GroupAnsweringView } from '../../src/domain/quiz';
 import { parseScoreHistory, type ScoreHistory } from '../../src/services/devotionClient';
-import { GroupAnswerCard } from '../../src/ui/gamification/GroupAnswerCard';
+import type { GroupReading } from '../../src/services/devotionClient';
+import type { QuizClient } from '../../src/services/quizClient';
+import { ANSWERING_UNREAD_TEXT, GroupAnswerCard, GroupAnswerSection } from '../../src/ui/gamification/GroupAnswerCard';
+import { GroupPrizeCard, GroupReadingCard } from '../../src/ui/gamification/GroupReadingCard';
 import { ScoreHistoryCard } from '../../src/ui/gamification/ScoreHistoryCard';
 import { answerSides, answerTitle, answerTrend, answersLine, dotReadout, HIDDEN_COUNT, nearestDot, SUNDAY_COUNT, tileValue } from '../../src/ui/gamification/groupAnswerModel';
 import { quizDaysLine, quizHistoryView } from '../../src/ui/gamification/scoreHistoryModel';
@@ -194,7 +197,7 @@ describe('一起答題卡：只寫人數加每天走勢', () => {
     expect(asked).toEqual(['main']);
   });
 
-  it('積分頁：有答題的人只讀一起答題 (一個請求)，讀經那張卡不再有答題的日曆分支', () => {
+  it('積分頁：有答題的人讀一起答題 (一個請求)，讀經那張卡的人數和日曆不讀；讀經那張卡不再有答題的日曆分支', () => {
     const page = source('app/(tabs)/progress.tsx');
     expect(page).toContain('<GroupAnswerSection');
     expect(page).toContain("scope !== 'me' || quizOn) return;");
@@ -202,6 +205,72 @@ describe('一起答題卡：只寫人數加每天走勢', () => {
     expect(source('src/ui/gamification/GroupReadingCard.tsx')).not.toContain("metric === 'quiz'");
     expect(source('src/services/devotionClient.ts')).not.toContain('metric');
     expect(source('src/services/quizClient.ts')).toContain('/api/points/group?metric=quiz&side=${side}&month=${month}');
+  });
+
+  it('第一次讀不到：不是整塊空白，寫「沒有讀到…請再按一次」和重試按鈕；按了再讀一次', async () => {
+    let fail = true;
+    const getGroupAnswering = vi.fn(async () => { if (fail) throw new Error('offline'); return groupView; });
+    const props = { client: { getGroupAnswering } as unknown as QuizClient, own: 'youth' as const, today: '2026-12-10', firstMonth: '2026-11', active: true, refreshKey: 0 };
+    let tree!: TestRenderer.ReactTestRenderer;
+    await act(async () => { tree = TestRenderer.create(React.createElement(GroupAnswerSection, props)); });
+    expect(ANSWERING_UNREAD_TEXT).toBe('沒有讀到一起答題的人數，請再按一次。');
+    expect(tree.root.findAll((node) => String(node.type) === 'Text' && node.props.accessibilityRole === 'alert').map(textOf)).toEqual([ANSWERING_UNREAD_TEXT]);
+    expect(texts(tree)).toContain('一起答題');
+    const retry = () => tree.root.find((node) => String(node.type) === 'Pressable' && node.props.accessibilityLabel === '再試一次');
+    // Still failing: the line stays.
+    await act(async () => { retry().props.onPress(); });
+    expect(getGroupAnswering).toHaveBeenCalledTimes(2);
+    expect(texts(tree)).toContain(ANSWERING_UNREAD_TEXT);
+    fail = false;
+    await act(async () => { retry().props.onPress(); });
+    expect(getGroupAnswering).toHaveBeenCalledTimes(3);
+    expect(texts(tree)).toContain('應許一起答題');
+    expect(texts(tree)).not.toContain(ANSWERING_UNREAD_TEXT);
+    // Numbers already on screen stay when a later read fails (a return to the app): no first-read line then.
+    fail = true;
+    await act(async () => { tree.update(React.createElement(GroupAnswerSection, { ...props, refreshKey: 1 })); });
+    expect(texts(tree)).toContain('應許一起答題');
+    expect(texts(tree)).not.toContain(ANSWERING_UNREAD_TEXT);
+  });
+});
+
+describe('團體獎：有答題的青少成員照舊看得到', () => {
+  const youthReading: GroupReading = {
+    scope: 'youth', month: '2026-12', today: '2026-12-10', todayReaders: 12, yesterdayReaders: 14,
+    days: [{ date: '2026-12-09', readers: 14 }, { date: '2026-12-10', readers: 12 }], monthReads: 131, busiest: { date: '2026-12-09', readers: 14 }, qualifyingDays: 15,
+    prizes: [{ id: 'beanbag', name: '新的懶骨頭', icon: 'beanbag', members: 15, months: 2, qualifiedThisMonth: 4, achievedMonths: 1 }, { id: 'sofa', name: '新沙發', icon: 'sofa', members: 25, months: 3, qualifiedThisMonth: 4, achievedMonths: 0 }],
+    myDaysThisMonth: 6,
+  };
+  const prizeLines = (tree: TestRenderer.ReactTestRenderer) => { const all = texts(tree); return all.slice(all.indexOf('團體獎')); };
+
+  it('獎品區塊跟讀經那張卡裡的一模一樣 (同一個元件、同一份資料)，只是沒有讀經人數和日曆', () => {
+    const card = render(React.createElement(GroupReadingCard, { view: youthReading, own: 'youth' }));
+    const alone = render(React.createElement(GroupPrizeCard, { view: youthReading }));
+    expect(texts(alone)).toEqual(prizeLines(card));
+    expect(texts(alone)).toContain('團體獎');
+    expect(texts(alone)).toContain('新的懶骨頭');
+    expect(texts(alone)).toContain('1/2 個月');
+    expect(texts(alone)).toContain('12 月已有 4/15 人讀滿 15 天');
+    // 我這個月讀了幾天, as the reading card says it.
+    expect(texts(alone).some((line) => line.includes('6'))).toBe(true);
+    const shown = texts(alone).join('｜');
+    for (const absent of ['一起讀經', '人讀了', '每一格是那天讀經的人數', '不到 2 人', '昨天']) expect(shown).not.toContain(absent);
+    expect(alone.root.findAll((node) => String(node.type) === 'Pressable')).toHaveLength(0);
+    const source_ = source('src/ui/gamification/GroupReadingCard.tsx');
+    expect(source_.match(/<GroupPrizes /g)).toHaveLength(2);
+  });
+
+  it('沒有獎品 (主堂) 就不畫', () => {
+    expect(render(React.createElement(GroupPrizeCard, { view: { ...youthReading, scope: 'main', prizes: [] } })).toJSON()).toBeNull();
+  });
+
+  it('積分頁：有答題的青少成員另外讀自己那一邊這個月的 getGroupReading，只畫獎品；主堂不讀', () => {
+    const page = source('app/(tabs)/progress.tsx');
+    expect(page).toContain("scope !== 'me' || !quizOn || ownSide !== 'youth') return;");
+    expect(page).toContain('devotionClient.getGroupReading(today.slice(0, 7))');
+    expect(page).toMatch(/<GroupAnswerSection[^\n]*\/>\s*\{ownSide === 'youth' && groupPrizes\?\.scope === 'youth' \? <GroupPrizeCard view=\{groupPrizes\} \/> : null\}/);
+    // A member signing out takes their prize numbers with them.
+    expect(page).toMatch(/setGroupReading\(null\); setGroupPrizes\(null\);/);
   });
 });
 

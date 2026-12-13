@@ -60,7 +60,12 @@
 
 - 管理者貼上當天表單的作答連結並儲存；後端當下就讀一次表單，連結不對、讀不到選擇題、連不上都會在這一頁說明，不會等到大家打開才發現。
 - 列出本週一起兩週、週一到週六；週日沒有表單 (測試者的清單有週日，見「週日試答」)。貼錯可以「拿掉，重新貼」。
-- 貼的表單改了組名 (2026-12-13)：儲存後，那一天的卡片列出對不上的組名，例「應許 (5 人) 新表單沒有這個名字」，每一列可以選新表單的某一組 (「12/9 (三) 起改成：應許之地」) 或「先不改」。選了的到那份表單的日期 (台北) 才生效：那些人的小組改成新名字，這個小組過去的答題人數也跟著新名字，沒有人需要重選。先不改的人，到那天在帳戶頁看到「請重選」。
+- 表單改了組名 (2026-12-13)：那一天的卡片列出對不上的組名，例「應許 (5 人) 新表單沒有這個名字」；這些跟著清單一起回來，不是只有剛貼完那一下，離開頁面再回來還在、還能答。每一列在下拉選新表單的某一組，或「先不改」；**選了不會存**，那一列寫「要改成：應許之地。按「確認對應」才會存。」。卡片最下面一顆「確認對應」，一次送那份表單的整份對應 (沒動的照已存的送)；沒有改動時按不了。存好後那一列寫「12/9 (三) 起改成：應許之地」。
+- 對應到那份表單的日期 (台北) 才生效：那些人的小組改成新名字，這個小組過去的答題人數也跟著新名字，沒有人需要重選。先不改的人，到那天在帳戶頁看到「請重選」。
+- 已經生效的對應不能再改：那一列寫「應許 → 應許之地」「這個對應已經生效，不能再改」，沒有下拉。送出時後端發現其中一個已經生效 (別人先確認了) 會整份拒絕 (409 `GROUP_RENAME_APPLIED`)，畫面寫同一句話並重讀清單。
+- 重貼或拿掉某一天的表單：那一天還沒生效的對應一起刪掉 (那是針對原來那份表單答的)，新表單對不上的組名重新問一次；已經生效的留著。
+- 生效時再驗一次：新名字要在那一天表單現在的選項裡 (老師貼完之後可能又改了表單)。不在就不套用，那筆對應拿掉，後端記一行 `QUIZ_GROUP_RENAME_SKIPPED date=… reason=NEW_NAME_NOT_ON_FORM` (不含組名)，卡片重新問，那些人看到「請重選」。
+- 日期已經過了的表單不再問今天的組名，只列當時生效的對應。
 
 ### 我的小組 (2026-12-13，`src/ui/quiz/SmallGroupSetting.tsx`、`GET|PUT /api/me/quiz-identity`)
 
@@ -112,6 +117,7 @@
 
 - **小組不在答題頁改** (光佑 2026-12-13)：「應該是在系統裡面改…按自己的右上角」。答題頁原本的「答題的名字和小組」面板拿掉；小組只在我的帳戶改，其他地方只顯示。這一版也不做改名字 (送表單的名字是加入時填的)。
 - **組名改了不自動猜** (光佑 2026-12-13)：表單改了組名，由管理者貼表單時一組一組回答「改成哪一組」或「先不改」；App 不用舊名字送出，也不自己對名字。
+- **組名對應要按「確認對應」才送，生效後不能改** (光佑 2026-12-13 審查)：對應會把一整組人和他們過去的答題紀錄一起改名，點一下下拉就生效太容易按錯；生效之後舊名字底下已經沒有人，改回去分不出哪些人原本是這一組，所以不給改，要改的人自己到我的帳戶重選。
 
 - **不用 Google API**：後端代送表單的公開頁面，老師照原來的方式出題、試算表照舊計分，不用另外申請或維護 API 權限。(光佑 2026-12-12)
 - **不把答題積分加進讀經積分**：兩個數字分開顯示，不顯示總積分。(光佑 2026-12-12)
@@ -137,7 +143,7 @@
 ## 資料與後端
 
 - `quiz_forms` (日期 → 表單網址與讀到的題目)、`quiz_submissions` (每人每天一份答案、分數、答錯題)、`quiz_send_attempts` (送出中、或沒等到表單回應的那一次；POST 之前先寫)、`quiz_members` (填在表單上的名字和小組、邀請碼狀態)。刪除帳號時依 `member_id` 一起刪。
-- API：`GET /api/quiz/today`、`GET /api/quiz/status`、`POST /api/quiz/<日期>/answers`、`GET|PUT /api/me/quiz-identity`、`GET /api/me/quiz-summary` (舊版相容)、`PUT /api/admin/quiz-forms/<日期>/group-renames`、`GET /api/points/group?metric=quiz&side=…`、`GET /api/me/score-history` 的 `quiz` 欄位、`PUT /api/me/join`、`POST /api/me/invite`、`POST /api/me/join/replay`、`GET|PUT|DELETE /api/admin/quiz-forms`。`GET /api/me/profile` 多回一個 `access` (看得到哪些分頁)，舊版 App 不讀它。
+- API：`GET /api/quiz/today`、`GET /api/quiz/status`、`POST /api/quiz/<日期>/answers`、`GET|PUT /api/me/quiz-identity`、`GET /api/me/quiz-summary` (舊版相容)、`PUT /api/admin/quiz-forms/<日期>/group-renames` (`{ renames: [{ from, to }] }`，一次整份)、`GET /api/points/group?metric=quiz&side=…`、`GET /api/me/score-history` 的 `quiz` 欄位、`PUT /api/me/join`、`POST /api/me/invite`、`POST /api/me/join/replay`、`GET|PUT|DELETE /api/admin/quiz-forms`。`GET /api/me/profile` 多回一個 `access` (看得到哪些分頁)，舊版 App 不讀它。
 - 假資料後端 (`QINGMU_FIXTURE_QUIZ=canned`，`server/fixtureQuiz.ts`)：表單的三個頁面用存好的副本回答，模擬器流程不會連到 Google。
 
 ## 守住它的測試
@@ -146,6 +152,7 @@
 - `tests/server/quiz.test.ts`：非測試者拿不到新功能、沒邀請碼只回讀經、邀請碼、表單網址、送出失敗與重送、沒等到回應時不自己重送、必答題、表單的小組名單、分數補讀、舊版 App 登入的新會員、讀經和答題分數分開、全教會一起答題的人數、刪除帳號。
 - `tests/integration/quizAppToServer.test.ts`：App 的 client 走到後端再到表單。
 - `tests/ui/quizModel.test.ts`、`tests/ui/quizTabs.test.ts`：頁面上的字、分頁列 (四格、紅點、只有讀經時的邀請碼列)。
+- `tests/server/quizV2.test.ts`「組名對應」、`tests/ui/quizFormsPage.test.ts`：按「確認對應」才送整份、已生效的回 409 且畫面寫不能再改、重貼或拿掉表單時刪掉還沒生效的對應、生效時再驗一次、清單帶回對不上的組名和已存的對應。
 - iOS 流程 `.maestro/ios/44-quiz.yaml`、`44-reading-only.yaml`。
 
 ## 規劃中

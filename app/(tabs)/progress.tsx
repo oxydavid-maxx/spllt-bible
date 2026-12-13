@@ -11,7 +11,7 @@ import { ActionSheet } from '../../src/ui/gamification/ActionSheet';
 import { FriendQrPanel } from '../../src/ui/gamification/FriendQrPanel';
 import { PeopleList } from '../../src/ui/gamification/PeopleList';
 import { RedemptionList } from '../../src/ui/gamification/RedemptionList';
-import { GroupReadingCard } from '../../src/ui/gamification/GroupReadingCard';
+import { GroupPrizeCard, GroupReadingCard } from '../../src/ui/gamification/GroupReadingCard';
 import { GroupAnswerSection } from '../../src/ui/gamification/GroupAnswerCard';
 import { useAccessSnapshot, useQuizClient } from '../../src/ui/quiz/accessStore';
 import { ScoreHistoryCard } from '../../src/ui/gamification/ScoreHistoryCard';
@@ -217,7 +217,7 @@ export default function ProgressScreen() {
     setSheet(preserveScanner ? 'scan' : null);
     if (!preserveView) {
       setProfileStale(Boolean(ownProfile)); setRewards(null); setRedemptions([]); setPrimaryReady(Boolean(ownProfile));
-      setShelfRewards(null); setGroupReading(null); groupCache.current.clear(); otherRewardsCache.current.clear(); setGroupTapped(null); setGroupMonthFrom(null); setGroupMonthFailed(null); setScoreHistory(null);
+      setShelfRewards(null); setGroupReading(null); setGroupPrizes(null); groupCache.current.clear(); otherRewardsCache.current.clear(); setGroupTapped(null); setGroupMonthFrom(null); setGroupMonthFailed(null); setScoreHistory(null);
     }
     if (!preserveScanner) { scannerActivityRequest.current = null; resumeScannerAfterActivity.current = false; }
   }, [client, session, stopPrefetch]);
@@ -483,6 +483,9 @@ export default function ProgressScreen() {
   const quizOn = useAccessSnapshot().access.quiz;
   const quizClient = useQuizClient();
   const groupReadingAhead = useRef(new Set<string>());
+  // 團體獎 stays for a 青少 member with 答題 (光佑 2026-12-13 審查): the reading card's own read, my side, this month,
+  // of which only the prizes are drawn under 一起答題. 主堂 has no prizes, so nothing is read for it.
+  const [groupPrizes, setGroupPrizes] = useState<GroupReading | null>(null);
   // The month shown before a ‹ › tap whose numbers have not come yet; a failed read goes back to it.
   const [groupMonthFrom, setGroupMonthFrom] = useState<string | null>(null);
   const groupMonthFromRef = useRef(groupMonthFrom); groupMonthFromRef.current = groupMonthFrom;
@@ -545,6 +548,13 @@ export default function ProgressScreen() {
     });
     return () => { active = false; };
   }, [devotionClient, session, scope, focused, primaryReady, secondaryRefresh, groupMonth, groupSide, isViewLive, ownSide, groupTaps, quizOn]);
+  useEffect(() => {
+    if (!devotionClient || !session || !focused || !primaryReady || scope !== 'me' || !quizOn || ownSide !== 'youth') return;
+    let active = true; const generation = viewGeneration.current;
+    // A read that fails leaves what is on screen (nothing, the first time), as the reading card's own first read does.
+    void devotionClient.getGroupReading(today.slice(0, 7)).then((value) => { if (active && isViewLive(generation)) setGroupPrizes(value); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [devotionClient, session, scope, focused, primaryReady, secondaryRefresh, isViewLive, ownSide, quizOn, today]);
   const viewGroup = (side: Congregation) => { setGroupFailed(null); setGroupMonthFailed(null); setGroupTapped(side); setGroupSide(side === ownSide ? null : side); setGroupTaps((taps) => taps + 1); };
   // After a change of side (here, on 我的帳戶, or on another phone) the page reads everything again for the new
   // side: its group numbers, its prizes, and the profile, whose target from the side left behind is gone.
@@ -744,7 +754,10 @@ export default function ProgressScreen() {
           <SectionHeader title="團體" />
           {/* Where I count, said once with its own 改 (維護者 2026-10-20): a wrong side shows up here, in the numbers. */}
           {ownSide ? <CongregationLineView variant="points" congregation={congregation} /> : null}
-          {quizOn ? <GroupAnswerSection client={quizClient} own={ownSide} today={today} firstMonth={groupFirstMonth} active={focused && primaryReady && appForeground} refreshKey={secondaryRefresh} /> : groupReading ? <GroupReadingCard
+          {quizOn ? <>
+            <GroupAnswerSection client={quizClient} own={ownSide} today={today} firstMonth={groupFirstMonth} active={focused && primaryReady && appForeground} refreshKey={secondaryRefresh} />
+            {ownSide === 'youth' && groupPrizes?.scope === 'youth' ? <GroupPrizeCard view={groupPrizes} /> : null}
+          </> : groupReading ? <GroupReadingCard
             view={groupReading}
             own={ownSide}
             onView={ownSide ? viewGroup : undefined}

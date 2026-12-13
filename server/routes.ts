@@ -34,7 +34,7 @@ import { createBulletinPhoneCopies } from './bulletinsResize';
 import { issueBulletinCookie, readBulletinCookie } from './bulletinAccess';
 import { readAdminLinks } from './adminLinks';
 import { JOIN_SCREEN_HEADER } from '../src/domain/quiz';
-import { acceptInvite, applyDueGroupRenames, ensureQuizSchema, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinMember, listQuizForms, memberAccess, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, setGroupRename, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
+import { acceptInvite, applyDueGroupRenames, ensureQuizSchema, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinMember, listQuizForms, memberAccess, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
 import type { FormFetch } from './quizForm';
 import { createDeviceSession, isLegacySessionRevoked, isMemberEnabled, resolveDeviceSession, revokeSession } from './mobileSessions';
 import {
@@ -441,7 +441,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
       let on = false;
       try { on = parseBody(request.body).tester === true; } catch { return json(400, { error: 'INVALID_JSON' }); }
       quizSettings.testerMemberIds = [...quizSettings.testerMemberIds.filter((id) => id !== fixture.memberId), ...(on ? [fixture.memberId] : [])];
-      if (on) await setQuizForm(options.db.db, quizFetch, taipeiDate(now()), fixture.formUrl, now(), sundayRest);
+      if (on) await setQuizForm(options.db.db, quizFetch, taipeiDate(now()), fixture.formUrl, now(), taipeiDate(now()), sundayRest);
       return json(200, { tester: on });
     }
     if (request.method === 'POST' && url.pathname === '/api/device/reminders/revoke') {
@@ -740,20 +740,21 @@ export function createApiHandler(options: ApiHandlerOptions) {
         if (url.pathname === '/api/admin/quiz-forms' && request.method === 'GET') {
           const from = url.searchParams.get('from') ?? '', to = url.searchParams.get('to') ?? '';
           if (!isQuizDate(from) || !isQuizDate(to) || from > to || Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`) > 31 * 86_400_000) return gamificationError({ status: 400, code: 'INVALID_DATE_RANGE' });
-          return gamificationJson(200, { days: listQuizForms(options.db.db, from, to, memberSundayRest) });
+          return gamificationJson(200, { days: listQuizForms(options.db.db, from, to, taipeiDate(now()), memberSundayRest) });
         }
-        // A pasted form that renames a small group: 「改成」 one of its own groups, or take that back (`to` null).
+        // A form that renames a small group: 「確認對應」 sends the day's whole answer, each old name 「改成」 one of the
+        // form's own groups or left alone (`to` null). An answer already in effect cannot be changed (409).
         const renameDate = url.pathname.match(/^\/api\/admin\/quiz-forms\/(\d{4}-\d{2}-\d{2})\/group-renames$/)?.[1];
         if (renameDate && isQuizDate(renameDate) && request.method === 'PUT') {
           const body = parseBody(request.body);
-          const saved = setGroupRename(options.db.db, renameDate, body.from, body.to ?? null, taipeiDate(now()), now().toISOString());
-          return 'error' in saved ? gamificationError({ status: saved.error === 'QUIZ_FORM_MISSING' ? 404 : 400, code: saved.error }) : gamificationJson(200, { saved: true });
+          const saved = setGroupRenames(options.db.db, renameDate, body.renames, taipeiDate(now()), now().toISOString());
+          return 'error' in saved ? gamificationError({ status: saved.error === 'QUIZ_FORM_MISSING' ? 404 : saved.error === 'GROUP_RENAME_APPLIED' ? 409 : 400, code: saved.error }) : gamificationJson(200, { saved: true });
         }
         const formDate = url.pathname.match(/^\/api\/admin\/quiz-forms\/(\d{4}-\d{2}-\d{2})$/)?.[1];
         if (formDate && isQuizDate(formDate) && request.method === 'PUT') {
           const pasted = parseBody(request.body).url;
           if (typeof pasted !== 'string' || !pasted.trim()) return gamificationError({ status: 400, code: 'QUIZ_URL_INVALID' });
-          const saved = await setQuizForm(options.db.db, quizFetch, formDate, pasted, now(), memberSundayRest);
+          const saved = await setQuizForm(options.db.db, quizFetch, formDate, pasted, now(), taipeiDate(now()), memberSundayRest);
           if ('error' in saved) return gamificationJson(saved.error === 'QUIZ_FORM_UNREACHABLE' ? 502 : 400, { error: { code: saved.error, retryable: saved.error === 'QUIZ_FORM_UNREACHABLE' } });
           return gamificationJson(200, { day: saved as unknown as Record<string, unknown> });
         }

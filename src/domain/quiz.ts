@@ -102,8 +102,11 @@ export interface QuizMonthSummary { month: string; readingPoints: number; quizPo
 
 /** 我的帳戶「我的小組」 (光佑 2026-12-13): the only place the small group is changed. */
 export interface QuizIdentitySetting { identity: QuizIdentityView; groupOptions: string[]; /** The saved group is no longer on the list: 「請重選」. */ stale: boolean; }
-/** A saved group a pasted form does not list, and what the administrator answered (null: 先不改). */
-export interface QuizGroupMismatch { name: string; members: number; renameTo: string | null; }
+/**
+ * A saved group a day's form does not list, and what the administrator answered (null: 先不改). `applied`: the
+ * answer took effect on the form's day and cannot be changed (nobody holds the old name any more).
+ */
+export interface QuizGroupMismatch { name: string; members: number; renameTo: string | null; applied: boolean; }
 
 /** 答題 on the 積分 page's chart: `points[i]` is the running 答題積分 on the same day as the reading line's `points[i]`. */
 export interface QuizScoreHistory { points: number[]; months: Array<{ month: string; points: number; answeredDays: number; formDays: number }>; }
@@ -170,7 +173,7 @@ export function readQuizIdentitySetting(value: unknown): QuizIdentitySetting | n
 
 export function readQuizGroupMismatches(value: unknown): QuizGroupMismatch[] {
   return (Array.isArray(value) ? value : []).map(object).filter((item): item is Record<string, unknown> => item !== null && typeof item.name === 'string')
-    .map((item) => ({ name: item.name as string, members: numberOrNull(item.members) ?? 0, renameTo: typeof item.renameTo === 'string' ? item.renameTo : null }));
+    .map((item) => ({ name: item.name as string, members: numberOrNull(item.members) ?? 0, renameTo: typeof item.renameTo === 'string' ? item.renameTo : null, applied: item.applied === true }));
 }
 
 const count = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0;

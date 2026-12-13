@@ -11,8 +11,8 @@ export class QuizApiError extends Error {
   constructor(readonly code: string, readonly retryable: boolean, readonly status: number, readonly missing: number[] = []) { super(code); }
 }
 
-export interface QuizFormDay { date: string; url: string | null; title: string | null; questionCount: number | null; }
-export interface QuizFormSaved { groupOptions: string[]; groupMismatches: QuizGroupMismatch[]; }
+/** `groupOptions`, `groupMismatches`: the form's own small groups, and the saved groups it does not list with what was answered. */
+export interface QuizFormDay { date: string; url: string | null; title: string | null; questionCount: number | null; groupOptions: string[]; groupMismatches: QuizGroupMismatch[]; }
 
 export interface QuizClientOptions { baseUrl: string; token: string; memberId: string; fetchImpl?: typeof fetch; timeoutMs?: number; }
 
@@ -80,15 +80,16 @@ export function createQuizClient(options: QuizClientOptions) {
       const days = object(await request(`/api/admin/quiz-forms?from=${from}&to=${to}`))?.days;
       if (!Array.isArray(days)) throw invalid();
       return days.map(object).filter((item): item is Record<string, unknown> => item !== null && typeof item.date === 'string')
-        .map((item) => ({ date: item.date as string, url: typeof item.url === 'string' ? item.url : null, title: typeof item.title === 'string' ? item.title : null, questionCount: typeof item.questionCount === 'number' ? item.questionCount : null }));
+        .map((item) => ({ date: item.date as string, url: typeof item.url === 'string' ? item.url : null, title: typeof item.title === 'string' ? item.title : null, questionCount: typeof item.questionCount === 'number' ? item.questionCount : null,
+          groupOptions: Array.isArray(item.groupOptions) ? item.groupOptions.filter((group): group is string => typeof group === 'string') : [], groupMismatches: readQuizGroupMismatches(item.groupMismatches) }));
     },
-    /** Resolves with the saved small groups the pasted form does not list (and its own groups to rename them to). */
-    async setForm(date: string, url: string): Promise<QuizFormSaved> {
-      const saved = object(object(await request(`/api/admin/quiz-forms/${date}`, { method: 'PUT', body: { url }, timeoutMs: 30_000 }))?.day);
-      return { groupOptions: Array.isArray(saved?.groupOptions) ? saved.groupOptions.filter((item): item is string => typeof item === 'string') : [], groupMismatches: readQuizGroupMismatches(saved?.groupMismatches) };
-    },
-    /** 「改成」 a group of the form pasted for `date`, from that day on; `to` null is 先不改. */
-    async setGroupRename(date: string, from: string, to: string | null): Promise<void> { await request(`/api/admin/quiz-forms/${date}/group-renames`, { method: 'PUT', body: { from, to } }); },
+    /** The list is read again afterwards: it says which saved small groups the pasted form does not list. */
+    async setForm(date: string, url: string): Promise<void> { await request(`/api/admin/quiz-forms/${date}`, { method: 'PUT', body: { url }, timeoutMs: 30_000 }); },
+    /**
+     * 「確認對應」: the whole answer for the form of `date`, each old name 「改成」 one of that form's groups from that
+     * day on, or `to` null (先不改). Refused whole with GROUP_RENAME_APPLIED (409) when one is already in effect.
+     */
+    async setGroupRenames(date: string, renames: ReadonlyArray<{ from: string; to: string | null }>): Promise<void> { await request(`/api/admin/quiz-forms/${date}/group-renames`, { method: 'PUT', body: { renames } }); },
     async removeForm(date: string): Promise<void> { await request(`/api/admin/quiz-forms/${date}`, { method: 'DELETE' }); },
   };
 }

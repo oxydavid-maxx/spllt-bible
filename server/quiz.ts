@@ -201,27 +201,54 @@ export function quizIdentityView(db: DatabaseSync, memberId: string, date: strin
 // ── a form that renames a small group ───────────────────────────────────────────────────────────────────────
 
 /**
- * Saved groups the pasted form does not list, with how many members hold each (光佑 2026-12-13). An administrator
- * answers each with 「改成：<新表單的某一組>」 or leaves it; a name already answered for this form is not asked again.
+ * Saved groups the day's form does not list, with how many members hold each (光佑 2026-12-13), and what an
+ * administrator answered: 「改成：<那份表單的某一組>」 or nothing yet. An answer that took effect stays listed as
+ * `applied` (nobody holds the old name any more: 0 members), so the page can say it cannot be changed. A form whose
+ * day is over is not asked about today's names: only what took effect on it is listed.
  */
-export function groupMismatches(db: DatabaseSync, date: string, options: readonly string[]): QuizGroupMismatch[] {
+export function groupMismatches(db: DatabaseSync, date: string, options: readonly string[], today: string): QuizGroupMismatch[] {
   if (options.length === 0) return [];
-  const answered = new Map((db.prepare('SELECT old_name, new_name FROM quiz_group_renames WHERE effective_date = ?').all(date) as Array<{ old_name: string; new_name: string }>).map((row) => [row.old_name, row.new_name]));
-  const rows = db.prepare('SELECT small_group AS name, COUNT(*) AS members FROM quiz_members WHERE small_group IS NOT NULL GROUP BY small_group ORDER BY small_group').all() as Array<{ name: string; members: number }>;
-  return rows.filter((row) => !options.includes(row.name)).map((row) => ({ name: row.name, members: Number(row.members), renameTo: answered.get(row.name) ?? null }));
+  const answers = db.prepare('SELECT old_name, new_name, applied_at FROM quiz_group_renames WHERE effective_date = ?').all(date) as Array<{ old_name: string; new_name: string; applied_at: string | null }>;
+  const answered = new Map(answers.filter((row) => row.applied_at === null).map((row) => [row.old_name, row.new_name]));
+  const held = date < today ? [] : db.prepare('SELECT small_group AS name, COUNT(*) AS members FROM quiz_members WHERE small_group IS NOT NULL GROUP BY small_group').all() as Array<{ name: string; members: number }>;
+  const open = held.filter((row) => !options.includes(row.name)).map((row) => ({ name: row.name, members: Number(row.members), renameTo: answered.get(row.name) ?? null, applied: false }));
+  const applied = answers.filter((row) => row.applied_at !== null && !open.some((item) => item.name === row.old_name)).map((row) => ({ name: row.old_name, members: 0, renameTo: row.new_name, applied: true }));
+  return [...open, ...applied].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 }
 
+/** The groups a form's 所屬小組 question lists; none when it does not ask. */
+const formGroupOptions = (form: QuizForm | null): string[] => form?.groupEntry ? form.groupOptions : [];
+
 /**
- * 「改成」: the old name becomes the new one on the form's own day (Taipei), not before, so a form pasted for
- * tomorrow leaves today alone. `to` null takes the answer back (先不改): those members see 「請重選」 instead.
+ * 「確認對應」: the whole answer for one day's form, sent at once (nothing is saved at a tap on the list). Each old
+ * name becomes the new one on the form's own day (Taipei), not before, so a form pasted for tomorrow leaves today
+ * alone; `to` null is 先不改 (those members see 「請重選」 instead). One name that cannot be saved refuses them all.
+ * An answer that already took effect cannot be changed: the members and their past answers carry the new name.
  */
-export function setGroupRename(db: DatabaseSync, date: string, from: unknown, to: unknown, today: string, nowIso: string): { ok: true } | { error: 'QUIZ_FORM_MISSING' | 'INVALID_GROUP_RENAME' } {
+export function setGroupRenames(db: DatabaseSync, date: string, renames: unknown, today: string, nowIso: string): { ok: true } | { error: 'QUIZ_FORM_MISSING' | 'INVALID_GROUP_RENAME' | 'GROUP_RENAME_APPLIED' } {
   const form = parsedForm(formRow(db, date));
   if (!form) return { error: 'QUIZ_FORM_MISSING' };
-  if (typeof from !== 'string' || !from || form.groupOptions.includes(from) || !(to === null || (typeof to === 'string' && form.groupOptions.includes(to)))) return { error: 'INVALID_GROUP_RENAME' };
-  if (to === null) db.prepare('DELETE FROM quiz_group_renames WHERE old_name = ? AND effective_date = ? AND applied_at IS NULL').run(from, date);
-  else db.prepare(`INSERT INTO quiz_group_renames(old_name, new_name, effective_date, created_at) VALUES (?, ?, ?, ?)
-    ON CONFLICT(old_name, effective_date) DO UPDATE SET new_name = excluded.new_name, created_at = excluded.created_at WHERE applied_at IS NULL`).run(from, to, date, nowIso);
+  const options = formGroupOptions(form);
+  if (!Array.isArray(renames) || renames.length === 0) return { error: 'INVALID_GROUP_RENAME' };
+  const answers: Array<{ from: string; to: string | null }> = [];
+  for (const item of renames as Array<{ from?: unknown; to?: unknown } | null>) {
+    const from = item?.from, to = item?.to ?? null;
+    if (typeof from !== 'string' || !from || options.includes(from) || answers.some((answer) => answer.from === from)) return { error: 'INVALID_GROUP_RENAME' };
+    if (!(to === null || (typeof to === 'string' && options.includes(to)))) return { error: 'INVALID_GROUP_RENAME' };
+    answers.push({ from, to });
+  }
+  const applied = new Map((db.prepare('SELECT old_name, new_name FROM quiz_group_renames WHERE effective_date = ? AND applied_at IS NOT NULL').all(date) as Array<{ old_name: string; new_name: string }>).map((row) => [row.old_name, row.new_name]));
+  if (answers.some((answer) => applied.has(answer.from) && applied.get(answer.from) !== answer.to)) return { error: 'GROUP_RENAME_APPLIED' };
+  db.exec('BEGIN');
+  try {
+    for (const answer of answers) {
+      if (applied.has(answer.from)) continue;
+      if (answer.to === null) db.prepare('DELETE FROM quiz_group_renames WHERE old_name = ? AND effective_date = ? AND applied_at IS NULL').run(answer.from, date);
+      else db.prepare(`INSERT INTO quiz_group_renames(old_name, new_name, effective_date, created_at) VALUES (?, ?, ?, ?)
+        ON CONFLICT(old_name, effective_date) DO UPDATE SET new_name = excluded.new_name, created_at = excluded.created_at WHERE applied_at IS NULL`).run(answer.from, answer.to, date, nowIso);
+    }
+    db.exec('COMMIT');
+  } catch (error) { db.exec('ROLLBACK'); throw error; }
   applyDueGroupRenames(db, today, nowIso);
   return { ok: true };
 }
@@ -229,15 +256,26 @@ export function setGroupRename(db: DatabaseSync, date: string, from: unknown, to
 /**
  * Renames whose day has come. The group keeps its past: the members and the answers already counted under the old
  * name move to the new one together (a rename is the same group; a member changing group moves nothing).
+ * The new name is checked against that day's form once more, as it is now: the teachers may have edited the form
+ * after the answer (the server reads a form again when its day is opened). A name no longer on it is not applied:
+ * the answer is dropped and logged once (no names in the log), the page asks again, and those members see 「請重選」.
  */
 export function applyDueGroupRenames(db: DatabaseSync, today: string, nowIso: string): void {
   const due = db.prepare('SELECT old_name, new_name, effective_date FROM quiz_group_renames WHERE applied_at IS NULL AND effective_date <= ? ORDER BY effective_date').all(today) as Array<{ old_name: string; new_name: string; effective_date: string }>;
   for (const row of due) {
+    if (!formGroupOptions(parsedForm(formRow(db, row.effective_date))).includes(row.new_name)) {
+      db.prepare('DELETE FROM quiz_group_renames WHERE old_name = ? AND effective_date = ? AND applied_at IS NULL').run(row.old_name, row.effective_date);
+      console.warn(`QUIZ_GROUP_RENAME_SKIPPED date=${row.effective_date} reason=NEW_NAME_NOT_ON_FORM`);
+      continue;
+    }
     db.prepare('UPDATE quiz_members SET small_group = ?, updated_at = ? WHERE small_group = ?').run(row.new_name, nowIso, row.old_name);
     db.prepare('UPDATE quiz_submissions SET small_group = ? WHERE small_group = ?').run(row.new_name, row.old_name);
     db.prepare('UPDATE quiz_group_renames SET applied_at = ? WHERE old_name = ? AND effective_date = ?').run(nowIso, row.old_name, row.effective_date);
   }
 }
+
+/** A day's form pasted again or taken off: the answers given for the form that was there, not yet in effect, go with it. */
+const dropPendingGroupRenames = (db: DatabaseSync, date: string) => { db.prepare('DELETE FROM quiz_group_renames WHERE effective_date = ? AND applied_at IS NULL').run(date); };
 
 export function quizIdentity(db: DatabaseSync, memberId: string): { name: string; group: string | null } {
   const row = memberRow(db, memberId);
@@ -251,32 +289,36 @@ interface FormRow { task_date: string; form_url: string; form_json: string | nul
 const formRow = (db: DatabaseSync, date: string) => db.prepare('SELECT task_date, form_url, form_json, read_at FROM quiz_forms WHERE task_date = ?').get(date) as FormRow | undefined;
 const parsedForm = (row: FormRow | undefined): QuizForm | null => { try { return row?.form_json ? JSON.parse(row.form_json) as QuizForm : null; } catch { return null; } };
 
-export interface QuizFormListing { date: string; url: string | null; title: string | null; questionCount: number | null; }
-export type QuizFormSaved = QuizFormListing & { groupOptions: string[]; groupMismatches: QuizGroupMismatch[] };
-export function listQuizForms(db: DatabaseSync, from: string, to: string, sundayRest = true): QuizFormListing[] {
+/** `groupOptions` and `groupMismatches`: what 「確認對應」 on the page needs, on every read of the list (not only right after a paste). */
+export interface QuizFormListing { date: string; url: string | null; title: string | null; questionCount: number | null; groupOptions: string[]; groupMismatches: QuizGroupMismatch[]; }
+export type QuizFormSaved = QuizFormListing;
+export function listQuizForms(db: DatabaseSync, from: string, to: string, today: string, sundayRest = true): QuizFormListing[] {
   const rows = new Map((db.prepare('SELECT task_date, form_url, form_json, read_at FROM quiz_forms WHERE task_date >= ? AND task_date <= ?').all(from, to) as unknown as FormRow[]).map((row) => [row.task_date, row]));
   const days: QuizFormListing[] = [];
   for (let date = from; date <= to; date = shiftDate(date, 1)) {
     if (sundayRest && weekday(date) === 0) continue; // no form on Sundays (a tester's list has them: 週日試答)
     const row = rows.get(date); const form = parsedForm(row);
-    days.push({ date, url: row ? `${row.form_url}viewform` : null, title: form ? form.scope || form.title : null, questionCount: form ? form.questions.length : null });
+    const groupOptions = formGroupOptions(form);
+    days.push({ date, url: row ? `${row.form_url}viewform` : null, title: form ? form.scope || form.title : null, questionCount: form ? form.questions.length : null, groupOptions, groupMismatches: groupMismatches(db, date, groupOptions, today) });
   }
   return days;
 }
 
 /** An administrator pastes the day's link; the form is read at once, so a wrong link is refused here and not at answer time. */
-export async function setQuizForm(db: DatabaseSync, fetchPage: FormFetch, date: string, pasted: string, now: Date, sundayRest = true): Promise<QuizFormSaved | { error: QuizFormError['code'] | 'QUIZ_NO_SUNDAY' }> {
+export async function setQuizForm(db: DatabaseSync, fetchPage: FormFetch, date: string, pasted: string, now: Date, today: string, sundayRest = true): Promise<QuizFormSaved | { error: QuizFormError['code'] | 'QUIZ_NO_SUNDAY' }> {
   if (sundayRest && weekday(date) === 0) return { error: 'QUIZ_NO_SUNDAY' };
   let form: QuizForm;
   try { form = await loadForm(fetchPage, pasted); } catch (error) { return { error: error instanceof QuizFormError ? error.code : 'QUIZ_FORM_UNREACHABLE' }; }
   db.prepare(`INSERT INTO quiz_forms(task_date, form_url, form_json, read_at, updated_at) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(task_date) DO UPDATE SET form_url = excluded.form_url, form_json = excluded.form_json, read_at = excluded.read_at, updated_at = excluded.updated_at`)
     .run(date, form.baseUrl, JSON.stringify(form), now.getTime(), now.toISOString());
-  const groupOptions = form.groupEntry ? form.groupOptions : [];
-  return { date, url: `${form.baseUrl}viewform`, title: form.scope || form.title, questionCount: form.questions.length, groupOptions, groupMismatches: groupMismatches(db, date, groupOptions) };
+  dropPendingGroupRenames(db, date);
+  const groupOptions = formGroupOptions(form);
+  return { date, url: `${form.baseUrl}viewform`, title: form.scope || form.title, questionCount: form.questions.length, groupOptions, groupMismatches: groupMismatches(db, date, groupOptions, today) };
 }
 
 export function removeQuizForm(db: DatabaseSync, date: string): boolean {
+  dropPendingGroupRenames(db, date);
   return Number(db.prepare('DELETE FROM quiz_forms WHERE task_date = ?').run(date).changes) > 0;
 }
 

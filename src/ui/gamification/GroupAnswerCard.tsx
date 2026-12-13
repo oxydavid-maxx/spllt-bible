@@ -30,6 +30,8 @@ export interface GroupAnswerCardProps {
   onNextMonth?: () => void;
 }
 
+export const ANSWERING_UNREAD_TEXT = '沒有讀到一起答題的人數，請再按一次。';
+
 const shiftDate = (date: string, days: number) => { const value = new Date(`${date}T12:00:00Z`); value.setUTCDate(value.getUTCDate() + days); return value.toISOString().slice(0, 10); };
 
 function Tile({ label, date, readers }: { label: string; date: string; readers: number | null }) {
@@ -102,6 +104,7 @@ export function GroupAnswerCard({ view, sides, onView, pendingSide, failedSide, 
  * The card with its own reads: one request on the first load (`auto`: my small group when I have one, otherwise my
  * side), then one per side or month tapped, each kept so the next tap shows at once (光佑 20261128「按鈕反應很慢」).
  * Above the card, one line says my small group; it is changed on 我的帳戶 and nowhere else.
+ * A first read that fails says so in the card's place with 「再試一次」; numbers already shown stay through a later failure.
  */
 export function GroupAnswerSection({ client, own, today, firstMonth, active, refreshKey }: {
   client: QuizClient | null;
@@ -122,11 +125,15 @@ export function GroupAnswerSection({ client, own, today, firstMonth, active, ref
   const [monthFrom, setMonthFrom] = useState<string | null>(null);
   const [failedMonth, setFailedMonth] = useState<string | null>(null);
   const [taps, setTaps] = useState(0);
+  // The first read failed and nothing is on screen: said in the card's place, with a button that reads again.
+  const [unread, setUnread] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const cache = useRef(new Map<string, GroupAnsweringView>());
   const monthFromRef = useRef(monthFrom); monthFromRef.current = monthFrom;
+  const shown = useRef(false); shown.current = view !== null;
   // Each visit starts on this month and on my own group again.
   useEffect(() => { if (active) { setSide(null); setMonth(today.slice(0, 7)); setFailedSide(null); setFailedMonth(null); } }, [active, today]);
-  useEffect(() => { cache.current.clear(); setView(null); }, [client]);
+  useEffect(() => { cache.current.clear(); setView(null); setUnread(false); setRetrying(false); }, [client]);
   useEffect(() => {
     if (!client || !active) return;
     let current = true;
@@ -136,10 +143,11 @@ export function GroupAnswerSection({ client, own, today, firstMonth, active, ref
     void client.getGroupAnswering(month, side ?? 'auto').then((value) => {
       if (!current) return;
       cache.current.set(key, value); cache.current.set(`${month}:${value.scope}`, value);
-      setView(value); setPendingSide(null); setMonthFrom(null); setFailedSide(null);
+      setView(value); setPendingSide(null); setMonthFrom(null); setFailedSide(null); setUnread(false); setRetrying(false);
     }).catch(() => {
       if (!current) return;
-      setPendingSide(null);
+      setPendingSide(null); setRetrying(false);
+      if (!shown.current) { setUnread(true); return; }
       // A month that could not be read goes back to the month on screen and says so; otherwise it is the side.
       const from = monthFromRef.current;
       setMonthFrom(null);
@@ -148,7 +156,13 @@ export function GroupAnswerSection({ client, own, today, firstMonth, active, ref
     });
     return () => { current = false; };
   }, [client, active, month, side, taps, refreshKey]);
-  if (!view) return null;
+  if (!view) return unread ? <View style={groupCardStyles.card} accessibilityLabel="一起答題">
+    <Text accessibilityRole="header" style={groupCardStyles.title}>一起答題</Text>
+    <Text accessibilityRole="alert" style={groupCardStyles.failed}>{ANSWERING_UNREAD_TEXT}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel="再試一次" accessibilityState={{ disabled: retrying, busy: retrying }} disabled={retrying} onPress={() => { setRetrying(true); setTaps((count) => count + 1); }} style={[styles.retry, retrying && groupCardStyles.disabled]}>
+      <Text style={styles.retryText}>{retrying ? '讀取中…' : '再試一次'}</Text>
+    </Pressable>
+  </View> : null;
   const step = (delta: number) => {
     const [year, value] = month.split('-').map(Number);
     setFailedMonth(null); setMonthFrom((from) => from ?? month);
@@ -175,4 +189,6 @@ const styles = StyleSheet.create({
   // The same line as 「我在青少聚會 (不是主堂)」 above it on the page, without a button: shown here, changed on 我的帳戶.
   mine: { paddingHorizontal: theme.spacing.xxs, color: theme.colors.muted, fontSize: theme.type.label.size, lineHeight: theme.type.label.line, fontWeight: '600' },
   mineName: { color: theme.colors.ink, fontWeight: '800' },
+  retry: { minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
+  retryText: { color: theme.colors.white, fontSize: theme.type.body.size, fontWeight: '800' },
 });

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDatabase } from '../../server/db';
 import { createApiHandler } from '../../server/routes';
 import { ensureQuizSchema, groupAnswering, notSunday, publicCount, quizScoreHistory } from '../../server/quiz';
@@ -126,7 +126,13 @@ describe('我的小組：只在我的帳戶改', () => {
 });
 
 describe('組名對應：管理者貼表單時處理', () => {
-  it('貼上結果列出對不上的組名和人數；選「改成」後到表單那天才生效，組的歷史跟著新名字', async () => {
+  const RENAMES = '/api/admin/quiz-forms/2026-12-09/group-renames';
+  const confirm = (f: ReturnType<typeof setup>, renames: unknown, member = 'admin', path = RENAMES) => f.call(member, 'PUT', path, { renames });
+  type Listed = { date: string; groupOptions: string[]; groupMismatches: Array<{ name: string; members: number; renameTo: string | null; applied: boolean }> };
+  const listed = async (f: ReturnType<typeof setup>, date: string) => ((await f.call('admin', 'GET', '/api/admin/quiz-forms?from=2026-12-07&to=2026-12-12')).body as { days: Listed[] }).days.find((day) => day.date === date)!;
+  const pending = (f: ReturnType<typeof setup>) => f.db.db.prepare('SELECT old_name, new_name, effective_date, applied_at FROM quiz_group_renames ORDER BY effective_date').all();
+
+  it('貼上結果列出對不上的組名和人數；按「確認對應」一次送整份，到表單那天才生效，組的歷史跟著新名字', async () => {
     const f = setup();
     for (const member of ['tester', 'm1', 'm2', 'm3', 'm4']) await f.choose(member, '應許');
     await f.choose('other', '平安');
@@ -135,13 +141,18 @@ describe('組名對應：管理者貼表單時處理', () => {
     f.upstream.formPage = renameGroup('應許', '應許之地');
     const pasted = await f.setForm('2026-12-09');
     const day = (pasted.body as { day: { groupOptions: string[]; groupMismatches: unknown[] } }).day;
-    expect(day.groupMismatches).toEqual([{ name: '應許', members: 5, renameTo: null }]);
+    expect(day.groupMismatches).toEqual([{ name: '應許', members: 5, renameTo: null, applied: false }]);
     expect(day.groupOptions).toContain('應許之地');
-    // A name that is not on that form is refused; so is renaming a group the form still has.
-    expect((await f.call('admin', 'PUT', '/api/admin/quiz-forms/2026-12-09/group-renames', { from: '應許', to: '不存在' })).status).toBe(400);
-    expect((await f.call('admin', 'PUT', '/api/admin/quiz-forms/2026-12-09/group-renames', { from: '平安', to: '應許之地' })).status).toBe(400);
-    expect((await f.call('tester', 'PUT', '/api/admin/quiz-forms/2026-12-09/group-renames', { from: '應許', to: '應許之地' })).status).toBe(403);
-    expect((await f.call('admin', 'PUT', '/api/admin/quiz-forms/2026-12-09/group-renames', { from: '應許', to: '應許之地' })).status).toBe(200);
+    // A name that is not on that form is refused; so is renaming a group the form still has, a name sent twice,
+    // an empty answer, and the single-name body an earlier draft of this page sent (nothing takes effect at a tap).
+    expect((await confirm(f, [{ from: '應許', to: '不存在' }])).status).toBe(400);
+    expect((await confirm(f, [{ from: '平安', to: '應許之地' }])).status).toBe(400);
+    expect((await confirm(f, [{ from: '應許', to: '應許之地' }, { from: '應許', to: null }])).status).toBe(400);
+    expect((await confirm(f, [])).status).toBe(400);
+    expect((await f.call('admin', 'PUT', RENAMES, { from: '應許', to: '應許之地' })).status).toBe(400);
+    expect((await confirm(f, [{ from: '應許', to: '應許之地' }], 'tester')).status).toBe(403);
+    expect(pending(f)).toEqual([]);
+    expect((await confirm(f, [{ from: '應許', to: '應許之地' }])).status).toBe(200);
     // Not before the form's day.
     expect((await f.call('tester', 'GET', '/api/me/quiz-identity')).body).toMatchObject({ identity: { group: '應許' } });
     expect((await f.group('tester', 'side=group&month=2026-12')).body).toMatchObject({ groupName: '應許', todayReaders: 5 });
@@ -153,15 +164,119 @@ describe('組名對應：管理者貼表單時處理', () => {
     expect((await f.call('other', 'GET', '/api/me/quiz-identity')).body).toMatchObject({ identity: { group: '平安' } });
   });
 
+  it('一次送整份：兩個舊名一起存；其中一個不合格就整份不存', async () => {
+    const f = setup();
+    await f.choose('tester', '應許'); await f.choose('other', '平安');
+    f.upstream.formPage = formPage((items) => { items[1][4][0][1] = items[1][4][0][1].map((option: string[]) => option[0] === '應許' ? ['應許之地', ...option.slice(1)] : option[0] === '平安' ? ['平安之家', ...option.slice(1)] : option); });
+    await f.setForm('2026-12-09');
+    expect((await confirm(f, [{ from: '應許', to: '應許之地' }, { from: '平安', to: '不存在' }])).status).toBe(400);
+    expect(pending(f)).toEqual([]);
+    expect((await confirm(f, [{ from: '應許', to: '應許之地' }, { from: '平安', to: null }])).status).toBe(200);
+    expect(pending(f)).toMatchObject([{ old_name: '應許', new_name: '應許之地', applied_at: null }]);
+    expect((await confirm(f, [{ from: '應許', to: null }, { from: '平安', to: '平安之家' }])).status).toBe(200);
+    expect(pending(f)).toMatchObject([{ old_name: '平安', new_name: '平安之家', applied_at: null }]);
+  });
+
   it('「先不改」(to: null) 拿掉對應：那些人到那天看到請重選', async () => {
     const f = setup();
     await f.choose('tester', '應許');
     f.upstream.formPage = renameGroup('應許', '應許之地');
     await f.setForm('2026-12-09');
-    await f.call('admin', 'PUT', '/api/admin/quiz-forms/2026-12-09/group-renames', { from: '應許', to: '應許之地' });
-    expect((await f.call('admin', 'PUT', '/api/admin/quiz-forms/2026-12-09/group-renames', { from: '應許', to: null })).status).toBe(200);
+    await confirm(f, [{ from: '應許', to: '應許之地' }]);
+    expect((await confirm(f, [{ from: '應許', to: null }])).status).toBe(200);
     f.at('2026-12-09T02:00:00Z');
     expect((await f.call('tester', 'GET', '/api/me/quiz-identity')).body).toMatchObject({ identity: { group: '應許' }, stale: true });
+  });
+
+  it('已生效的對應再改：409 GROUP_RENAME_APPLIED，什麼都不變；送一樣的不算改', async () => {
+    const f = setup();
+    await f.choose('tester', '應許'); await f.choose('other', '平安');
+    f.upstream.formPage = formPage((items) => { items[1][4][0][1] = items[1][4][0][1].map((option: string[]) => option[0] === '應許' ? ['應許之地', ...option.slice(1)] : option[0] === '平安' ? ['平安之家', ...option.slice(1)] : option); });
+    await f.setForm('2026-12-08'); // today's form: the answer takes effect at once
+    const today = '/api/admin/quiz-forms/2026-12-08/group-renames';
+    expect((await confirm(f, [{ from: '應許', to: '應許之地' }], 'admin', today)).status).toBe(200);
+    expect((await f.call('tester', 'GET', '/api/me/quiz-identity')).body).toMatchObject({ identity: { group: '應許之地' } });
+    for (const to of ['平安之家', null]) {
+      // The whole answer is refused, the other name in it included.
+      const reply = await confirm(f, [{ from: '應許', to }, { from: '平安', to: '平安之家' }], 'admin', today);
+      expect(reply.status).toBe(409);
+      expect(reply.body).toMatchObject({ error: { code: 'GROUP_RENAME_APPLIED' } });
+    }
+    expect(pending(f)).toMatchObject([{ old_name: '應許', new_name: '應許之地' }]);
+    expect((await f.call('tester', 'GET', '/api/me/quiz-identity')).body).toMatchObject({ identity: { group: '應許之地' } });
+    expect((await f.call('other', 'GET', '/api/me/quiz-identity')).body).toMatchObject({ identity: { group: '平安' } });
+    expect((await confirm(f, [{ from: '應許', to: '應許之地' }, { from: '平安', to: '平安之家' }], 'admin', today)).status).toBe(200);
+    expect((await f.call('other', 'GET', '/api/me/quiz-identity')).body).toMatchObject({ identity: { group: '平安之家' } });
+  });
+
+  it('重貼或拿掉那天的表單：那天還沒生效的對應一起刪掉，已生效的留著', async () => {
+    const f = setup();
+    await f.choose('tester', '應許'); await f.choose('other', '平安');
+    f.upstream.formPage = renameGroup('平安', '平安之家');
+    await f.setForm('2026-12-08');
+    await confirm(f, [{ from: '平安', to: '平安之家' }], 'admin', '/api/admin/quiz-forms/2026-12-08/group-renames'); // applied today
+    f.upstream.formPage = renameGroup('應許', '應許之地');
+    await f.setForm('2026-12-09');
+    await confirm(f, [{ from: '應許', to: '應許之地' }]);
+    await f.setForm('2026-12-10');
+    await confirm(f, [{ from: '應許', to: '應許之地' }], 'admin', '/api/admin/quiz-forms/2026-12-10/group-renames');
+    expect(pending(f)).toHaveLength(3);
+    // Pasted again, now with another name: the answer given for the earlier paste is gone, and asked again.
+    f.upstream.formPage = renameGroup('應許', '應許新名');
+    const again = (await f.setForm('2026-12-09')).body as { day: { groupMismatches: unknown[] } };
+    expect(again.day.groupMismatches).toContainEqual({ name: '應許', members: 1, renameTo: null, applied: false });
+    expect(pending(f)).toMatchObject([{ old_name: '平安', effective_date: '2026-12-08' }, { old_name: '應許', effective_date: '2026-12-10' }]);
+    // Taken off: the same.
+    expect((await f.call('admin', 'DELETE', '/api/admin/quiz-forms/2026-12-10')).status).toBe(200);
+    expect(pending(f)).toMatchObject([{ old_name: '平安', effective_date: '2026-12-08' }]);
+    expect((pending(f)[0] as { applied_at: string | null }).applied_at).not.toBeNull();
+    await f.call('admin', 'DELETE', '/api/admin/quiz-forms/2026-12-08');
+    expect(pending(f)).toHaveLength(1);
+    f.at('2026-12-10T02:00:00Z');
+    expect((await f.call('tester', 'GET', '/api/me/quiz-identity')).body).toMatchObject({ identity: { group: '應許' } });
+  });
+
+  it('生效時再驗一次：新名字已經不在那天表單的選項裡就不套用，記一筆 log，對應拿掉重問', async () => {
+    const f = setup();
+    await f.choose('tester', '應許');
+    f.upstream.formPage = renameGroup('應許', '應許之地');
+    await f.setForm('2026-12-09');
+    await confirm(f, [{ from: '應許', to: '應許之地' }]);
+    // The teachers edit the form after it was pasted; the server reads it again when the day is opened (not a paste).
+    const row = f.db.db.prepare("SELECT form_json FROM quiz_forms WHERE task_date = '2026-12-09'").get() as { form_json: string };
+    const form = JSON.parse(row.form_json) as { groupOptions: string[] };
+    form.groupOptions = form.groupOptions.map((name) => name === '應許之地' ? '應許新名' : name);
+    f.db.db.prepare("UPDATE quiz_forms SET form_json = ? WHERE task_date = '2026-12-09'").run(JSON.stringify(form));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      f.at('2026-12-09T02:00:00Z');
+      expect((await f.call('tester', 'GET', '/api/me/quiz-identity')).body).toMatchObject({ identity: { group: '應許' }, stale: true });
+      await f.call('tester', 'GET', '/api/me/quiz-identity');
+      expect(warn.mock.calls.filter((call) => String(call[0]).startsWith('QUIZ_GROUP_RENAME_SKIPPED'))).toEqual([['QUIZ_GROUP_RENAME_SKIPPED date=2026-12-09 reason=NEW_NAME_NOT_ON_FORM']]);
+    } finally { warn.mockRestore(); }
+    expect(pending(f)).toEqual([]);
+    expect((await listed(f, '2026-12-09')).groupMismatches).toEqual([{ name: '應許', members: 1, renameTo: null, applied: false }]);
+  });
+
+  it('清單一併回每天對不上的組名和已存的對應：離開再回來還看得到、還能答；過去的日子只留已生效的', async () => {
+    const f = setup();
+    await f.choose('tester', '應許'); await f.choose('other', '平安');
+    await f.setForm('2026-12-07'); // yesterday's form, with the old names
+    f.upstream.formPage = formPage((items) => { items[1][4][0][1] = items[1][4][0][1].map((option: string[]) => option[0] === '應許' ? ['應許之地', ...option.slice(1)] : option[0] === '平安' ? ['平安之家', ...option.slice(1)] : option); });
+    await f.setForm('2026-12-09');
+    expect(await listed(f, '2026-12-09')).toMatchObject({ groupMismatches: [{ name: '平安', members: 1, renameTo: null, applied: false }, { name: '應許', members: 1, renameTo: null, applied: false }] });
+    expect((await listed(f, '2026-12-09')).groupOptions).toContain('應許之地');
+    await confirm(f, [{ from: '應許', to: '應許之地' }, { from: '平安', to: null }]);
+    expect((await listed(f, '2026-12-09')).groupMismatches).toEqual([{ name: '平安', members: 1, renameTo: null, applied: false }, { name: '應許', members: 1, renameTo: '應許之地', applied: false }]);
+    // A day with no form has nothing to answer.
+    expect(await listed(f, '2026-12-10')).toMatchObject({ url: null, groupOptions: [], groupMismatches: [] });
+    f.at('2026-12-09T02:00:00Z');
+    await f.call('tester', 'GET', '/api/me/quiz-identity');
+    expect((await listed(f, '2026-12-09')).groupMismatches).toEqual([{ name: '平安', members: 1, renameTo: null, applied: false }, { name: '應許', members: 0, renameTo: '應許之地', applied: true }]);
+    // An earlier day's form is not asked about the names of today (its day is over); what took effect on it stays.
+    expect((await listed(f, '2026-12-07')).groupMismatches).toEqual([]);
+    f.at('2026-12-10T02:00:00Z');
+    expect((await listed(f, '2026-12-09')).groupMismatches).toEqual([{ name: '應許', members: 0, renameTo: '應許之地', applied: true }]);
   });
 });
 
