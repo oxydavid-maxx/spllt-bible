@@ -434,8 +434,12 @@ describe('全教會一起答題', () => {
     // 'other' turns out to be reading without a code: no longer in the number.
     f.db.db.prepare("UPDATE quiz_members SET join_state = 'reading' WHERE member_id = 'other'").run();
     expect(await group()).toMatchObject({ metric: 'quiz', todayReaders: 2 });
-    // 青少 keeps counting readers, and so does an app that does not ask for the new number.
-    expect(((await f.call('tester', 'GET', '/api/points/group?month=2026-12&congregation=youth&metric=quiz')).body as { metric: string }).metric).toBe('reading');
+    // 光佑 2026-12-13「積分頁沒有變成答題的分數」: 青少 counts answerers too, only its own side's.
+    const youth = async () => (await f.call('tester', 'GET', '/api/points/group?month=2026-12&congregation=youth&metric=quiz')).body as { metric: string; todayReaders: number | null };
+    expect(await youth()).toMatchObject({ metric: 'quiz', todayReaders: 2 });
+    f.db.db.prepare("INSERT INTO member_affiliations (member_id, congregation, chosen_at) VALUES ('admin', 'main', '2026-12-08T00:00:00Z') ON CONFLICT(member_id) DO UPDATE SET congregation = 'main'").run();
+    expect(await youth()).toMatchObject({ metric: 'quiz', todayReaders: null });
+    // An app that does not ask for the new number keeps counting readers.
     expect(((await f.call('tester', 'GET', '/api/points/group?month=2026-12&congregation=main')).body as { metric: string }).metric).toBe('reading');
   });
 });

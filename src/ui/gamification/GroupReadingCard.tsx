@@ -65,9 +65,9 @@ export function GroupReadingCard({ view, onPreviousMonth, onNextMonth, own, onVi
   const firstOpen = view.prizes.findIndex((prize) => prize.achievedMonths < prize.months);
   const currentMonthName = monthName(view.today.slice(0, 7));
   // 青少/主堂 (維護者 2026-10-17): 主堂 counts the whole church and has no group prizes.
-  // 全教會一起答題 (光佑 2026-12-12): for a member with 答題, the whole-church side counts who answered that day.
+  // 一起答題 (光佑 2026-12-12, 青少 too 2026-12-13): for a member with 答題, each side counts who answered that day.
   const quiz = view.metric === 'quiz';
-  const title = quiz ? '全教會一起答題' : view.scope === 'main' ? '全教會一起讀經' : '青少一起讀經';
+  const title = `${view.scope === 'main' ? '全教會' : '青少'}一起${quiz ? '答題' : '讀經'}`;
   // Looking at the other side (維護者 2026-10-20): say so in the member's own words, and leave out the
   // 「算你一份」 line, which is about a side they do not count in.
   const onlyLooking = own != null && own !== view.scope;
