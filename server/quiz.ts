@@ -715,7 +715,9 @@ export const isQuizSide = (value: unknown): value is QuizSide => value === 'main
 export function groupAnswering(db: DatabaseSync, memberId: string, month: string, today: string, side: QuizSide, own: Congregation): GroupAnsweringView | { error: 'INVALID_MONTH' | 'NO_SMALL_GROUP' } {
   if (!MONTH.test(month) || month > today.slice(0, 7)) return { error: 'INVALID_MONTH' };
   const group = memberRow(db, memberId)?.small_group ?? null;
-  const scope: 'main' | 'youth' | 'group' = side === 'auto' ? (group ? 'group' : own) : side === 'all' ? 'main' : side;
+  // 小組那一格拿掉 (光佑 2026-12-14「小組的那個積分 tab 拿掉」：小組人少，每天幾人答了等於點名): `auto` is my own side.
+  // `group` is still answered for an app from before, which has the button until it updates.
+  const scope: 'main' | 'youth' | 'group' = side === 'auto' ? own : side === 'all' ? 'main' : side;
   if (scope === 'group' && !group) return { error: 'NO_SMALL_GROUP' };
   const first = `${month}-01`;
   const last = month === today.slice(0, 7) ? today : shiftDate(`${shiftMonth(month)}-01`, -1);

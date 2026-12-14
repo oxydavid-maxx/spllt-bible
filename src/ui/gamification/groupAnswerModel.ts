@@ -16,8 +16,9 @@ export const ANSWER_SIDE_NAME: Record<AnswerSide, string> = { group: '小組', y
  * The switch, left to right. 主堂 has no 青年 to look at (全教會 is their side); without a small group there is no
  * 小組. One side left means no switch at all.
  */
-export function answerSides(own: Congregation | null, hasGroup: boolean): AnswerSide[] {
-  return [...(hasGroup ? ['group' as const] : []), ...(own === 'main' ? [] : ['youth' as const]), 'main'];
+export function answerSides(own: Congregation | null, _hasGroup?: boolean): AnswerSide[] {
+  // 小組那一格拿掉 (光佑 2026-12-14): a small group is too few people; a day's count would name who did not answer.
+  return [...(own === 'main' ? [] : ['youth' as const]), 'main'];
 }
 
 export function answerTitle(view: Pick<GroupAnsweringView, 'scope' | 'groupName'>): string {

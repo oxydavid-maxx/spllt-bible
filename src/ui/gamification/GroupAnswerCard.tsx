@@ -101,8 +101,7 @@ export function GroupAnswerCard({ view, sides, onView, pendingSide, failedSide, 
 }
 
 /**
- * The card with its own reads: one request on the first load (`auto`: my small group when I have one, otherwise my
- * side), then one per side or month tapped, each kept so the next tap shows at once (光佑 20261128「按鈕反應很慢」).
+ * The card with its own reads: one request on the first load (my own side; no small group since 2026-12-14), then one per side or month tapped, each kept so the next tap shows at once (光佑 20261128「按鈕反應很慢」).
  * Above the card, one line says my small group; it is changed on 我的帳戶 and nowhere else.
  * A first read that fails says so in the card's place with 「再試一次」; numbers already shown stay through a later failure.
  */
@@ -131,16 +130,18 @@ export function GroupAnswerSection({ client, own, today, firstMonth, active, ref
   const cache = useRef(new Map<string, GroupAnsweringView>());
   const monthFromRef = useRef(monthFrom); monthFromRef.current = monthFrom;
   const shown = useRef(false); shown.current = view !== null;
-  // Each visit starts on this month and on my own group again.
+  // Each visit starts on this month and on my own side again.
   useEffect(() => { if (active) { setSide(null); setMonth(today.slice(0, 7)); setFailedSide(null); setFailedMonth(null); } }, [active, today]);
   useEffect(() => { cache.current.clear(); setView(null); setUnread(false); setRetrying(false); }, [client]);
   useEffect(() => {
     if (!client || !active) return;
     let current = true;
-    const key = `${month}:${side ?? 'auto'}`;
+    // My own side asked for by name, so an older server (whose auto was the small group) answers the same.
+    const asked = side ?? own ?? 'auto';
+    const key = `${month}:${asked}`;
     const kept = cache.current.get(key);
     if (kept) { setView(kept); setPendingSide(null); setMonthFrom(null); }
-    void client.getGroupAnswering(month, side ?? 'auto').then((value) => {
+    void client.getGroupAnswering(month, asked).then((value) => {
       if (!current) return;
       cache.current.set(key, value); cache.current.set(`${month}:${value.scope}`, value);
       setView(value); setPendingSide(null); setMonthFrom(null); setFailedSide(null); setUnread(false); setRetrying(false);
@@ -155,7 +156,7 @@ export function GroupAnswerSection({ client, own, today, firstMonth, active, ref
       if (side) setFailedSide(side);
     });
     return () => { current = false; };
-  }, [client, active, month, side, taps, refreshKey]);
+  }, [client, active, month, side, own, taps, refreshKey]);
   if (!view) return unread ? <View style={groupCardStyles.card} accessibilityLabel="一起答題">
     <Text accessibilityRole="header" style={groupCardStyles.title}>一起答題</Text>
     <Text accessibilityRole="alert" style={groupCardStyles.failed}>{ANSWERING_UNREAD_TEXT}</Text>

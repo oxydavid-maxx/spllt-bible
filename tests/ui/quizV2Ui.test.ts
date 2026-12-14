@@ -125,9 +125,10 @@ describe('積分卡：原本的圖加「答題｜讀經」', () => {
 });
 
 describe('一起答題卡：只寫人數加每天走勢', () => {
-  it('切換鈕：青年堂有小組是 小組｜青年堂｜全教會；主堂是 小組｜全教會；沒小組就少「小組」；只剩一邊就沒有切換鈕', () => {
-    expect(answerSides('youth', true)).toEqual(['group', 'youth', 'main']);
-    expect(answerSides('main', true)).toEqual(['group', 'main']);
+  // 小組那一格拿掉 (光佑 2026-12-14「小組的那個積分 tab 拿掉」).
+  it('切換鈕：青年堂是 青年堂｜全教會，有沒有小組都一樣；主堂只有全教會，沒有切換鈕', () => {
+    expect(answerSides('youth', true)).toEqual(['youth', 'main']);
+    expect(answerSides('main', true)).toEqual(['main']);
     expect(answerSides('youth', false)).toEqual(['youth', 'main']);
     expect(answerSides('main', false)).toEqual(['main']);
     expect(answerTitle(groupView)).toBe('應許一起答題');
@@ -174,7 +175,7 @@ describe('一起答題卡：只寫人數加每天走勢', () => {
     expect(texts(tree)).toContain('人數先不顯示');
     expect(texts(tree)).toContain('12 月到今天一起答了 45 人次');
     expect(texts(tree)).toContain('每天答題的人數');
-    expect(tabs(tree).map((node) => node.props.accessibilityLabel)).toEqual(['小組', '青年堂', '全教會']);
+    expect(tabs(tree).map((node) => node.props.accessibilityLabel)).toEqual(['青年堂', '全教會']);
     for (const banned of ['不到', '總人數', '名次', '梯隊', '特優', '%', '團體獎', '讀經']) expect(shown).not.toContain(banned);
     // 主堂 without a small group: one side, no switch.
     const alone = render(React.createElement(GroupAnswerCard, { view: { ...groupView, scope: 'main', groupName: undefined, myGroup: null }, sides: answerSides('main', false), onView: () => undefined }));
@@ -220,6 +221,8 @@ describe('一起答題卡：只寫人數加每天走勢', () => {
     // Still failing: the line stays.
     await act(async () => { retry().props.onPress(); });
     expect(getGroupAnswering).toHaveBeenCalledTimes(2);
+    // 小組那一格拿掉 (2026-12-14): my own side is asked for by name, never auto (an older server's auto was the small group).
+    expect(getGroupAnswering.mock.calls.map((call) => (call as unknown[])[1])).toEqual(['youth', 'youth']);
     expect(texts(tree)).toContain(ANSWERING_UNREAD_TEXT);
     fail = false;
     await act(async () => { retry().props.onPress(); });

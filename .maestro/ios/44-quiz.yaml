@@ -64,7 +64,7 @@ appId: org.qingmu.youth
 - assertVisible: "其他 9 題都答對了"
 - assertNotVisible: "答題，今天還沒答"
 - takeScreenshot: 44-quiz-done
-# 積分 (答題 v2): 一起答題 starts on my small group, with 小組｜青年｜全教會; the chart starts on 答題. The numbers
+# 積分 (答題 v2): 一起答題 starts on my own side, with 青年堂｜全教會 (no 小組 since 2026-12-14); the chart starts on 答題. The numbers
 # themselves are not asserted: one member answered (under the privacy floor), and a Sunday run counts nothing.
 - tapOn: "積分"
 - extendedWaitUntil:
@@ -78,15 +78,15 @@ appId: org.qingmu.youth
     element: "每天答題的人數"
     direction: DOWN
     timeout: 30000
-- assertVisible: "敞開一起答題"
+- assertVisible: "青年堂一起答題"
 - takeScreenshot: 44-quiz-points
 - tapOn: "全教會"
 - extendedWaitUntil:
     visible: "全教會一起答題"
     timeout: 20000
-- tapOn: "青年"
+- tapOn: "青年堂"
 - extendedWaitUntil:
-    visible: "青年一起答題"
+    visible: "青年堂一起答題"
     timeout: 20000
 - scrollUntilVisible:
     element: '答題積分 \d+ 分'
