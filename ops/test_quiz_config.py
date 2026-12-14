@@ -26,6 +26,12 @@ class QuizConfigurationTest(unittest.TestCase):
         env, _ = self.read({'launched': True})
         self.assertEqual(env, {'QINGMU_QUIZ_LAUNCHED': 'true'})
 
+    def test_practice_forms_are_answer_links_only(self):
+        env, status = self.read({'practiceForms': ['https://docs.google.com/forms/d/e/abc/viewform']})
+        self.assertEqual(env, {'QINGMU_QUIZ_PRACTICE_FORMS': 'https://docs.google.com/forms/d/e/abc/viewform'})
+        self.assertIn('practice=1', status)
+        self.assertEqual(self.read({'practiceForms': ['https://example.com/x']}), ({}, 'INVALID_OPTIONAL_CONFIG'))
+
     def test_a_broken_file_turns_nothing_on(self):
         for value in ['not json', [], {'testerMemberIds': 'a,b'}, {'inviteCode': 5}, {'launched': 'yes'}, {'testerMemberIds': ['a,b']}]:
             self.assertEqual(self.read(value), ({}, 'INVALID_OPTIONAL_CONFIG'))

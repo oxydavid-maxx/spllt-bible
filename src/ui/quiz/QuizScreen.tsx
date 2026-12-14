@@ -87,6 +87,12 @@ export function QuizScreen() {
     setSending(true);
     try { setDay(await client.submit(day.date, {})); } catch { /* still pending; the button stays */ } finally { setSending(false); }
   };
+  // 再答一次 (測試, 光佑 2026-12-14; 2027-01-01 前拿掉): a tester clears their own answer for the day and answers again.
+  const retake = async () => {
+    if (!client || !day || sending) return;
+    setSending(true);
+    try { const open = await client.retake(day.date); setPicks({}); setConfirming(false); setUncertain(false); setGroupRefused(null); setDay(open); access.setWaiting(open.state === 'open'); } catch { /* the button stays */ } finally { setSending(false); }
+  };
 
   if (!day) {
     return <View style={styles.center}>
@@ -152,6 +158,9 @@ export function QuizScreen() {
       {result.wrong.length > 0 ? <Text accessibilityRole="header" style={styles.section}>{wrongHeading(result)}</Text> : null}
       {result.wrong.map((wrong) => <WrongCard key={wrong.title} wrong={wrong} />)}
       {othersLine(result) ? <Text style={styles.others}>{othersLine(result)}</Text> : null}
+      {day.canRetake ? <Pressable accessibilityRole="button" accessibilityLabel="再答一次 (測試)" accessibilityState={{ busy: sending }} disabled={sending} onPress={() => { void retake(); }} style={styles.outline}>
+        <Text style={styles.outlineText}>{sending ? '清除中…' : '再答一次 (測試)'}</Text>
+      </Pressable> : null}
     </ScrollView>;
   }
 

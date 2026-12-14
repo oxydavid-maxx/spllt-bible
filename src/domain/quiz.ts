@@ -98,6 +98,8 @@ export interface QuizDayView {
    * member is sent to 我的帳戶 to choose again. An older server sends none: false.
    */
   groupStale: boolean;
+  /** 再答一次 (測試, 2027-01-01 前拿掉): a tester who has answered today may clear it and answer again. An older server sends none. */
+  canRetake?: boolean;
 }
 /** 舊版相容: the answer of /api/me/quiz-summary, read by the app before 答題 v2 only. */
 export interface QuizMonthSummary { month: string; readingPoints: number; quizPoints: number; quizDays: number; formDays: number; }
@@ -164,6 +166,7 @@ export function readQuizDay(value: unknown): QuizDayView | null {
     },
     sendUncertain: item.sendUncertain === true,
     groupStale: item.groupStale === true,
+    canRetake: item.canRetake === true,
   };
 }
 
