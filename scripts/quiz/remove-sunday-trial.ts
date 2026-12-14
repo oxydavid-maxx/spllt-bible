@@ -1,6 +1,6 @@
 /**
  * 拿掉週日試答時用 (光佑 2026-12-13；期限 2026-12-31，docs/features/quiz.md「規劃中」)：刪掉週日的測試表單和
- * 週日的答題紀錄。週日的紀錄本來就不進任何統計 (server/quiz.ts notSunday)，刪掉只是把資料庫清乾淨。
+ * 週日的答題紀錄，以及練習表單那幾天 (平日，quiz_forms.practice = 1) 的表單和紀錄。兩者本來就不進任何統計 (server/quiz.ts notSunday)，刪掉只是把資料庫清乾淨。
  *
  *   npx tsx scripts/quiz/remove-sunday-trial.ts <資料庫檔>            # 只列出會刪幾筆
  *   npx tsx scripts/quiz/remove-sunday-trial.ts <資料庫檔> --apply    # 先備份成 <檔名>.before-sunday-cleanup-<時間>，再刪
@@ -36,7 +36,7 @@ function main(): void {
   const db = new DatabaseSync(path);
   try {
     const counts = removeSundayTrial(db, apply);
-    for (const table of TABLES) console.log(`${table}: ${counts[table]} Sunday rows ${apply ? 'deleted' : 'would be deleted (run again with --apply)'}`);
+    for (const table of TABLES) console.log(`${table}: ${counts[table]} Sunday and practice-day rows ${apply ? 'deleted' : 'would be deleted (run again with --apply)'}`);
   } finally { db.close(); }
 }
 

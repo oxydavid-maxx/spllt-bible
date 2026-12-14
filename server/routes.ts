@@ -34,7 +34,7 @@ import { createBulletinPhoneCopies } from './bulletinsResize';
 import { issueBulletinCookie, readBulletinCookie } from './bulletinAccess';
 import { readAdminLinks } from './adminLinks';
 import { JOIN_SCREEN_HEADER } from '../src/domain/quiz';
-import { acceptInvite, applyDueGroupRenames, clearOwnAnswer, ensureQuizSchema, fillPracticeForm, retakeAllowed, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinGroupOptions, joinMember, listQuizForms, memberAccess, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
+import { acceptInvite, applyDueGroupRenames, clearOwnAnswer, dropPracticeAfterLaunch, ensureQuizSchema, fillPracticeForm, retakeAllowed, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinGroupOptions, joinMember, listQuizForms, memberAccess, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
 import type { FormFetch } from './quizForm';
 import { createDeviceSession, isLegacySessionRevoked, isMemberEnabled, resolveDeviceSession, revokeSession } from './mobileSessions';
 import {
@@ -695,6 +695,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
         if (!access().quiz) return gamificationError({ status: 404, code: 'QUIZ_NOT_AVAILABLE' });
         const today = taipeiDate(now());
         applyDueGroupRenames(options.db.db, today, now().toISOString());
+        dropPracticeAfterLaunch(options.db.db, quizSettings, today);
         // 練習表單、再答一次 (光佑 2026-12-14, 測試者才有；2027-01-01 前拿掉): server/quiz.ts fillPracticeForm, clearOwnAnswer.
         const tester = quizSettings.testerMemberIds.includes(auth.memberId);
         const dayJson = async () => {

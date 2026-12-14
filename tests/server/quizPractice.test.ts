@@ -60,6 +60,8 @@ describe('再答一次 (測試)', () => {
     await f.call('tester', 'GET', '/api/quiz/today');
     const done = (await f.call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers })).body as Day;
     expect(done).toMatchObject({ state: 'done', canRetake: true });
+    // 看這週的答題 shows the practice day on purpose (the testers see the whole flow).
+    expect((done as unknown as { week: { answeredDays: number } }).week.answeredDays).toBe(1);
     const open = await f.call('tester', 'POST', '/api/quiz/2026-12-08/retake', {});
     expect(open.status).toBe(200);
     expect((open.body as Day).state).toBe('open');
@@ -148,5 +150,40 @@ describe('練習的日子不進統計、不改小組清單', () => {
     release();
     await filling;
     expect(db.db.prepare('SELECT form_url, practice FROM quiz_forms WHERE task_date = ?').get('2026-12-08')).toMatchObject({ form_url: 'https://docs.google.com/forms/d/e/1FAIpQLSePASTEDformIDforTEST/', practice: 0 });
+  });
+
+  it('上線後還留著的練習日：當成沒有表單，答案一起拿掉', async () => {
+    const db = createDatabase({ members: ['tester', 'other'].map((id) => ({ id, displayName: id, groupId: 'g' })) });
+    databases.push(db);
+    const quizFetch: FormFetch = async (url) => ({ ok: true, status: 200, url, text: async () => fixture(url.includes('/viewform') ? 'viewform.html' : url.includes('/formResponse') ? 'response.html' : 'viewscore-20.html'), headers: { get: () => null } });
+    const make = (launched: boolean) => createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: [], now: () => new Date('2026-12-08T02:00:00Z'), quizFetch, quiz: { testerMemberIds: ['tester'], launched, practiceForms: PRACTICE } });
+    const call = (api: ReturnType<typeof make>, memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const before = make(false);
+    await call(before, 'tester', 'PUT', '/api/me/quiz-identity', { group: '應許' });
+    await call(before, 'tester', 'GET', '/api/quiz/today');
+    await call(before, 'tester', 'POST', '/api/quiz/2026-12-08/answers', { answers });
+    const after = make(true);
+    expect(((await call(after, 'other', 'GET', '/api/quiz/today')).body as Day).state).toBe('none');
+    expect((db.db.prepare('SELECT COUNT(*) AS n FROM quiz_submissions').get() as { n: number }).n).toBe(0);
+  });
+
+  it('練習答案送出途中管理者貼上正式表單：那筆練習答案不留，正式的照樣能答', async () => {
+    const db = createDatabase({ members: ['tester', 'admin'].map((id) => ({ id, displayName: id, groupId: 'g' })) });
+    databases.push(db);
+    const gate: { release: (() => void) | null } = { release: null }; let hold = true;
+    const quizFetch: FormFetch = async (url) => {
+      if (url.includes('/formResponse') && hold) { hold = false; await new Promise<void>((resolve) => { gate.release = resolve; }); }
+      return { ok: true, status: 200, url, text: async () => fixture(url.includes('/viewform') ? 'viewform.html' : url.includes('/formResponse') ? 'response.html' : 'viewscore-20.html'), headers: { get: () => null } };
+    };
+    const api = createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: ['admin'], now: () => new Date('2026-12-08T02:00:00Z'), quizFetch, quiz: { testerMemberIds: ['tester', 'admin'], launched: false, practiceForms: PRACTICE } });
+    const call = (memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    await call('tester', 'PUT', '/api/me/quiz-identity', { group: '應許' });
+    await call('tester', 'GET', '/api/quiz/today');
+    const sending = call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers });
+    while (!gate.release) await new Promise((resolve) => setTimeout(resolve, 1));
+    await call('admin', 'PUT', '/api/admin/quiz-forms/2026-12-08', { url: 'https://docs.google.com/forms/d/e/1FAIpQLSePASTEDformIDforTEST/viewform' });
+    gate.release();
+    expect((await sending).status).toBe(502);
+    expect(((await call('tester', 'GET', '/api/quiz/today')).body as Day).state).toBe('open');
   });
 });

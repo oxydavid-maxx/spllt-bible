@@ -360,6 +360,10 @@ export async function fillPracticeForm(db: DatabaseSync, fetchPage: FormFetch, s
   try { await filling; } finally { practiceFilling.delete(date); }
 }
 
+/** After launch a practice day left over is no form at all: it and its answers go before anyone opens the day. */
+export function dropPracticeAfterLaunch(db: DatabaseSync, settings: QuizSettings, date: string): void {
+  if (settings.launched && practiceDay(db, date)) removeQuizForm(db, date);
+}
 const practiceDay = (db: DatabaseSync, date: string) => (db.prepare('SELECT practice FROM quiz_forms WHERE task_date = ?').get(date) as { practice: number } | undefined)?.practice === 1;
 /**
  * 再答一次 is only for test forms: a practice day, or a tester's Sunday test form, and never after launch. A day with a
@@ -527,6 +531,7 @@ export async function submitQuiz(db: DatabaseSync, fetchPage: FormFetch, memberI
     const form = await currentForm(db, fetchPage, date, now);
     if (!form || form === 'unavailable') return { error: 'QUIZ_SUBMIT_FAILED' };
     // Judged by the form being answered, never by a later one already pasted: tomorrow's form cannot stop today.
+    const sentFrom = { url: formRow(db, date)?.form_url ?? '', practice: practiceDay(db, date) };
     const group = sendGroup(db, date, form, identity.group);
     if (!group) return { error: 'QUIZ_GROUP_STALE' };
     const given = answers && typeof answers === 'object' && !Array.isArray(answers) ? answers as Record<string, unknown> : null;
@@ -552,6 +557,13 @@ export async function submitQuiz(db: DatabaseSync, fetchPage: FormFetch, memberI
       }
       db.prepare("UPDATE quiz_send_attempts SET state = 'uncertain' WHERE member_id = ? AND task_date = ?").run(memberId, date);
       return { error: 'QUIZ_SUBMIT_UNCERTAIN' };
+    }
+    // A practice day's form replaced or taken away while this was on its way: the answer went to a test copy and is not
+    // kept, so the day's real form is still answered.
+    const after = formRow(db, date);
+    if (sentFrom.practice && (!after || after.form_url !== sentFrom.url || !practiceDay(db, date))) {
+      db.prepare('DELETE FROM quiz_send_attempts WHERE member_id = ? AND task_date = ?').run(memberId, date);
+      return { error: 'QUIZ_SUBMIT_FAILED' };
     }
     // The form has the answer now: record it before reading the score, so a failed read never sends twice.
     db.prepare('INSERT INTO quiz_submissions(member_id, task_date, answers_json, score_url, question_count, submitted_at, small_group) VALUES (?, ?, ?, ?, ?, ?, ?)').run(memberId, date, JSON.stringify(clean), link, form.questions.length, now.toISOString(), identity.group);
