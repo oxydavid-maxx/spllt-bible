@@ -27,7 +27,7 @@ export function CongregationGate() {
   useEffect(() => { if (asking && congregation.key) setHeldFor(congregation.key); }, [asking, congregation.key]);
   const visible = congregation.key !== null && congregation.value === null && (asking || heldFor === congregation.key);
   // A choice being made is not reloaded away by a downloaded update (2026-10-21).
-  useAutoUpdateHold(visible, '選青年/主堂');
+  useAutoUpdateHold(visible, '選青年堂/主堂');
   if (!visible) return null;
   const unreadable = congregation.status === 'error' || (congregation.status === 'loading' && heldFor === congregation.key);
   const retrying = congregation.status === 'loading';

@@ -92,20 +92,20 @@ describe('the 公告 tabs', () => {
   });
 
   // 維護者 2026-10-31:「公告首頁大堂在左邊、青年在右邊，這樣才會跟積分那邊看分數一致」.
-  it('puts 主堂 on the left and 青年 on the right, as 積分 does', async () => {
+  it('puts 主堂 on the left and 青年堂 on the right, as 積分 does', async () => {
     await act(async () => { tree = TestRenderer.create(React.createElement(AnnouncementsScreen)); });
     const tabs = tree!.root.findAll((node) => String(node.type) === 'Pressable' && node.props.accessibilityRole === 'tab');
-    expect(tabs.map((tab) => tab.props.accessibilityLabel)).toEqual(['主堂', '青年']);
+    expect(tabs.map((tab) => tab.props.accessibilityLabel)).toEqual(['主堂', '青年堂']);
   });
 
-  it('opens on 青年 for everyone else, and either side can be chosen', async () => {
+  it('opens on 青年堂 for everyone else, and either side can be chosen', async () => {
     await act(async () => { tree = TestRenderer.create(React.createElement(AnnouncementsScreen)); });
-    expect(byLabel('青年').props.accessibilityState).toEqual({ selected: true });
+    expect(byLabel('青年堂').props.accessibilityState).toEqual({ selected: true });
     expect(state.fetchBulletins).not.toHaveBeenCalled();
     await act(async () => { byLabel('主堂').props.onPress(); });
     expect(state.fetchBulletins).toHaveBeenCalledTimes(1);
     expect(texts()).toContain('10/18 (日) 週刊');
-    await act(async () => { byLabel('青年').props.onPress(); });
+    await act(async () => { byLabel('青年堂').props.onPress(); });
     expect(texts()).not.toContain('10/18 (日) 週刊');
   });
 });

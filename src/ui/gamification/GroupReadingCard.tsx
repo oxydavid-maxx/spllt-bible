@@ -64,7 +64,7 @@ export function GroupReadingCard({ view, onPreviousMonth, onNextMonth, own, onVi
   const summary = monthSummary(view);
   // 青年/主堂 (維護者 2026-10-17): 主堂 counts the whole church and has no group prizes.
   // A member with 答題 sees 一起答題 in this place (GroupAnswerCard, 光佑 2026-12-13); this card is reading only.
-  const title = `${view.scope === 'main' ? '全教會' : '青年'}一起讀經`;
+  const title = `${GROUP_NAME[view.scope]}一起讀經`;
   // Looking at the other side (維護者 2026-10-20): say so in the member's own words, and leave out the
   // 「算你一份」 line, which is about a side they do not count in.
   const onlyLooking = own != null && own !== view.scope;

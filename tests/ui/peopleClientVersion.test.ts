@@ -49,7 +49,7 @@ describe('全體 (管理) rows', () => {
   it('shows each person\'s version and keeps the score, in two lines', () => {
     const tree = render(React.createElement(PeopleList, { people, showRank: true, showCongregation: true, showClient: true, onSelect: vi.fn() }));
     const rows = tree.root.findAll((node) => String(node.type) === 'Pressable');
-    expect(rows.map((row) => row.props.accessibilityLabel)).toEqual(['查看甲的積分，主堂，Android 0.5.35 · 更新 bff271 · 10/21 打開', '查看乙的積分，青年，沒有版本紀錄']);
+    expect(rows.map((row) => row.props.accessibilityLabel)).toEqual(['查看甲的積分，主堂，Android 0.5.35 · 更新 bff271 · 10/21 打開', '查看乙的積分，青年堂，沒有版本紀錄']);
     const first = rows[0].findAll((node) => String(node.type) === 'Text' && String(node.parent?.type) !== 'Text').map(textOf);
     expect(first).toEqual(['甲', '9 總積分', '主堂', '第 1 名', 'Android 0.5.35 · 更新 bff271 · 10/21 打開']);
     // Two lines (compact rule): name, score, side and rank on the first; the version line, full width, on the second.

@@ -7,7 +7,7 @@ import { SideSwitch } from '../congregation/SideSwitch';
 import { RewardControls } from './RewardControls';
 
 /** The switch: 「主堂獎品｜青年獎品」 (青年牧區, 光佑 2026-12-13). */
-const PRIZE_SWITCH: Record<Congregation, string> = { youth: '青年獎品', main: '主堂獎品' };
+const PRIZE_SWITCH: Record<Congregation, string> = { youth: '青年堂獎品', main: '主堂獎品' };
 /** The tabs of the Google Sheet the 同工 edit, by their own names: the sheet was not renamed, so 青少獎品 stays. */
 const SHEET_PRIZE_TAB: Record<Congregation, string> = { youth: '青少獎品', main: '主堂獎品' };
 

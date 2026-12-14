@@ -105,7 +105,11 @@ export interface QuizDayView {
 export interface QuizMonthSummary { month: string; readingPoints: number; quizPoints: number; quizDays: number; formDays: number; }
 
 /** 我的帳戶「我的小組」 (光佑 2026-12-13): the only place the small group is changed. */
-export interface QuizIdentitySetting { identity: QuizIdentityView; groupOptions: string[]; /** The saved group is no longer on the list: 「請重選」. */ stale: boolean; }
+export interface QuizIdentitySetting {
+  identity: QuizIdentityView; groupOptions: string[]; /** The saved group is no longer on the list: 「請重選」. */ stale: boolean;
+  /** 改名字 (2026-12-14): the day the name may be changed again (once in six months); null: now. An older server sends none. */
+  nameChangeFrom?: string | null;
+}
 /**
  * A saved group a day's form does not list, and what the administrator answered (null: 先不改). `applied`: the
  * answer took effect on the form's day and cannot be changed (nobody holds the old name any more).
@@ -173,7 +177,7 @@ export function readQuizDay(value: unknown): QuizDayView | null {
 export function readQuizIdentitySetting(value: unknown): QuizIdentitySetting | null {
   const item = object(value); const identity = object(item?.identity);
   if (!item || !identity) return null;
-  return { identity: { name: typeof identity.name === 'string' ? identity.name : '', group: typeof identity.group === 'string' ? identity.group : null }, groupOptions: strings(item.groupOptions), stale: item.stale === true };
+  return { identity: { name: typeof identity.name === 'string' ? identity.name : '', group: typeof identity.group === 'string' ? identity.group : null }, groupOptions: strings(item.groupOptions), stale: item.stale === true, nameChangeFrom: typeof item.nameChangeFrom === 'string' ? item.nameChangeFrom : null };
 }
 
 export function readQuizGroupMismatches(value: unknown): QuizGroupMismatch[] {

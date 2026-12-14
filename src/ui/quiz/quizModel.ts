@@ -80,3 +80,12 @@ export function weekDayLine(day: QuizWeekView['days'][number]): string {
   if (!day.answered) return `${label}　沒有答`;
   return day.score === null || day.maxScore === null ? `${label}　已送出` : `${label}　${day.score} / ${day.maxScore} 分`;
 }
+
+/** 改名字 (光佑 2026-12-14): said in the panel before saving. */
+export const NAME_CHANGE_NOTE = '名字六個月只能改一次，改了要等六個月才能再改。';
+/** After a change: 「2027/6/15 以後才能再改」. */
+export function nameTooSoon(from: string | null): string {
+  if (!from) return '名字六個月只能改一次';
+  const [year, month, day] = from.split('-').map(Number);
+  return `${year}/${month}/${day} 以後才能再改`;
+}

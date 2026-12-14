@@ -60,7 +60,7 @@ describe('the first choice', () => {
     await mount(React.createElement(CongregationGate));
     expect(texts()).toContain('我平常在哪裡聚會？');
     expect(texts()).toContain('選錯沒關係，積分頁上隨時可以改，以前讀的天數會一起跟過去。');
-    const youth = button('青年，青年牧區：國中、高中、大專'), main = button('主堂，社青、家長、長輩');
+    const youth = button('青年堂，青年牧區：國中、高中、大專'), main = button('主堂，社青、家長、長輩');
     expect(youth.props.accessibilityState).toMatchObject({ checked: false });
     expect(main.props.accessibilityState).toMatchObject({ checked: false });
     expect(confirm().props.disabled).toBe(true);
@@ -74,10 +74,10 @@ describe('the first choice', () => {
     await press(button('主堂，社青、家長、長輩'));
     expect(state.set).not.toHaveBeenCalled();
     expect(confirm().props.disabled).toBe(false);
-    expect(confirm().props.accessibilityLabel).toBe('我在主堂聚會 (不是青年)');
-    expect(textOf(confirm())).toBe('我在主堂聚會 (不是青年)');
-    await press(button('青年，青年牧區：國中、高中、大專'));
-    expect(confirm().props.accessibilityLabel).toBe('我在青年聚會 (不是主堂)');
+    expect(confirm().props.accessibilityLabel).toBe('我在主堂聚會 (不是青年堂)');
+    expect(textOf(confirm())).toBe('我在主堂聚會 (不是青年堂)');
+    await press(button('青年堂，青年牧區：國中、高中、大專'));
+    expect(confirm().props.accessibilityLabel).toBe('我在青年堂聚會 (不是主堂)');
     await press(confirm());
     expect(state.set).toHaveBeenCalledWith('youth');
     expect(tree!.toJSON()).toBeNull();
@@ -87,7 +87,7 @@ describe('the first choice', () => {
     state.congregation = null;
     await mount(React.createElement(CongregationGate));
     const labels = tree!.root.findAll((node) => String(node.type) === 'Pressable').map((node) => node.props.accessibilityLabel);
-    expect(labels).toEqual(['青年，青年牧區：國中、高中、大專', '主堂，社青、家長、長輩', '請先選上面其中一個']);
+    expect(labels).toEqual(['青年堂，青年牧區：國中、高中、大專', '主堂，社青、家長、長輩', '請先選上面其中一個']);
     const modal = tree!.root.find((node) => String(node.type) === 'Modal');
     act(() => modal.props.onRequestClose());
     expect(texts()).toContain('我平常在哪裡聚會？');
@@ -106,7 +106,7 @@ describe('the first choice', () => {
   it('keeps asking when the save fails, says so, and can be pressed again', async () => {
     state.congregation = null; state.set.mockRejectedValueOnce(new Error('offline'));
     await mount(React.createElement(CongregationGate));
-    await press(button('青年，青年牧區：國中、高中、大專'));
+    await press(button('青年堂，青年牧區：國中、高中、大專'));
     await press(confirm());
     expect(texts()).toContain('我平常在哪裡聚會？');
     expect(texts()).toContain('沒有存到，請檢查網路後再按一次。');
@@ -152,10 +152,10 @@ describe('when where I meet cannot be read', () => {
     state.get.mockReset().mockRejectedValueOnce(new Error('offline'));
     await mount(React.createElement(React.Fragment, null, React.createElement(CongregationGate), React.createElement(CongregationLine, { variant: 'points' }))); await settle();
     expect(texts()).not.toContain('我平常在哪裡聚會？');
-    expect(texts()).toContain('我在主堂聚會 (不是青年)');
+    expect(texts()).toContain('我在主堂聚會 (不是青年堂)');
     state.get.mockResolvedValueOnce('youth');
     await act(async () => { state.foreground.forEach((fn) => fn(1)); });
-    expect(texts()).toContain('我在青年聚會 (不是主堂)');
+    expect(texts()).toContain('我在青年堂聚會 (不是主堂)');
   });
 
   it('reads again after a timeout before asking, so one slow first answer does not ask anybody', async () => {
@@ -198,7 +198,7 @@ describe('the line that says where I meet, and 改', () => {
   it('says which side I am on and which I am not, with a separate 改 button', async () => {
     state.congregation = 'main';
     await mount(React.createElement(CongregationLine, { variant: 'points' }));
-    expect(texts()).toContain('我在主堂聚會 (不是青年)');
+    expect(texts()).toContain('我在主堂聚會 (不是青年堂)');
     expect(button('改我在哪裡聚會')).toBeDefined();
     expect(textOf(button('改我在哪裡聚會'))).toBe('改');
   });
@@ -210,18 +210,18 @@ describe('the line that says where I meet, and 改', () => {
     expect(sheet()[0].props.title).toBe('我平常在哪裡聚會？');
     // The side I am on now first, then the one I can change to.
     expect(tree!.root.findAll((node) => String(node.type) === 'Pressable' && node.props.accessibilityRole === 'radio').map((node) => node.props.accessibilityLabel))
-      .toEqual(['主堂 (現在)，社青、家長、長輩', '青年，青年牧區：國中、高中、大專']);
+      .toEqual(['主堂 (現在)，社青、家長、長輩', '青年堂，青年牧區：國中、高中、大專']);
     expect(texts()).toContain('改了之後，我以前讀經的天數會一起算到新的那一邊；積分不會變。');
     expect(button('請選要改成哪一邊').props.disabled).toBe(true);
     await press(button('主堂 (現在)，社青、家長、長輩'));
     expect(button('請選要改成哪一邊').props.disabled).toBe(true);
-    await press(button('青年，青年牧區：國中、高中、大專'));
+    await press(button('青年堂，青年牧區：國中、高中、大專'));
     expect(pressables('請選要改成哪一邊')).toHaveLength(0);
     expect(state.set).not.toHaveBeenCalled();
-    await press(button('改成：我在青年聚會 (不是主堂)'));
+    await press(button('改成：我在青年堂聚會 (不是主堂)'));
     expect(state.set).toHaveBeenCalledWith('youth');
     expect(sheet()).toHaveLength(0);
-    expect(texts()).toContain('我在青年聚會 (不是主堂)');
+    expect(texts()).toContain('我在青年堂聚會 (不是主堂)');
   });
 
   it('keeps the sheet open and says so when the change was not saved', async () => {
@@ -229,21 +229,21 @@ describe('the line that says where I meet, and 改', () => {
     await mount(React.createElement(CongregationLine, { variant: 'points' }));
     await press(button('改我在哪裡聚會'));
     await press(button('主堂，社青、家長、長輩'));
-    await press(button('改成：我在主堂聚會 (不是青年)'));
+    await press(button('改成：我在主堂聚會 (不是青年堂)'));
     expect(sheet()).toHaveLength(1);
     expect(texts()).toContain('沒有存到，請檢查網路後再試一次。');
-    expect(texts()).toContain('我在青年聚會 (不是主堂)');
+    expect(texts()).toContain('我在青年堂聚會 (不是主堂)');
   });
 
   it('is the same setting, worded the same, on 我的帳戶', async () => {
     state.congregation = 'youth';
     await mount(React.createElement(React.Fragment, null, React.createElement(CongregationSetting), React.createElement(CongregationLine, { variant: 'points' })));
-    expect(texts().filter((line) => line === '我在青年聚會 (不是主堂)')).toHaveLength(2);
+    expect(texts().filter((line) => line === '我在青年堂聚會 (不是主堂)')).toHaveLength(2);
     expect(texts()).not.toContain('我在哪裡聚會');
     await press(pressables('改我在哪裡聚會')[0]);
     await press(button('主堂，社青、家長、長輩'));
-    await press(button('改成：我在主堂聚會 (不是青年)'));
-    expect(texts().filter((line) => line === '我在主堂聚會 (不是青年)')).toHaveLength(2);
+    await press(button('改成：我在主堂聚會 (不是青年堂)'));
+    expect(texts().filter((line) => line === '我在主堂聚會 (不是青年堂)')).toHaveLength(2);
   });
 });
 
@@ -255,7 +255,7 @@ it('refreshes all mounted congregation consumers once on foreground and never wh
   await act(async () => { await vi.advanceTimersByTimeAsync(86_400_000); });
   expect(state.get).toHaveBeenCalledTimes(1);
   await act(async () => { state.foreground.forEach(fn => fn()); });
-  expect(texts()).toContain('我在主堂聚會 (不是青年)'); expect(state.get).toHaveBeenCalledTimes(2);
+  expect(texts()).toContain('我在主堂聚會 (不是青年堂)'); expect(state.get).toHaveBeenCalledTimes(2);
   vi.useRealTimers();
 });
 
@@ -278,6 +278,6 @@ it('rechecks congregation on a newer foreground even while the older read is pen
   await act(async () => { state.foreground.forEach(fn => fn(1)); });
   state.congregation = 'main';
   await act(async () => { state.foreground.forEach(fn => fn(2)); });
-  expect(state.get).toHaveBeenCalledTimes(3); expect(texts()).toContain('我在主堂聚會 (不是青年)');
-  await act(async () => { resolve('youth'); }); expect(texts()).toContain('我在主堂聚會 (不是青年)');
+  expect(state.get).toHaveBeenCalledTimes(3); expect(texts()).toContain('我在主堂聚會 (不是青年堂)');
+  await act(async () => { resolve('youth'); }); expect(texts()).toContain('我在主堂聚會 (不是青年堂)');
 });

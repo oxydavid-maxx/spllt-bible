@@ -80,6 +80,8 @@ export function ensureQuizSchema(db: DatabaseSync): void {
   `);
   // 答題 v2 (光佑 2026-12-13): a day's answer is counted in the small group the member was in when they sent it, so
   // somebody changing group never moves a group's past numbers. Rows from before take the group as it is now, once.
+  // 改名字 (2026-12-14): when the name was last changed on 我的帳戶; once in six months.
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('quiz_members') WHERE name = 'name_changed_at'").get()) db.exec('ALTER TABLE quiz_members ADD COLUMN name_changed_at TEXT');
   const columns = db.prepare('PRAGMA table_info(quiz_submissions)').all() as Array<{ name: string }>;
   if (!columns.some((column) => column.name === 'small_group')) {
     db.exec(`ALTER TABLE quiz_submissions ADD COLUMN small_group TEXT;
@@ -172,6 +174,33 @@ export function joinMember(db: DatabaseSync, memberId: string, identity: { name:
   saveMember(db, memberId, { ...identity, joinState: invited ? 'invited' : 'reading' }, nowIso);
 }
 
+/** 改名字 (光佑 2026-12-14): once in six months. The next day a member may change it, or null when they may now. */
+export const NAME_CHANGE_DAYS = 183;
+/** 改錯了 (審查 2026-12-14): within a day of a change the name may be corrected; the six months do not start again. */
+export const NAME_CORRECTION_MS = 24 * 3_600_000;
+export function nameChangeFrom(db: DatabaseSync, memberId: string, today: string, now: Date = new Date()): string | null {
+  const changed = (db.prepare('SELECT name_changed_at FROM quiz_members WHERE member_id = ?').get(memberId) as { name_changed_at: string | null } | undefined)?.name_changed_at;
+  if (!changed) return null;
+  if (now.getTime() - Date.parse(changed) < NAME_CORRECTION_MS) return null;
+  const next = shiftDate(changed.slice(0, 10), NAME_CHANGE_DAYS);
+  return next > today ? next : null;
+}
+/** 我的帳戶 → 「我的名字」「改」: the name on the form and in the app. Saving the same name again is no change. */
+export function changeQuizName(db: DatabaseSync, memberId: string, name: unknown, today: string, nowIso: string): 'ok' | 'invalid' | 'too-soon' {
+  if (typeof name !== 'string') return 'invalid';
+  const trimmed = name.trim();
+  if (trimmed.length < 1 || trimmed.length > 40) return 'invalid';
+  if (quizIdentity(db, memberId).name === trimmed) return 'ok';
+  const changed = (db.prepare('SELECT name_changed_at FROM quiz_members WHERE member_id = ?').get(memberId) as { name_changed_at: string | null } | undefined)?.name_changed_at ?? null;
+  // A typo is corrected within a day of the change, and the six months still count from that change.
+  const correcting = changed !== null && Date.parse(nowIso) - Date.parse(changed) < NAME_CORRECTION_MS;
+  if (!correcting && nameChangeFrom(db, memberId, today, new Date(nowIso))) return 'too-soon';
+  db.prepare('UPDATE members SET display_name = ? WHERE id = ?').run(trimmed, memberId);
+  saveMember(db, memberId, { name: trimmed }, nowIso);
+  if (!correcting) db.prepare('UPDATE quiz_members SET name_changed_at = ? WHERE member_id = ?').run(nowIso, memberId);
+  return 'ok';
+}
+
 export function acceptInvite(db: DatabaseSync, memberId: string, nowIso: string): void {
   saveMember(db, memberId, { joinState: 'invited' }, nowIso);
 }
@@ -209,10 +238,10 @@ export function validGroup(group: unknown, groups: readonly string[]): string | 
 }
 
 /** 我的帳戶「我的小組」: the saved group, the list to choose from, and whether the saved one is no longer on it. */
-export function quizIdentityView(db: DatabaseSync, memberId: string, date: string): QuizIdentitySetting {
+export function quizIdentityView(db: DatabaseSync, memberId: string, date: string, now: Date = new Date()): QuizIdentitySetting {
   const identity = quizIdentity(db, memberId);
   const groupOptions = [...quizGroupOptions(db, date)];
-  return { identity, groupOptions, stale: identity.group !== null && !groupOptions.includes(identity.group) };
+  return { identity, groupOptions, stale: identity.group !== null && !groupOptions.includes(identity.group), nameChangeFrom: nameChangeFrom(db, memberId, date, now) };
 }
 
 // ── a form that renames a small group ───────────────────────────────────────────────────────────────────────
