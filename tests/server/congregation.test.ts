@@ -45,7 +45,7 @@ describe('青年/主堂 affiliation', () => {
     const youth = (await f.group('y1')).body as { scope: string; yesterdayReaders: number | null; prizes: unknown[] };
     const main = (await f.group('m1')).body as { scope: string; yesterdayReaders: number | null; prizes: unknown[] };
     expect(youth).toMatchObject({ scope: 'youth', yesterdayReaders: 2 });
-    expect(youth.prizes).toHaveLength(2);
+    expect(youth.prizes).toHaveLength(1);
     expect(main).toMatchObject({ scope: 'main', yesterdayReaders: 4, prizes: [] });
   });
 });
@@ -58,7 +58,7 @@ describe('looking at the other side', () => {
     for (const id of ['y1', 'y2', 'm1', 'm2']) f.read10(id, '2026-10-16');
     const view = async (memberId: string, side?: string) => (await f.group(memberId, side)).body as { scope: string; yesterdayReaders: number | null; prizes: unknown[] };
     expect(await view('m1', 'youth')).toMatchObject({ scope: 'youth', yesterdayReaders: 2 });
-    expect((await view('m1', 'youth')).prizes).toHaveLength(2);
+    expect((await view('m1', 'youth')).prizes).toHaveLength(1);
     expect(await view('y1', 'main')).toMatchObject({ scope: 'main', yesterdayReaders: 4, prizes: [] });
     expect(await view('m1')).toMatchObject({ scope: 'main', yesterdayReaders: 4 });
     expect(await view('y1')).toMatchObject({ scope: 'youth', yesterdayReaders: 2 });

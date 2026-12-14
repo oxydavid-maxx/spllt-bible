@@ -72,7 +72,7 @@ describe('GET /api/points/group', () => {
     for (const date of dates(1, 14)) { read(database, 'member-1', date); read(database, 'member-2', date); }
     read(database, 'member-1', '2026-09-30');
     const before = (await api({ method: 'GET', url: '/api/points/group', headers: headers() })).body as { prizes: Array<{ id: string; qualifiedThisMonth: number; achievedMonths: number; members: number; months: number }>; myDaysThisMonth: number };
-    expect(before.prizes.map((prize) => [prize.id, prize.members, prize.months, prize.qualifiedThisMonth])).toEqual([['beanbag', 15, 2, 0], ['sofa', 20, 4, 0]]);
+    expect(before.prizes.map((prize) => [prize.id, prize.members, prize.months, prize.qualifiedThisMonth])).toEqual([['beanbag', 10, 2, 0]]);
     expect(before.myDaysThisMonth).toBe(0);
     database.db.prepare("UPDATE completions SET task_date = '2026-10-15' WHERE member_id = 'member-1' AND task_date = '2026-09-30'").run();
     const after = (await api({ method: 'GET', url: '/api/points/group', headers: headers('member-1') })).body as { prizes: Array<{ qualifiedThisMonth: number }>; myDaysThisMonth: number };
@@ -84,7 +84,7 @@ describe('GET /api/points/group', () => {
     const { database, api, headers } = setup(16, '2026-11-03T04:00:00.000Z');
     for (let index = 0; index < 15; index += 1) for (const date of dates(1, 15)) read(database, `member-${index}`, date);
     const body = (await api({ method: 'GET', url: '/api/points/group', headers: headers() })).body as { prizes: Array<{ id: string; achievedMonths: number }> };
-    expect(body.prizes.map((prize) => [prize.id, prize.achievedMonths])).toEqual([['beanbag', 1], ['sofa', 0]]);
+    expect(body.prizes.map((prize) => [prize.id, prize.achievedMonths])).toEqual([['beanbag', 1]]);
   });
 
   it('rejects a bad or future month', async () => {
