@@ -27,6 +27,11 @@ export interface QuizSettings {
   inviteCode?: string;
   /** No questions on Sundays. Only the fixture backend turns this off, so its flows run the same on any day. */
   sundayRest?: boolean;
+  /**
+   * 練習表單 (光佑 2026-12-14, 暫時；2027-01-01 前拿掉): test copies of past forms, private settings. Before launch, a day
+   * a tester opens with no form gets one of these at random, so testers answer every day. Never the church's forms.
+   */
+  practiceForms?: readonly string[];
 }
 
 export function ensureQuizSchema(db: DatabaseSync): void {
@@ -85,13 +90,16 @@ export function ensureQuizSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_quiz_submissions_date ON quiz_submissions(task_date, member_id);
     CREATE INDEX IF NOT EXISTS idx_quiz_members_group ON quiz_members(small_group);
   `);
+  // 練習表單 (2026-12-14, 暫時): a day filled from the practice forms, so it is in no number and changes no group list.
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('quiz_forms') WHERE name = 'practice'").get()) db.exec('ALTER TABLE quiz_forms ADD COLUMN practice INTEGER NOT NULL DEFAULT 0');
 }
 
 /**
  * 週日試答 (光佑 2026-12-13, 暫時): a tester may answer a test form on a Sunday, and that answer is in no number:
- * 答題積分, the month's days, 一起答題. Every count of answers or forms carries this one condition.
+ * 答題積分, the month's days, 一起答題. Every count of answers or forms carries this one condition. 練習表單 (2026-12-14,
+ * 暫時) days are left out the same way, and so are kept out of the group lists read from the latest form.
  */
-export const notSunday = (column: string) => `strftime('%w', ${column}) != '0'`;
+export const notSunday = (column: string) => `(strftime('%w', ${column}) != '0' AND ${column} NOT IN (SELECT task_date FROM quiz_forms WHERE practice = 1))`;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -308,7 +316,9 @@ export function listQuizForms(db: DatabaseSync, from: string, to: string, today:
     if (sundayRest && weekday(date) === 0) continue; // no form on Sundays (a tester's list has them: 週日試答)
     const row = rows.get(date); const form = parsedForm(row);
     const groupOptions = formGroupOptions(form);
-    days.push({ date, url: row ? `${row.form_url}viewform` : null, title: form ? form.scope || form.title : null, questionCount: form ? form.questions.length : null, groupOptions, groupMismatches: groupMismatches(db, date, groupOptions, today) });
+    // A practice day says so: the administrator still pastes the real form over it, and its groups are never mapped.
+    const practice = Boolean(row) && practiceDay(db, date);
+    days.push({ date, url: row ? `${row.form_url}viewform` : null, title: form ? `${practice ? '練習：' : ''}${form.scope || form.title}` : null, questionCount: form ? form.questions.length : null, groupOptions, groupMismatches: practice ? [] : groupMismatches(db, date, groupOptions, today) });
   }
   return days;
 }
@@ -318,16 +328,67 @@ export async function setQuizForm(db: DatabaseSync, fetchPage: FormFetch, date: 
   if (sundayRest && weekday(date) === 0) return { error: 'QUIZ_NO_SUNDAY' };
   let form: QuizForm;
   try { form = await loadForm(fetchPage, pasted); } catch (error) { return { error: error instanceof QuizFormError ? error.code : 'QUIZ_FORM_UNREACHABLE' }; }
-  db.prepare(`INSERT INTO quiz_forms(task_date, form_url, form_json, read_at, updated_at) VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT(task_date) DO UPDATE SET form_url = excluded.form_url, form_json = excluded.form_json, read_at = excluded.read_at, updated_at = excluded.updated_at`)
+  // A real form pasted over a practice day: the practice answers go, so the testers answer the real one.
+  if (practiceDay(db, date)) {
+    db.prepare('DELETE FROM quiz_submissions WHERE task_date = ?').run(date);
+    db.prepare('DELETE FROM quiz_send_attempts WHERE task_date = ?').run(date);
+  }
+  db.prepare(`INSERT INTO quiz_forms(task_date, form_url, form_json, read_at, updated_at, practice) VALUES (?, ?, ?, ?, ?, 0)
+    ON CONFLICT(task_date) DO UPDATE SET form_url = excluded.form_url, form_json = excluded.form_json, read_at = excluded.read_at, updated_at = excluded.updated_at, practice = 0`)
     .run(date, form.baseUrl, JSON.stringify(form), now.getTime(), now.toISOString());
   dropPendingGroupRenames(db, date);
   const groupOptions = formGroupOptions(form);
   return { date, url: `${form.baseUrl}viewform`, title: form.scope || form.title, questionCount: form.questions.length, groupOptions, groupMismatches: groupMismatches(db, date, groupOptions, today) };
 }
 
+const practiceFilling = new Map<string, Promise<unknown>>();
+/**
+ * 練習表單 (暫時；2027-01-01 前拿掉): before launch, a day without a form gets a random practice form when a tester opens it.
+ * A form an administrator pasted is never replaced; after launch nothing is filled.
+ */
+export async function fillPracticeForm(db: DatabaseSync, fetchPage: FormFetch, settings: QuizSettings, date: string, now: Date, random: () => number = Math.random): Promise<void> {
+  const pool = settings.practiceForms ?? [];
+  if (settings.launched || pool.length === 0 || formRow(db, date)) return;
+  const running = practiceFilling.get(date);
+  if (running) { await running; return; }
+  // Written only if the day still has no form once the copy is read: a form an administrator pasted meanwhile stays.
+  const filling = loadForm(fetchPage, pool[Math.floor(random() * pool.length) % pool.length]).then((form) => {
+    db.prepare(`INSERT INTO quiz_forms(task_date, form_url, form_json, read_at, updated_at, practice) VALUES (?, ?, ?, ?, ?, 1)
+      ON CONFLICT(task_date) DO NOTHING`).run(date, form.baseUrl, JSON.stringify(form), now.getTime(), now.toISOString());
+  }, () => { /* the copy could not be read: the day stays without a form, and the next open tries again */ });
+  practiceFilling.set(date, filling);
+  try { await filling; } finally { practiceFilling.delete(date); }
+}
+
+const practiceDay = (db: DatabaseSync, date: string) => (db.prepare('SELECT practice FROM quiz_forms WHERE task_date = ?').get(date) as { practice: number } | undefined)?.practice === 1;
+/**
+ * 再答一次 is only for test forms: a practice day, or a tester's Sunday test form, and never after launch. A day with a
+ * form an administrator pasted on a weekday is the church's form and is answered once.
+ */
+export function retakeAllowed(db: DatabaseSync, settings: QuizSettings, date: string): boolean {
+  return !settings.launched && (practiceDay(db, date) || (weekday(date) === 0 && Boolean(formRow(db, date))));
+}
+/** On a practice day the copy's groups may be old names: a group the copy does not list is sent as 尚未加入小組 (or its first group). */
+function sendGroup(db: DatabaseSync, date: string, form: QuizForm, group: string): string | null {
+  if (!form.groupEntry || form.groupOptions.includes(group)) return group;
+  if (!practiceDay(db, date)) return null;
+  return form.groupOptions.includes('尚未加入小組') ? '尚未加入小組' : form.groupOptions[0] ?? null;
+}
+
+/** 再答一次 (測試；2027-01-01 前拿掉): a tester's own answer for the day is cleared so the day opens again. */
+export function clearOwnAnswer(db: DatabaseSync, memberId: string, date: string): boolean {
+  if (sending.has(`${memberId}|${date}`)) return false;
+  db.prepare('DELETE FROM quiz_send_attempts WHERE member_id = ? AND task_date = ?').run(memberId, date);
+  return Number(db.prepare('DELETE FROM quiz_submissions WHERE member_id = ? AND task_date = ?').run(memberId, date).changes) > 0;
+}
+
 export function removeQuizForm(db: DatabaseSync, date: string): boolean {
   dropPendingGroupRenames(db, date);
+  // A practice day's answers go with its form: without the row nothing would keep them out of the numbers.
+  if (practiceDay(db, date)) {
+    db.prepare('DELETE FROM quiz_submissions WHERE task_date = ?').run(date);
+    db.prepare('DELETE FROM quiz_send_attempts WHERE task_date = ?').run(date);
+  }
   return Number(db.prepare('DELETE FROM quiz_forms WHERE task_date = ?').run(date).changes) > 0;
 }
 
@@ -413,7 +474,7 @@ export async function quizDay(db: DatabaseSync, fetchPage: FormFetch, memberId: 
   const formGroups = form.groupEntry && form.groupOptions.length > 0 ? form.groupOptions : null;
   // A saved group the day's form does not list (a teacher renamed it) cannot be sent. `groupStale` says so to the app
   // that sends the member to 我的帳戶; the group itself goes out empty, which is what an app from before asks again on.
-  const groupStale = Boolean(formGroups && base.identity.group && !formGroups.includes(base.identity.group));
+  const groupStale = Boolean(formGroups && base.identity.group && !formGroups.includes(base.identity.group)) && !practiceDay(db, date);
   const identity = groupStale ? { ...base.identity, group: null } : base.identity;
   return {
     ...base, state: 'open', scope: form.scope, identity, groupStale,
@@ -466,7 +527,8 @@ export async function submitQuiz(db: DatabaseSync, fetchPage: FormFetch, memberI
     const form = await currentForm(db, fetchPage, date, now);
     if (!form || form === 'unavailable') return { error: 'QUIZ_SUBMIT_FAILED' };
     // Judged by the form being answered, never by a later one already pasted: tomorrow's form cannot stop today.
-    if (form.groupEntry && !form.groupOptions.includes(identity.group)) return { error: 'QUIZ_GROUP_STALE' };
+    const group = sendGroup(db, date, form, identity.group);
+    if (!group) return { error: 'QUIZ_GROUP_STALE' };
     const given = answers && typeof answers === 'object' && !Array.isArray(answers) ? answers as Record<string, unknown> : null;
     const clean: Record<string, string> = {};
     for (const [id, answer] of Object.entries(given ?? {})) {
@@ -483,7 +545,7 @@ export async function submitQuiz(db: DatabaseSync, fetchPage: FormFetch, memberI
     db.prepare(`INSERT INTO quiz_send_attempts(member_id, task_date, state, started_at) VALUES (?, ?, 'sending', ?)
       ON CONFLICT(member_id, task_date) DO UPDATE SET state = 'sending', started_at = excluded.started_at`).run(memberId, date, now.toISOString());
     let link: string | null;
-    try { link = await sendFormResponse(fetchPage, form, { name: identity.name, group: identity.group }, clean); } catch (error) {
+    try { link = await sendFormResponse(fetchPage, form, { name: identity.name, group }, clean); } catch (error) {
       if (error instanceof QuizFormError && error.code === 'QUIZ_SUBMIT_REJECTED') {
         db.prepare('DELETE FROM quiz_send_attempts WHERE member_id = ? AND task_date = ?').run(memberId, date);
         return { error: 'QUIZ_SUBMIT_FAILED' };

@@ -34,7 +34,7 @@ import { createBulletinPhoneCopies } from './bulletinsResize';
 import { issueBulletinCookie, readBulletinCookie } from './bulletinAccess';
 import { readAdminLinks } from './adminLinks';
 import { JOIN_SCREEN_HEADER } from '../src/domain/quiz';
-import { acceptInvite, applyDueGroupRenames, ensureQuizSchema, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinGroupOptions, joinMember, listQuizForms, memberAccess, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
+import { acceptInvite, applyDueGroupRenames, clearOwnAnswer, ensureQuizSchema, fillPracticeForm, retakeAllowed, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinGroupOptions, joinMember, listQuizForms, memberAccess, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
 import type { FormFetch } from './quizForm';
 import { createDeviceSession, isLegacySessionRevoked, isMemberEnabled, resolveDeviceSession, revokeSession } from './mobileSessions';
 import {
@@ -346,6 +346,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
     launched: options.quiz?.launched ?? process.env.QINGMU_QUIZ_LAUNCHED === 'true',
     inviteCode: options.quiz?.inviteCode ?? process.env.QINGMU_INVITE_CODE,
     sundayRest: options.quiz?.sundayRest ?? true,
+    practiceForms: options.quiz?.practiceForms ?? envList(process.env.QINGMU_QUIZ_PRACTICE_FORMS),
   };
   const sundayRest = quizSettings.sundayRest !== false;
   const quizFetch: FormFetch = options.quizFetch ?? ((url, init) => fetch(url, init));
@@ -694,8 +695,25 @@ export function createApiHandler(options: ApiHandlerOptions) {
         if (!access().quiz) return gamificationError({ status: 404, code: 'QUIZ_NOT_AVAILABLE' });
         const today = taipeiDate(now());
         applyDueGroupRenames(options.db.db, today, now().toISOString());
+        // 練習表單、再答一次 (光佑 2026-12-14, 測試者才有；2027-01-01 前拿掉): server/quiz.ts fillPracticeForm, clearOwnAnswer.
+        const tester = quizSettings.testerMemberIds.includes(auth.memberId);
+        const dayJson = async () => {
+          const view = await quizDay(options.db.db, quizFetch, auth.memberId, today, now(), memberSundayRest);
+          return gamificationJson(200, { ...view, canRetake: tester && view.state === 'done' && retakeAllowed(options.db.db, quizSettings, today) } as unknown as Record<string, unknown>);
+        };
         if (url.pathname === '/api/quiz/today' && request.method === 'GET') {
-          return gamificationJson(200, await quizDay(options.db.db, quizFetch, auth.memberId, today, now(), memberSundayRest) as unknown as Record<string, unknown>);
+          if (tester) await fillPracticeForm(options.db.db, quizFetch, quizSettings, today, now());
+          return dayJson();
+        }
+        const retakeMatch = url.pathname.match(/^\/api\/quiz\/(\d{4}-\d{2}-\d{2})\/retake$/);
+        if (retakeMatch && request.method === 'POST') {
+          if (!tester) return gamificationError({ status: 403, code: 'TESTER_REQUIRED' });
+          if (retakeMatch[1] !== today) return gamificationError({ status: 409, code: 'QUIZ_NOT_OPEN' });
+          // Only a test form: a practice day or a Sunday test form, before launch. The church's form is answered once.
+          if (!retakeAllowed(options.db.db, quizSettings, today)) return gamificationError({ status: 409, code: 'QUIZ_RETAKE_NOT_ALLOWED' });
+          // Nothing to clear (already open, or a send still in flight) answers with the day as it is.
+          clearOwnAnswer(options.db.db, auth.memberId, today);
+          return dayJson();
         }
         // One cheap read for the red dot on the tab: no form is fetched.
         if (url.pathname === '/api/quiz/status' && request.method === 'GET') {
@@ -713,7 +731,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
             const status = result.error === 'QUIZ_SUBMIT_FAILED' ? 502 : result.error === 'QUIZ_ANSWERS_INVALID' || result.error === 'QUIZ_REQUIRED_MISSING' ? 400 : 409;
             return gamificationJson(status, { error: { code: result.error, retryable: result.error === 'QUIZ_SUBMIT_FAILED' || result.error === 'QUIZ_SUBMIT_IN_PROGRESS', ...(result.missing ? { missing: result.missing } : {}) } });
           }
-          return gamificationJson(200, await quizDay(options.db.db, quizFetch, auth.memberId, today, now(), memberSundayRest) as unknown as Record<string, unknown>);
+          return dayJson();
         }
         // 我的小組 (光佑 2026-12-13): shown in many places, changed on 我的帳戶 alone.
         if (url.pathname === '/api/me/quiz-identity' && request.method === 'GET') {

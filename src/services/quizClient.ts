@@ -66,6 +66,8 @@ export function createQuizClient(options: QuizClientOptions) {
     async enterInviteCode(inviteCode: string): Promise<MemberAccess> { return accessOf(await request('/api/me/invite', { method: 'POST', body: { inviteCode } })); },
     async replayJoin(): Promise<MemberAccess> { return accessOf(await request('/api/me/join/replay', { method: 'POST', body: {} })); },
     async getToday(): Promise<QuizDayView> { return day(await request('/api/quiz/today')); },
+    /** 再答一次 (測試): a tester's own answer for the day is cleared; the day comes back open. */
+    async retake(date: string): Promise<QuizDayView> { return day(await request(`/api/quiz/${date}/retake`, { method: 'POST', body: {} })); },
     async isWaiting(): Promise<boolean> { return object(await request('/api/quiz/status'))?.waiting === true; },
     /**
      * `resend`: the member was told an earlier send may already be on the form and asked to send again. The server

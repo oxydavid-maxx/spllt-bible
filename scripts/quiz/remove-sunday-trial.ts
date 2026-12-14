@@ -11,7 +11,8 @@ import { copyFileSync, existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { notSunday } from '../../server/quiz';
 
-const TABLES = ['quiz_forms', 'quiz_submissions', 'quiz_send_attempts'] as const;
+// Answers first, forms last: the condition reads quiz_forms.practice, so a practice day stays known until its answers are gone.
+const TABLES = ['quiz_submissions', 'quiz_send_attempts', 'quiz_forms'] as const;
 
 export function removeSundayTrial(db: DatabaseSync, apply: boolean): Record<(typeof TABLES)[number], number> {
   const sunday = `NOT (${notSunday('task_date')})`;
