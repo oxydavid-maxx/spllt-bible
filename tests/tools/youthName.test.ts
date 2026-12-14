@@ -50,10 +50,11 @@ describe('青年牧區：畫面和後端送出的字不寫「青少」', () => {
     expect(offending).toEqual([]);
   });
 
-  it('兩個字「青年」；選聚會的地方小字寫全名', () => {
-    expect(SIDE_NAME.youth).toBe('青年');
-    expect(GROUP_NAME.youth).toBe('青年');
-    expect(CHOICES.find((choice) => choice.value === 'youth')).toEqual({ value: 'youth', name: '青年', detail: '青年牧區：國中、高中、大專' });
+  // 青年堂 (光佑 2026-12-14「把青年改成青年堂。e.g., 我在青年堂聚會」).
+  it('畫面寫「青年堂」；選聚會的地方小字寫牧區全名', () => {
+    expect(SIDE_NAME.youth).toBe('青年堂');
+    expect(GROUP_NAME.youth).toBe('青年堂');
+    expect(CHOICES.find((choice) => choice.value === 'youth')).toEqual({ value: 'youth', name: '青年堂', detail: '青年牧區：國中、高中、大專' });
   });
 
   it('這條守衛抓得到字串和 JSX 文字，不管註解', () => {

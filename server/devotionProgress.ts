@@ -29,8 +29,8 @@ export interface GroupPrize {
 }
 
 export const GROUP_PRIZES: readonly GroupPrize[] = [
-  { id: 'beanbag', name: '新的懶骨頭 (摩脫教室)', icon: 'beanbag', members: 15, months: 2 },
-  { id: 'sofa', name: '新沙發', icon: 'sofa', members: 20, months: 4 },
+  // 光佑 2026-12-14「青年團體獎懶骨頭的門檻可以改為 10 人。沙發移除。」 (App 裡的青年一共 14 人)
+  { id: 'beanbag', name: '新的懶骨頭 (摩脫教室)', icon: 'beanbag', members: 10, months: 2 },
 ];
 
 export function ensureDevotionSchema(db: DatabaseSync): void {

@@ -59,7 +59,7 @@ describe('團體: the group reading card', () => {
   it('shows today and yesterday, a number only on days with two or more readers, and the month in one line', () => {
     const tree = render(React.createElement(GroupReadingCard, { view: group }));
     const all = texts(tree);
-    expect(all).toEqual(expect.arrayContaining(['青年一起讀經', '10 月', '今天 (還在進行)', '昨天', '不到 2 人的日子不顯示人數', '10 月到今天一起讀了 184 人次，最多的一天 19 人 (10/12)']));
+    expect(all).toEqual(expect.arrayContaining(['青年堂一起讀經', '10 月', '今天 (還在進行)', '昨天', '不到 2 人的日子不顯示人數', '10 月到今天一起讀了 184 人次，最多的一天 19 人 (10/12)']));
     expect(tree.root.findAll((node) => node.props.accessibilityLabel === '2026-10-02 不到 2 人')).not.toHaveLength(0);
     // The day with fewer than two readers carries its date only, no count.
     const few = tree.root.find((node) => (node.type as unknown) === 'View' && node.props.accessibilityLabel === '2026-10-02 不到 2 人');
@@ -68,12 +68,12 @@ describe('團體: the group reading card', () => {
   });
 
   // 青年/主堂 (維護者 2026-10-17): 主堂 sees the whole church reading together and no group prizes.
-  it('titles the card for 主堂 as the whole church and leaves the group prizes to 青年', () => {
+  it('titles the card for 主堂 as the whole church and leaves the group prizes to 青年堂', () => {
     const youth = texts(render(React.createElement(GroupReadingCard, { view: group })));
-    expect(youth).toContain('青年一起讀經'); expect(youth).toContain('團體獎');
+    expect(youth).toContain('青年堂一起讀經'); expect(youth).toContain('團體獎');
     const main = texts(render(React.createElement(GroupReadingCard, { view: { ...group, scope: 'main', prizes: [] } })));
     expect(main).toContain('全教會一起讀經');
-    expect(main).not.toContain('青年一起讀經'); expect(main).not.toContain('團體獎');
+    expect(main).not.toContain('青年堂一起讀經'); expect(main).not.toContain('團體獎');
   });
   it('lists the prizes with the member’s own line under the first one, and nothing after them (2026-10-17)', () => {
     const all = texts(render(React.createElement(GroupReadingCard, { view: group })));

@@ -34,7 +34,7 @@ import { createBulletinPhoneCopies } from './bulletinsResize';
 import { issueBulletinCookie, readBulletinCookie } from './bulletinAccess';
 import { readAdminLinks } from './adminLinks';
 import { JOIN_SCREEN_HEADER } from '../src/domain/quiz';
-import { acceptInvite, applyDueGroupRenames, clearOwnAnswer, dropPracticeAfterLaunch, ensureQuizSchema, fillPracticeForm, retakeAllowed, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinGroupOptions, joinMember, listQuizForms, memberAccess, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
+import { acceptInvite, applyDueGroupRenames, changeQuizName, clearOwnAnswer, dropPracticeAfterLaunch, ensureQuizSchema, fillPracticeForm, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinGroupOptions, joinMember, listQuizForms, memberAccess, nameChangeFrom, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, retakeAllowed, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
 import type { FormFetch } from './quizForm';
 import { createDeviceSession, isLegacySessionRevoked, isMemberEnabled, resolveDeviceSession, revokeSession } from './mobileSessions';
 import {
@@ -691,7 +691,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
         replayJoin(options.db.db, auth.memberId, now().toISOString());
         return accessJson();
       }
-      if (url.pathname.startsWith('/api/quiz/') || url.pathname === '/api/me/quiz-identity' || url.pathname === '/api/me/quiz-summary') {
+      if (url.pathname.startsWith('/api/quiz/') || url.pathname === '/api/me/quiz-identity' || url.pathname === '/api/me/quiz-name' || url.pathname === '/api/me/quiz-summary') {
         if (!access().quiz) return gamificationError({ status: 404, code: 'QUIZ_NOT_AVAILABLE' });
         const today = taipeiDate(now());
         applyDueGroupRenames(options.db.db, today, now().toISOString());
@@ -736,7 +736,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
         }
         // 我的小組 (光佑 2026-12-13): shown in many places, changed on 我的帳戶 alone.
         if (url.pathname === '/api/me/quiz-identity' && request.method === 'GET') {
-          return gamificationJson(200, quizIdentityView(options.db.db, auth.memberId, today) as unknown as Record<string, unknown>);
+          return gamificationJson(200, quizIdentityView(options.db.db, auth.memberId, today, now()) as unknown as Record<string, unknown>);
         }
         if (url.pathname === '/api/me/quiz-identity' && request.method === 'PUT') {
           const body = parseBody(request.body);
@@ -747,7 +747,14 @@ export function createApiHandler(options: ApiHandlerOptions) {
           const identity = group ? { group } : validIdentity(body.name, body.group, groups);
           if (!identity) return gamificationError({ status: 400, code: 'INVALID_QUIZ_IDENTITY' });
           saveQuizIdentity(options.db.db, auth.memberId, identity, now().toISOString());
-          return gamificationJson(200, quizIdentityView(options.db.db, auth.memberId, today) as unknown as Record<string, unknown>);
+          return gamificationJson(200, quizIdentityView(options.db.db, auth.memberId, today, now()) as unknown as Record<string, unknown>);
+        }
+        // 改名字 (光佑 2026-12-14): 我的帳戶 alone; once in six months (server/quiz.ts changeQuizName).
+        if (url.pathname === '/api/me/quiz-name' && request.method === 'PUT') {
+          const changed = changeQuizName(options.db.db, auth.memberId, parseBody(request.body).name, today, now().toISOString());
+          if (changed === 'invalid') return gamificationError({ status: 400, code: 'INVALID_QUIZ_NAME' });
+          if (changed === 'too-soon') return gamificationJson(409, { error: { code: 'NAME_CHANGE_TOO_SOON', retryable: false }, nameChangeFrom: nameChangeFrom(options.db.db, auth.memberId, today, now()) });
+          return gamificationJson(200, quizIdentityView(options.db.db, auth.memberId, today, now()) as unknown as Record<string, unknown>);
         }
         // 舊版相容: only the app before 答題 v2 asks for this (server/quiz.ts quizMonthSummary).
         if (url.pathname === '/api/me/quiz-summary' && request.method === 'GET') {

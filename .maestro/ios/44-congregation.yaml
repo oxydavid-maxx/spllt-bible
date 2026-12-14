@@ -1,5 +1,5 @@
-# .maestro/ios/44-congregation.yaml — 積分頁 青年/主堂 (維護者 2026-10-20, mock v3 ② ③ ⑤).
-# The fixture member was there before the split, so they are 青年 and never see the first choice.
+# .maestro/ios/44-congregation.yaml — 積分頁 青年堂/主堂 (維護者 2026-10-20, mock v3 ② ③ ⑤).
+# The fixture member was there before the split, so they are 青年堂 and never see the first choice.
 # Text selectors are regular expressions: the parentheses in 「(不是主堂)」 are escaped.
 # The flow changes the member to 主堂 and back, so the later flows see the fixture member as before.
 appId: org.qingmu.youth
@@ -22,22 +22,22 @@ appId: org.qingmu.youth
     timeout: 30000
 # ② One line under 團體 says where I count, with its own 改.
 - scrollUntilVisible:
-    element: '我在青年聚會 \(不是主堂\)'
+    element: '我在青年堂聚會 \(不是主堂\)'
     direction: DOWN
     timeout: 30000
 - assertVisible: "改我在哪裡聚會"
-- assertVisible: "青年一起讀經"
+- assertVisible: "青年堂一起讀經"
 - takeScreenshot: 44-points-youth
 # ③ Looking at 全教會 changes only the screen, and says so.
 - tapOn: "全教會"
 - extendedWaitUntil:
-    visible: '我在青年聚會 \(不是主堂\)，這裡只是看看全教會。'
+    visible: '我在青年堂聚會 \(不是主堂\)，這裡只是看看全教會。'
     timeout: 15000
 - assertVisible: "全教會一起讀經"
 - takeScreenshot: 44-points-looking
-- tapOn: "青年"
+- tapOn: "青年堂"
 - extendedWaitUntil:
-    visible: "青年一起讀經"
+    visible: "青年堂一起讀經"
     timeout: 15000
 # ⑤ 改: nothing to confirm until the other side is picked; the button names the change.
 - tapOn: "改我在哪裡聚會"
@@ -45,27 +45,27 @@ appId: org.qingmu.youth
     visible: "我平常在哪裡聚會？"
     timeout: 15000
 - assertVisible: "請選要改成哪一邊"
-- assertVisible: '青年 \(現在\)，青年牧區：國中、高中、大專'
+- assertVisible: '青年堂 \(現在\)，青年牧區：國中、高中、大專'
 - tapOn: "主堂，社青、家長、長輩"
 - extendedWaitUntil:
-    visible: '改成：我在主堂聚會 \(不是青年\)'
+    visible: '改成：我在主堂聚會 \(不是青年堂\)'
     timeout: 10000
 - takeScreenshot: 44-change-sheet
-- tapOn: '改成：我在主堂聚會 \(不是青年\)'
+- tapOn: '改成：我在主堂聚會 \(不是青年堂\)'
 - extendedWaitUntil:
-    visible: '我在主堂聚會 \(不是青年\)'
+    visible: '我在主堂聚會 \(不是青年堂\)'
     timeout: 20000
 - extendedWaitUntil:
     visible: "全教會一起讀經"
     timeout: 20000
 - takeScreenshot: 44-points-main
-# Back to 青年.
+# Back to 青年堂.
 - tapOn: "改我在哪裡聚會"
 - extendedWaitUntil:
     visible: '主堂 \(現在\)，社青、家長、長輩'
     timeout: 15000
-- tapOn: "青年，青年牧區：國中、高中、大專"
-- tapOn: '改成：我在青年聚會 \(不是主堂\)'
+- tapOn: "青年堂，青年牧區：國中、高中、大專"
+- tapOn: '改成：我在青年堂聚會 \(不是主堂\)'
 - extendedWaitUntil:
-    visible: '我在青年聚會 \(不是主堂\)'
+    visible: '我在青年堂聚會 \(不是主堂\)'
     timeout: 20000

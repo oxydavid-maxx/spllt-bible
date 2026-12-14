@@ -341,13 +341,15 @@ describe('一起答題：只寫人數', () => {
     expect(((await f.call('m4', 'GET', '/api/me/score-history')).body as { quiz: { months: Array<{ points: number }> } }).quiz.months.at(-1)!.points).toBe(18);
   });
 
-  it('第一次載入 side=auto：有小組給小組，沒小組給自己那一邊；一個請求', async () => {
+  // 小組那一格拿掉 (光佑 2026-12-14): auto is my own side even with a small group; side=group stays for an older app.
+  it('第一次載入 side=auto：給自己那一邊 (有小組也一樣)；一個請求', async () => {
     const f = setup();
     expect((await f.group('tester', 'side=auto&month=2026-12')).body).toMatchObject({ scope: 'youth', metric: 'quiz' });
     f.db.db.prepare("INSERT INTO member_affiliations (member_id, congregation, chosen_at) VALUES ('other', 'main', '2026-12-01T00:00:00Z') ON CONFLICT(member_id) DO UPDATE SET congregation = 'main'").run();
     expect((await f.group('other', 'side=auto&month=2026-12')).body).toMatchObject({ scope: 'main' });
     await f.choose('tester', '應許');
-    expect((await f.group('tester', 'side=auto&month=2026-12')).body).toMatchObject({ scope: 'group', groupName: '應許' });
+    expect((await f.group('tester', 'side=auto&month=2026-12')).body).toMatchObject({ scope: 'youth' });
+    expect((await f.group('tester', 'side=group&month=2026-12')).body).toMatchObject({ scope: 'group', groupName: '應許' });
     // Asked for by name without having one: said so.
     const none = await f.group('other', 'side=group&month=2026-12');
     expect(none.status).toBe(404);
