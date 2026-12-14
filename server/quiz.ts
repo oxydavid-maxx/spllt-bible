@@ -101,6 +101,11 @@ export function ensureQuizSchema(db: DatabaseSync): void {
  * 答題積分, the month's days, 一起答題. Every count of answers or forms carries this one condition. 練習表單 (2026-12-14,
  * 暫時) days are left out the same way, and so are kept out of the group lists read from the latest form.
  */
+/**
+ * One's own 答題積分 (光佑 2026-12-15「我昨天得 8 分、今天得 3 分，但積分還是顯示 8 分」): a practice day counts for the
+ * tester who answered it, only Sundays are left out. Practice days exist before launch alone (dropPracticeAfterLaunch).
+ */
+export const notSundayOwn = (column: string) => `strftime('%w', ${column}) != '0'`;
 export const notSunday = (column: string) => `(strftime('%w', ${column}) != '0' AND ${column} NOT IN (SELECT task_date FROM quiz_forms WHERE practice = 1))`;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -389,9 +394,13 @@ export async function fillPracticeForm(db: DatabaseSync, fetchPage: FormFetch, s
   try { await filling; } finally { practiceFilling.delete(date); }
 }
 
-/** After launch a practice day left over is no form at all: it and its answers go before anyone opens the day. */
-export function dropPracticeAfterLaunch(db: DatabaseSync, settings: QuizSettings, date: string): void {
-  if (settings.launched && practiceDay(db, date)) removeQuizForm(db, date);
+/**
+ * After launch no practice day is left: every one, past days included, goes with its answers, so a tester's own
+ * 答題積分 (which counts practice days, notSundayOwn) and the days with questions are everyone's again.
+ */
+export function dropPracticeAfterLaunch(db: DatabaseSync, settings: QuizSettings, _date?: string): void {
+  if (!settings.launched) return;
+  for (const row of db.prepare('SELECT task_date FROM quiz_forms WHERE practice = 1').all() as Array<{ task_date: string }>) removeQuizForm(db, row.task_date);
 }
 const practiceDay = (db: DatabaseSync, date: string) => (db.prepare('SELECT practice FROM quiz_forms WHERE task_date = ?').get(date) as { practice: number } | undefined)?.practice === 1;
 /**
@@ -617,14 +626,14 @@ export function quizMonthSummary(db: DatabaseSync, memberId: string, month: stri
   if (!MONTH.test(month) || month > today.slice(0, 7)) return null;
   const from = `${month}-01`, to = month === today.slice(0, 7) ? today : `${month}-31`;
   const reading = db.prepare('SELECT COALESCE(SUM(amount), 0) AS total FROM daily_point_entitlements WHERE member_id = ? AND active = 1 AND task_date >= ? AND task_date <= ?').get(memberId, from, to) as { total: number };
-  const quiz = db.prepare(`SELECT COALESCE(SUM(score), 0) AS total, COUNT(*) AS days FROM quiz_submissions WHERE member_id = ? AND task_date >= ? AND task_date <= ? AND ${notSunday('task_date')}`).get(memberId, from, to) as { total: number; days: number };
+  const quiz = db.prepare(`SELECT COALESCE(SUM(score), 0) AS total, COUNT(*) AS days FROM quiz_submissions WHERE member_id = ? AND task_date >= ? AND task_date <= ? AND ${notSundayOwn('task_date')}`).get(memberId, from, to) as { total: number; days: number };
   return { month, readingPoints: Number(reading.total), quizPoints: Number(quiz.total), quizDays: Number(quiz.days), formDays: formDates(db, memberId, from, to).length };
 }
 
 /** The days with questions: a form was there, or the member answered one since removed. Sundays never. */
 function formDates(db: DatabaseSync, memberId: string, from: string, to: string): string[] {
   return (db.prepare(`SELECT task_date FROM (SELECT task_date FROM quiz_forms WHERE task_date >= ? AND task_date <= ?
-    UNION SELECT task_date FROM quiz_submissions WHERE member_id = ? AND task_date >= ? AND task_date <= ?) WHERE ${notSunday('task_date')}`).all(from, to, memberId, from, to) as Array<{ task_date: string }>).map((row) => row.task_date);
+    UNION SELECT task_date FROM quiz_submissions WHERE member_id = ? AND task_date >= ? AND task_date <= ?) WHERE ${notSundayOwn('task_date')}`).all(from, to, memberId, from, to) as Array<{ task_date: string }>).map((row) => row.task_date);
 }
 
 /**
@@ -633,7 +642,7 @@ function formDates(db: DatabaseSync, memberId: string, from: string, to: string)
  */
 export function quizScoreHistory(db: DatabaseSync, memberId: string, from: string | null, today: string): QuizScoreHistory {
   if (!from) return { points: [], months: [] };
-  const scored = new Map((db.prepare(`SELECT task_date, COALESCE(score, 0) AS score FROM quiz_submissions WHERE member_id = ? AND task_date <= ? AND ${notSunday('task_date')}`).all(memberId, today) as Array<{ task_date: string; score: number }>).map((row) => [row.task_date, Number(row.score)]));
+  const scored = new Map((db.prepare(`SELECT task_date, COALESCE(score, 0) AS score FROM quiz_submissions WHERE member_id = ? AND task_date <= ? AND ${notSundayOwn('task_date')}`).all(memberId, today) as Array<{ task_date: string; score: number }>).map((row) => [row.task_date, Number(row.score)]));
   const withForm = new Set(formDates(db, memberId, from, today));
   let total = [...scored].filter(([date]) => date < from).reduce((sum, [, score]) => sum + score, 0);
   const points: number[] = [];

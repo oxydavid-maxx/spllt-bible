@@ -90,13 +90,18 @@ describe('再答一次 (測試)', () => {
 });
 
 describe('練習的日子不進統計、不改小組清單', () => {
-  it('答題積分和一起答題不算練習那天；帳戶頁的小組清單不取練習表單', async () => {
+  // 光佑 2026-12-15: a practice day counts in the tester's own 答題積分; 一起答題 and the group list still leave it out.
+  it('自己的答題積分算練習那天；一起答題不算；帳戶頁的小組清單不取練習表單', async () => {
     const f = setup();
     await f.call('tester', 'PUT', '/api/me/quiz-identity', { group: '應許' });
     await f.call('tester', 'GET', '/api/quiz/today');
     await f.call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers });
-    const history = (await f.call('tester', 'GET', '/api/me/score-history')).body as { quiz: { months: Array<{ points: number }> } };
-    expect(history.quiz.months.reduce((sum, month) => sum + month.points, 0)).toBe(0);
+    // The fixture's score page is not read here: the score the form gave (3) is set as it would be.
+    f.db.db.prepare('UPDATE quiz_submissions SET score = 3, max_score = 10').run();
+    const history = (await f.call('tester', 'GET', '/api/me/score-history')).body as { quiz: { points: number[]; months: Array<{ points: number }> } };
+    expect(history.quiz.points.at(-1)).toBe(3);
+    const together = (await f.call('tester', 'GET', '/api/points/group?metric=quiz&side=youth&month=2026-12')).body as { monthReads: number };
+    expect(together.monthReads).toBe(0);
     const groups = (await f.call('tester', 'GET', '/api/me/quiz-identity')).body as { groupOptions: string[] };
     const { SMALL_GROUPS } = await import('../../src/domain/quiz');
     expect(groups.groupOptions).toEqual([...SMALL_GROUPS]);
@@ -156,14 +161,16 @@ describe('練習的日子不進統計、不改小組清單', () => {
     const db = createDatabase({ members: ['tester', 'other'].map((id) => ({ id, displayName: id, groupId: 'g' })) });
     databases.push(db);
     const quizFetch: FormFetch = async (url) => ({ ok: true, status: 200, url, text: async () => fixture(url.includes('/viewform') ? 'viewform.html' : url.includes('/formResponse') ? 'response.html' : 'viewscore-20.html'), headers: { get: () => null } });
-    const make = (launched: boolean) => createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: [], now: () => new Date('2026-12-08T02:00:00Z'), quizFetch, quiz: { testerMemberIds: ['tester'], launched, practiceForms: PRACTICE } });
+    const make = (launched: boolean, iso = '2026-12-08T02:00:00Z') => createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: [], now: () => new Date(iso), quizFetch, quiz: { testerMemberIds: ['tester'], launched, practiceForms: PRACTICE } });
     const call = (api: ReturnType<typeof make>, memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     const before = make(false);
     await call(before, 'tester', 'PUT', '/api/me/quiz-identity', { group: '應許' });
     await call(before, 'tester', 'GET', '/api/quiz/today');
     await call(before, 'tester', 'POST', '/api/quiz/2026-12-08/answers', { answers });
-    const after = make(true);
+    // The next day: the past practice day goes too, so it is in no one's own score after launch.
+    const after = make(true, '2026-12-09T02:00:00Z');
     expect(((await call(after, 'other', 'GET', '/api/quiz/today')).body as Day).state).toBe('none');
+    expect(db.db.prepare('SELECT COUNT(*) AS n FROM quiz_forms WHERE practice = 1').get()).toEqual({ n: 0 });
     expect((db.db.prepare('SELECT COUNT(*) AS n FROM quiz_submissions').get() as { n: number }).n).toBe(0);
   });
 
