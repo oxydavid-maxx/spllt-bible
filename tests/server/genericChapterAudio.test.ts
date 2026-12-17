@@ -6,6 +6,8 @@ import { validateCapability } from '../../src/domain/chapterAudioContract';
 let db: ReturnType<typeof createDatabase>;
 let api: ReturnType<typeof createApiHandler>;
 let upstream: ReturnType<typeof vi.fn>;
+// The resolver also asks each file for its first byte (refused recordings are skipped, 2026-12-18); counted here: the catalogue reads.
+const metadataCalls = () => upstream.mock.calls.filter((call) => String(call[0]).includes('chapter.json')).length;
 const source = (versionId = 46, reference = 'PSA.103', patch: Record<string, unknown> = {}) => ({
   id: 1310, version_id: versionId, title: 'Test recording', default: true, dramatized: false,
   timing: [{ usfm: `${reference}.1`, start: 0 }], download_urls: { format_mp3_32k: '//media.example.test/opaque-observed.mp3' }, ...patch,
@@ -36,7 +38,7 @@ describe('chapter audio prewarm', () => {
       const answered = await request();
       expect(validateCapability(answered.body, { versionId: 46, usfm: 'PSA.103' }, Date.now()).ok).toBe(true);
     }
-    expect(upstream).toHaveBeenCalledTimes(1); // one observation per cache window, not one per open
+    expect(metadataCalls()).toBe(1); // one observation per cache window, not one per open
   });
 
   it('warms the new day at Taipei midnight, not on an hourly timer that mostly hits the same cached answer', async () => {
@@ -74,10 +76,10 @@ describe('chapter audio prewarm', () => {
       const answered = await request();
       expect(validateCapability(answered.body, { versionId: 46, usfm: 'PSA.103' }, Date.now()).ok).toBe(true);
     }
-    expect(upstream).toHaveBeenCalledTimes(1);
+    expect(metadataCalls()).toBe(1);
     vi.setSystemTime(new Date(start + 25 * 3_600_000));
     await request();
-    expect(upstream).toHaveBeenCalledTimes(2);
+    expect(metadataCalls()).toBe(2);
   });
 
   it('re-confirms the catalogue once a day rather than once every few minutes: scripture does not change and the address is content-hashed', async () => {
@@ -110,7 +112,7 @@ describe('production chapter endpoint dynamically resolves provider metadata', (
   it('serves a chapter absent from the registry using the requested tuple and the existing App DTO', async () => {
     const result = await request();
     expect(result.status).toBe(200); expect(result.body.status).toBe('verified_source');
-    expect(upstream).toHaveBeenCalledTimes(1);
+    expect(metadataCalls()).toBe(1);
     const url = new URL(String(upstream.mock.calls[0][0]));
     expect(url.origin + url.pathname).toBe('https://audio-bible.youversionapi.com/3.1/chapter.json');
     expect(Object.fromEntries(url.searchParams)).toEqual({ version_id: '46', reference: 'PSA.103' });
@@ -177,14 +179,14 @@ describe('production chapter endpoint dynamically resolves provider metadata', (
     const pending = request(); await vi.advanceTimersByTimeAsync(8_001);
     expect((await pending).body.status).toBe('temporarily_unavailable');
     expect((await request()).body.status).toBe('verified_source');
-    expect(upstream).toHaveBeenCalledTimes(2);
+    expect(metadataCalls()).toBe(2);
   });
   it('bounds cache lifetime, joins identical inflight queries and re-resolves after expiry', async () => {
     vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime('2026-09-13T09:00:00Z');
     const [a, b] = await Promise.all([request(), request()]);
-    expect(upstream).toHaveBeenCalledTimes(1); expect(a.body).toEqual(b.body);
+    expect(metadataCalls()).toBe(1); expect(a.body).toEqual(b.body);
     expect(Date.parse(String(a.body.validUntil))).toBeGreaterThan(Date.now());
-    vi.setSystemTime('2026-09-13T15:10:00Z'); await request(); expect(upstream).toHaveBeenCalledTimes(1); vi.setSystemTime('2026-09-14T10:00:00Z'); await request(); expect(upstream).toHaveBeenCalledTimes(2);
+    vi.setSystemTime('2026-09-13T15:10:00Z'); await request(); expect(metadataCalls()).toBe(1); vi.setSystemTime('2026-09-14T10:00:00Z'); await request(); expect(metadataCalls()).toBe(2);
   });
   it.each([[0, 'PSA.103'], [46, 'PSA.0'], [46, 'PSA.103.1']])('rejects invalid input before requesting the provider', async (versionId, usfm) => {
     expect((await request(Number(versionId), String(usfm))).status).toBe(400); expect(upstream).not.toHaveBeenCalled();
