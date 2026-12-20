@@ -1,5 +1,6 @@
 import { classifyWeek, fileText, parseClassification, type Classification, type ClassificationInput, type MaterialRole } from './classify';
 import { fetchDriveFile, fetchFolderHtml, fetchFormText, fetchSlidesText, fetchWorkbook, lastFetchFailure } from './fetch';
+import { correctRoles, correctSessions } from './corrections';
 import { pptxSlideText, xlsxSheetRows } from './office';
 import {
   classifyFile, findSignupUrl, formDates, isGoogleNative, listWeekFolders, nextAfter, parseFolderListing,
@@ -316,10 +317,10 @@ export async function buildAnnouncement(options: BuildOptions): Promise<{ announ
   // Sunday nobody filed a folder for (10/25) must not stay "next" for the rest of the week.
   const yesterday = new Date(Date.parse(`${options.today}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
   const upcoming = nextAfter([...gatheringRows, ...sermonRows], week > yesterday ? week : yesterday);
-  const sessions = upcoming ? sessionsOn(program, upcoming.date) : [];
+  const sessions = upcoming ? correctSessions(upcoming.date, sessionsOn(program, upcoming.date)) : [];
   // Older phones show only topic and owner: they carry the first session, or else the second.
   const headlineSession = sessions[0] ?? { title: SECOND_SESSION_TITLE, owner: null };
-  const roles = upcoming ? rolesOn(xlsxSheetRows(sunday, '2026服事表'), upcoming.date) : [];
+  const roles = upcoming ? correctRoles(upcoming.date, rolesOn(xlsxSheetRows(sunday, '2026服事表'), upcoming.date)) : [];
   const currentSessions = await sessionFiles(entries, program, week, speakers.get(week) ?? null, options);
   // The deck is read only for the sign-up link. 12/06–12/12 the 76 MB 報告 deck could not be
   // downloaded and the whole notice stayed on the 11/29 week for seven days (光佑 2026-12-13). Now an
