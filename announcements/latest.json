@@ -1,13 +1,13 @@
 {
-  "week": "2026-12-13",
-  "generatedAt": "2026-12-13T01:01:35.437Z",
+  "week": "2026-12-20",
+  "generatedAt": "2026-12-21T01:01:33.489Z",
   "sermon": {
     "label": "第一堂",
-    "title": "聖靈：聖靈是誰？聖靈有什麼工作？",
-    "speaker": "中亮",
+    "title": "聖誕節交換party",
+    "speaker": "聖誕主日：第一堂參加成人崇拜",
     "passage": null,
     "audio": null,
-    "slides": "https://drive.google.com/file/d/187nN8sXq_aC4qqs8dPFechG2GCsPoHKm/view",
+    "slides": "https://docs.google.com/document/d/1PXubtssApEj6CF8QA9M1XpdHXWDKSE-XNCuXfzBxrlQ/view",
     "sermonSlides": null,
     "transcript": null,
     "youtube": null
@@ -15,18 +15,18 @@
   "sessions": [
     {
       "label": "第一堂",
-      "title": "聖靈：聖靈是誰？聖靈有什麼工作？",
-      "speaker": "中亮",
+      "title": "聖誕節交換party",
+      "speaker": "聖誕主日：第一堂參加成人崇拜",
       "passage": null,
       "audio": null,
-      "slides": "https://drive.google.com/file/d/187nN8sXq_aC4qqs8dPFechG2GCsPoHKm/view",
+      "slides": "https://docs.google.com/document/d/1PXubtssApEj6CF8QA9M1XpdHXWDKSE-XNCuXfzBxrlQ/view",
       "sermonSlides": null,
       "transcript": null,
       "youtube": null
     },
     {
       "label": "第二堂",
-      "title": "送禮自用兩相宜系列: 聖誕節餅乾",
+      "title": "聖誕節交換party",
       "speaker": null,
       "passage": null,
       "audio": null,
@@ -37,36 +37,36 @@
     }
   ],
   "next": {
-    "date": "12/20",
-    "topic": "聖誕主日：第一堂今天在大堂",
-    "owner": "參加成人崇拜 · 竹科靈糧堂 慈雲路65號",
+    "date": "12/27",
+    "topic": "受洗典禮：第一堂在大堂",
+    "owner": "竹科靈糧堂 慈雲路65號",
     "signup": null,
     "sessions": [
       {
         "label": "第一堂",
-        "kind": "參加成人崇拜",
-        "title": "聖誕主日：今天在大堂",
+        "kind": "全體去大堂",
+        "title": "受洗典禮：第一堂在大堂",
         "owner": "竹科靈糧堂 慈雲路65號"
       },
       {
         "label": "第二堂",
         "kind": null,
-        "title": "聖誕節交換party",
-        "owner": "分組進行"
+        "title": "玩桌遊",
+        "owner": "小丁"
       }
     ],
     "roles": [
       {
         "label": "講員",
-        "value": "聖誕主日：第一堂參加成人崇拜"
+        "value": "第一堂全體去大堂"
       },
       {
-        "label": "招待",
-        "value": "同工"
+        "label": "主領(報告)",
+        "value": "傅老師"
       },
       {
         "label": "愛筵",
-        "value": "豐盛小組"
+        "value": "淑君及大廚們"
       },
       {
         "label": "清潔",
@@ -76,6 +76,38 @@
   },
   "standing": null,
   "past": [
+    {
+      "week": "2026-12-13",
+      "title": "跟隨：神怎樣指引我們？",
+      "speaker": "中亮",
+      "sessions": [
+        {
+          "label": "第一堂",
+          "title": "跟隨：神怎樣指引我們？",
+          "speaker": "中亮",
+          "passage": null,
+          "audio": null,
+          "slides": "https://drive.google.com/file/d/187nN8sXq_aC4qqs8dPFechG2GCsPoHKm/view",
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null
+        },
+        {
+          "label": "第二堂",
+          "title": "送禮自用兩相宜系列: 聖誕節餅乾",
+          "speaker": null,
+          "passage": null,
+          "audio": null,
+          "slides": null,
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null
+        }
+      ],
+      "audio": null,
+      "slides": "https://drive.google.com/file/d/187nN8sXq_aC4qqs8dPFechG2GCsPoHKm/view",
+      "transcript": null
+    },
     {
       "week": "2026-12-06",
       "title": "神和亞伯拉罕立約，以實瑪利，應許生以撒",
@@ -110,12 +142,12 @@
     },
     {
       "week": "2026-11-29",
-      "title": "跟隨：神怎樣指引我們？",
+      "title": null,
       "speaker": "德馨",
       "sessions": [
         {
           "label": "第一堂",
-          "title": "跟隨：神怎樣指引我們？",
+          "title": null,
           "speaker": "德馨",
           "passage": null,
           "audio": null,
@@ -267,38 +299,6 @@
       "audio": null,
       "slides": "https://drive.google.com/file/d/1Qlm9bS431Z2KNabaXz0Q3wfs4m3EE9sY/view",
       "transcript": null
-    },
-    {
-      "week": "2026-10-18",
-      "title": "洪水，挪亞方舟",
-      "speaker": "德馨",
-      "sessions": [
-        {
-          "label": "第一堂",
-          "title": "洪水，挪亞方舟",
-          "speaker": "德馨",
-          "passage": "創6-10",
-          "audio": null,
-          "slides": "https://drive.google.com/file/d/1Y4uSW9hHg6gsbg4O-vfURcv3dHjmjzXO/view",
-          "sermonSlides": null,
-          "transcript": "https://drive.google.com/file/d/1M_3nmifJgcmkoaQZoYKAN0AHc6NdWztA/view",
-          "youtube": null
-        },
-        {
-          "label": "第二堂",
-          "title": "做傷心人的朋友1",
-          "speaker": null,
-          "passage": null,
-          "audio": null,
-          "slides": null,
-          "sermonSlides": null,
-          "transcript": null,
-          "youtube": null
-        }
-      ],
-      "audio": null,
-      "slides": "https://drive.google.com/file/d/1Y4uSW9hHg6gsbg4O-vfURcv3dHjmjzXO/view",
-      "transcript": "https://drive.google.com/file/d/1M_3nmifJgcmkoaQZoYKAN0AHc6NdWztA/view"
     }
   ]
 }

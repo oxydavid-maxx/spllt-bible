@@ -1,11 +1,11 @@
 {
   "week": "2026-12-20",
-  "generatedAt": "2026-12-20T01:01:21.181Z",
+  "generatedAt": "2026-12-21T01:01:33.489Z",
   "sermon": {
     "label": "第一堂",
-    "title": "所多瑪，蛾摩拉，摩押人，亞門人",
+    "title": "聖誕節交換party",
     "speaker": "聖誕主日：第一堂參加成人崇拜",
-    "passage": "創18:16-19:38",
+    "passage": null,
     "audio": null,
     "slides": "https://docs.google.com/document/d/1PXubtssApEj6CF8QA9M1XpdHXWDKSE-XNCuXfzBxrlQ/view",
     "sermonSlides": null,
@@ -15,9 +15,9 @@
   "sessions": [
     {
       "label": "第一堂",
-      "title": "所多瑪，蛾摩拉，摩押人，亞門人",
+      "title": "聖誕節交換party",
       "speaker": "聖誕主日：第一堂參加成人崇拜",
-      "passage": "創18:16-19:38",
+      "passage": null,
       "audio": null,
       "slides": "https://docs.google.com/document/d/1PXubtssApEj6CF8QA9M1XpdHXWDKSE-XNCuXfzBxrlQ/view",
       "sermonSlides": null,
@@ -26,7 +26,7 @@
     },
     {
       "label": "第二堂",
-      "title": "做傷心人的朋友3",
+      "title": "聖誕節交換party",
       "speaker": null,
       "passage": null,
       "audio": null,
@@ -38,27 +38,27 @@
   ],
   "next": {
     "date": "12/27",
-    "topic": "充滿：怎樣被聖靈充滿？",
-    "owner": "中亮/大專",
+    "topic": "受洗典禮：第一堂在大堂",
+    "owner": "竹科靈糧堂 慈雲路65號",
     "signup": null,
     "sessions": [
       {
         "label": "第一堂",
-        "kind": "青年啟發",
-        "title": "充滿：怎樣被聖靈充滿？",
-        "owner": "中亮/大專"
+        "kind": "全體去大堂",
+        "title": "受洗典禮：第一堂在大堂",
+        "owner": "竹科靈糧堂 慈雲路65號"
       },
       {
         "label": "第二堂",
         "kind": null,
-        "title": "吃喝玩樂躺平系列: 遊戲GoGoGo",
+        "title": "玩桌遊",
         "owner": "小丁"
       }
     ],
     "roles": [
       {
         "label": "講員",
-        "value": "中亮"
+        "value": "第一堂全體去大堂"
       },
       {
         "label": "主領(報告)",
@@ -78,12 +78,12 @@
   "past": [
     {
       "week": "2026-12-13",
-      "title": "聖靈：聖靈是誰？聖靈有什麼工作？",
+      "title": "跟隨：神怎樣指引我們？",
       "speaker": "中亮",
       "sessions": [
         {
           "label": "第一堂",
-          "title": "聖靈：聖靈是誰？聖靈有什麼工作？",
+          "title": "跟隨：神怎樣指引我們？",
           "speaker": "中亮",
           "passage": null,
           "audio": null,
@@ -142,12 +142,12 @@
     },
     {
       "week": "2026-11-29",
-      "title": "跟隨：神怎樣指引我們？",
+      "title": null,
       "speaker": "德馨",
       "sessions": [
         {
           "label": "第一堂",
-          "title": "跟隨：神怎樣指引我們？",
+          "title": null,
           "speaker": "德馨",
           "passage": null,
           "audio": null,
