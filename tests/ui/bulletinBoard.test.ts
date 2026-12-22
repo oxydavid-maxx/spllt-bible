@@ -21,6 +21,7 @@ const image = vi.hoisted(() => (props: { source?: unknown }) => {
   return React.createElement('Image', props);
 });
 vi.mock('react-native', () => ({
+  AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
   Animated: { Value: class { constructor(public value: number) {} setValue(next: number) { this.value = next; } }, Image: primitive('AnimatedImage'), View: primitive('AnimatedView') },
   FlatList: (props: { data: unknown[]; renderItem: (row: { item: unknown; index: number }) => unknown; keyExtractor: (item: unknown) => string }) =>
     require('react').createElement('FlatList', props, props.data.map((item, index) => require('react').createElement(require('react').Fragment, { key: props.keyExtractor(item) }, props.renderItem({ item, index })))),

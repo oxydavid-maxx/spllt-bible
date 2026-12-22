@@ -61,6 +61,15 @@ export function shortWeek(week: string, today: string): string {
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
+/** True once the day of an announced gathering is over (Taipei), so an old device copy is never called 下次聚會. */
+export function gatheringPassed(date: string, week: string, today: string): boolean {
+  const match = /^(\d{1,2})\/(\d{1,2})$/.exec(date.trim());
+  if (!match) return false;
+  const month = Number(match[1]);
+  const year = month < Number(week.slice(5, 7)) ? Number(week.slice(0, 4)) + 1 : Number(week.slice(0, 4));
+  return `${year}-${String(month).padStart(2, '0')}-${match[2].padStart(2, '0')}` < today;
+}
+
 /** The next gathering's 「10 月 / 18 / 週日」 block, from its M/D and the announcement's week. */
 export function nextDateBlock(date: string, week: string): { month: string; day: string; weekday: string | null } | null {
   const match = /^(\d{1,2})\/(\d{1,2})$/.exec(date.trim());

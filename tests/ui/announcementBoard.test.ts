@@ -15,9 +15,10 @@ vi.mock('react-native', () => ({
 import React from 'react';
 import { act, create } from 'react-test-renderer';
 import { AnnouncementBoard } from '../../src/ui/AnnouncementBoard';
+import { gatheringPassed } from '../../src/ui/announcementModel';
 import type { Announcement } from '../../src/services/announcementClient';
 
-beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-09-30T04:00:00Z')); });
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-09-25T04:00:00Z')); });
 afterAll(() => vi.useRealTimers());
 
 const FULL: Announcement = {
@@ -35,12 +36,14 @@ const FULL: Announcement = {
   past: [{ week: '2026-09-13', title: null, speaker: '中亮', audio: null, slides: 'https://docs.google.com/presentation/d/1Bf/preview', transcript: null }],
 };
 
-function render(announcement: Announcement, stale = false, registration: Parameters<typeof AnnouncementBoard>[0]['registration'] = undefined) {
+function render(announcement: Announcement, status: Parameters<typeof AnnouncementBoard>[0]['status'] = 'fresh', registration: Parameters<typeof AnnouncementBoard>[0]['registration'] = undefined) {
   const onOpen = vi.fn();
+  const onRetry = vi.fn();
   let tree!: ReturnType<typeof create>;
-  act(() => { tree = create(React.createElement(AnnouncementBoard, { announcement, stale, onOpen, registration })); });
+  act(() => { tree = create(React.createElement(AnnouncementBoard, { announcement, status, onRetry, onOpen, registration })); });
   return {
     onOpen,
+    onRetry,
     text: () => JSON.stringify(tree.toJSON()),
     byLabel: (label: string) => tree.root.findAll((node) => node.props?.accessibilityLabel === label)[0],
     textNodes: () => tree.root.findAll((node) => String(node.type) === 'Text'),
@@ -59,15 +62,15 @@ describe('the notice board', () => {
   });
 
   it('shows how many signed up and which friends, under the sign-up button', () => {
-    const { text, byLabel } = render(FULL, false, { date: '2026-09-27', total: 12, registered: true, friends: ['陳小華', '大同'] });
+    const { text, byLabel } = render(FULL, 'fresh', { date: '2026-09-27', total: 12, registered: true, friends: ['陳小華', '大同'] });
     const status = byLabel('報名狀況');
     expect(status).toBeDefined();
     expect(text()).toContain('已有 12 人報名，包括你');
     expect(text()).toContain('朋友：陳小華、大同');
-    const quiet = render(FULL, false, { date: '2026-09-27', total: 3, registered: false, friends: [] });
+    const quiet = render(FULL, 'fresh', { date: '2026-09-27', total: 3, registered: false, friends: [] });
     expect(quiet.text()).toContain('已有 3 人報名');
     expect(quiet.text()).not.toContain('朋友：');
-    expect(render(FULL, false, { date: '2026-09-27', total: 0, registered: false, friends: [] }).byLabel('報名狀況')).toBeUndefined();
+    expect(render(FULL, 'fresh', { date: '2026-09-27', total: 0, registered: false, friends: [] }).byLabel('報名狀況')).toBeUndefined();
     expect(render(FULL).byLabel('報名狀況')).toBeUndefined();
   });
 
@@ -133,9 +136,30 @@ describe('the notice board', () => {
     expect(board.text()).toContain('午餐：80 元（教會補助 80）');
   });
 
-  it('says quietly which week is on screen when the fetch failed', () => {
-    expect(render(FULL, true).text()).toContain('目前顯示 9/20 的公告');
-    expect(render(FULL, false).text()).not.toContain('還沒連上');
+  // 維護者 2026-12-22: the device copy used to be marked only by a small line under every past sermon.
+  it('says beside the title that the device copy is on screen, and offers a retry once the read failed', () => {
+    const updating = render(FULL, 'updating');
+    expect(updating.byLabel('下次聚會').findAll((node) => node.props.children === '更新中…')).not.toHaveLength(0);
+    expect(updating.byLabel('重試')).toBeUndefined();
+    const offline = render(FULL, 'offline');
+    expect(offline.byLabel('下次聚會').findAll((node) => node.props.children === '目前連不上')).not.toHaveLength(0);
+    act(() => { offline.byLabel('重試').props.onPress(); });
+    expect(offline.onRetry).toHaveBeenCalledOnce();
+    const fresh = render(FULL).text();
+    expect(fresh).not.toContain('更新中');
+    expect(fresh).not.toContain('目前連不上');
+    expect(render({ ...FULL, next: null }, 'offline').byLabel('重試')).toBeDefined();
+  });
+
+  it('never calls a gathering that is over 下次聚會, and still does on the day itself', () => {
+    const old = { ...FULL, week: '2026-09-13', next: { ...FULL.next!, date: '9/24' } };
+    expect(render(old).byLabel('上次的 9/24')).toBeDefined();
+    expect(render(old).text()).not.toContain('下次聚會');
+    expect(render({ ...old, next: { ...FULL.next!, date: '9/25' } }).byLabel('下次聚會 9/25')).toBeDefined();
+    // Announced in December for January: next year, not eleven months ago.
+    expect(gatheringPassed('1/3', '2026-12-27', '2026-12-28')).toBe(false);
+    expect(gatheringPassed('12/20', '2026-12-13', '2026-12-22')).toBe(true);
+    expect(gatheringPassed('主日', '2026-12-13', '2026-12-22')).toBe(false);
   });
 });
 

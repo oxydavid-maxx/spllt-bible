@@ -4,7 +4,7 @@ import type { Announcement } from '../services/announcementClient';
 import type { EventRegistrationSummary } from '../services/eventRegistrationClient';
 import { theme } from './Theme';
 import { taipeiDate } from '../domain/gamificationV1';
-import { nextDateBlock, sermonWeeks, shortRole, shortWeek, type BoardLink, type BoardSession } from './announcementModel';
+import { gatheringPassed, nextDateBlock, sermonWeeks, shortRole, shortWeek, type BoardLink, type BoardSession } from './announcementModel';
 
 /**
  * The notice board (維護者 2026-10-14): the next gathering under a dark date block, then 講道紀錄 —
@@ -14,10 +14,13 @@ import { nextDateBlock, sermonWeeks, shortRole, shortWeek, type BoardLink, type 
  * because an absent block says more than a block saying it is absent.
  */
 
+/** 'updating' and 'offline' both mean the copy kept on the device is on screen. */
+export type AnnouncementStatus = 'fresh' | 'updating' | 'offline';
+
 export interface AnnouncementBoardProps {
   announcement: Announcement;
-  /** Shown only when the device copy is being used because the fetch failed. */
-  stale?: boolean;
+  status?: AnnouncementStatus;
+  onRetry?: () => void;
   onOpen: (url: string) => void;
   /** Sign-ups for the next gathering: a count, whether you signed up, and which friends did. */
   registration?: EventRegistrationSummary | null;
@@ -58,18 +61,29 @@ function SermonSession({ session, first, onOpen }: { session: BoardSession; firs
   </View>;
 }
 
-export function AnnouncementBoard({ announcement, stale, onOpen, registration }: AnnouncementBoardProps) {
+/** On the first line of the board, where it is read before the date and place; no height of its own, so nothing jumps. */
+function StatusNote({ status, onRetry }: { status: AnnouncementStatus; onRetry?: () => void }) {
+  if (status === 'fresh') return null;
+  if (status === 'updating') return <Text accessibilityLiveRegion="polite" style={styles.statusText}>更新中…</Text>;
+  return <View style={styles.statusRow}>
+    <Text accessibilityLiveRegion="polite" style={styles.statusText}>目前連不上</Text>
+    {onRetry ? <Pressable accessibilityRole="button" accessibilityLabel="重試" hitSlop={14} onPress={onRetry}><Text style={styles.retry}>重試</Text></Pressable> : null}
+  </View>;
+}
+
+export function AnnouncementBoard({ announcement, status = 'fresh', onRetry, onOpen, registration }: AnnouncementBoardProps) {
   const { next, standing } = announcement;
   const today = taipeiDate();
   const weeks = sermonWeeks(announcement);
+  const nextTitle = next && gatheringPassed(next.date, announcement.week, today) ? `上次的 ${next.date}` : '下次聚會';
   const block = next ? nextDateBlock(next.date, announcement.week) : null;
   return <ScrollView contentContainerStyle={styles.page}>
-    {next ? <View style={styles.nextCard} accessibilityLabel="下次聚會">
-      <View style={styles.dateBlock} accessible accessibilityLabel={`下次聚會 ${next.date}`}>
+    {next ? <View style={styles.nextCard} accessibilityLabel={nextTitle}>
+      <View style={styles.dateBlock} accessible accessibilityLabel={nextTitle === '下次聚會' ? `下次聚會 ${next.date}` : nextTitle}>
         {block ? <><Text style={styles.dateBlockSmall}>{block.month}</Text><Text style={styles.dateBlockDay}>{block.day}</Text>{block.weekday ? <Text style={styles.dateBlockSmall}>{block.weekday}</Text> : null}</> : <Text style={styles.dateBlockDay}>{next.date}</Text>}
       </View>
       <View style={styles.nextCopy}>
-        <Text style={styles.nextEyebrow}>下次聚會</Text>
+        <View style={styles.eyebrowRow}><Text style={styles.nextEyebrow}>{nextTitle}</Text><StatusNote status={status} onRetry={onRetry} /></View>
         {next.sessions && next.sessions.length > 0
           ? next.sessions.map((session) => <View key={session.label} style={styles.nextSession} accessibilityLabel={session.label}>
               <View style={styles.titleLine}><SessionTag label={session.label} /><Text style={styles.sessionTitle}>{session.title}</Text></View>
@@ -90,7 +104,7 @@ export function AnnouncementBoard({ announcement, stale, onOpen, registration }:
           </Text>)}
         </View> : null}
       </View>
-    </View> : null}
+    </View> : <StatusNote status={status} onRetry={onRetry} />}
 
     {weeks.length ? <>
       <View style={styles.sectionHeader}><Text accessibilityRole="header" style={styles.sectionTitle}>講道紀錄</Text><View style={styles.sectionRule} /></View>
@@ -114,9 +128,6 @@ export function AnnouncementBoard({ announcement, stale, onOpen, registration }:
           </Pressable>
         : <Text key={label} style={styles.standing}>{`${label}：${value}`}</Text>))}
     </View> : null}
-
-    {/* Last, and quiet. Being a week out of date matters less than the board looking broken. */}
-    {stale ? <Text style={styles.stale}>{`目前顯示 ${shortWeek(announcement.week, today)} 的公告，還沒連上更新`}</Text> : null}
   </ScrollView>;
 }
 
@@ -165,5 +176,8 @@ const styles = StyleSheet.create({
   textLinkText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '800' },
   standing: { color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   standingLink: { minHeight: theme.control.tap, justifyContent: 'center' },
-  stale: { color: theme.colors.muted, fontSize: theme.type.caption.size, textAlign: 'center', paddingTop: theme.spacing.xs },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  statusText: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
+  retry: { color: theme.colors.primary, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, fontWeight: '800', textDecorationLine: 'underline' },
 });

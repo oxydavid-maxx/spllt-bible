@@ -4,8 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
-import { createAnnouncementClient, type Announcement } from '../../src/services/announcementClient';
+import { createAnnouncementClient } from '../../src/services/announcementClient';
 import { AnnouncementBoard } from '../../src/ui/AnnouncementBoard';
+import { useAnnouncement } from '../../src/ui/useAnnouncement';
 import { useAuthSnapshot } from '../../src/services/authSession';
 import { runtimeConfig } from '../../src/config/runtime';
 import { eventDateFromLabel, fetchEventRegistrations, type EventRegistrationSummary } from '../../src/services/eventRegistrationClient';
@@ -50,29 +51,8 @@ export default function AnnouncementsScreen() {
       setItem: (key, value) => SecureStore.setItemAsync(key, value),
     },
   }));
-  const [announcement, setAnnouncement] = useState<Announcement | null>(null);
-  const [stale, setStale] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-
-  const load = useCallback(() => {
-    let active = true;
-    let remoteSettled = false;
-    void client.readCached().then((cached) => {
-      if (!active || remoteSettled || !cached) return;
-      setAnnouncement(cached); setStale(true); setLoaded(true);
-    });
-    void client.load().then((result) => {
-      remoteSettled = true;
-      if (!active) return;
-      setAnnouncement(result.announcement);
-      setStale(result.stale);
-      setLoaded(true);
-    });
-    return () => { active = false; client.cancel(); };
-  }, [client]);
-
-  // Coming back to the tab re-checks. Nothing polls: this changes twice a week.
-  useFocusEffect(load);
+  // Re-read when the tab shows and when the app comes back to it. Nothing polls: this changes twice a week.
+  const { announcement, status, loaded, retry } = useAnnouncement(client);
 
   // Sign-ups need the backend and a signed-in member; without either the card simply has no status line.
   const auth = useAuthSnapshot();
@@ -150,7 +130,8 @@ export default function AnnouncementsScreen() {
       : announcement
       ? <AnnouncementBoard
           announcement={announcement}
-          stale={stale}
+          status={status}
+          onRetry={retry}
           onOpen={(url) => { void WebBrowser.openBrowserAsync(url); }}
           registration={registration && registration.date === nextDate ? registration : null}
         />
