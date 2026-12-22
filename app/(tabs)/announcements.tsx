@@ -5,7 +5,7 @@ import { useFocusEffect } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
 import { createAnnouncementClient } from '../../src/services/announcementClient';
-import { AnnouncementBoard } from '../../src/ui/AnnouncementBoard';
+import { AnnouncementBoard, StatusNote } from '../../src/ui/AnnouncementBoard';
 import { useAnnouncement } from '../../src/ui/useAnnouncement';
 import { useAuthSnapshot } from '../../src/services/authSession';
 import { runtimeConfig } from '../../src/config/runtime';
@@ -52,7 +52,7 @@ export default function AnnouncementsScreen() {
     },
   }));
   // Re-read when the tab shows and when the app comes back to it. Nothing polls: this changes twice a week.
-  const { announcement, status, loaded, retry } = useAnnouncement(client);
+  const { announcement, status, retry } = useAnnouncement(client);
 
   // Sign-ups need the backend and a signed-in member; without either the card simply has no status line.
   const auth = useAuthSnapshot();
@@ -135,7 +135,9 @@ export default function AnnouncementsScreen() {
           onOpen={(url) => { void WebBrowser.openBrowserAsync(url); }}
           registration={registration && registration.date === nextDate ? registration : null}
         />
-      : <Text style={styles.empty}>{loaded ? '還沒有本週公告。' : '載入中…'}</Text>}
+      : status === 'offline'
+      ? <View style={styles.offline}><StatusNote status={status} onRetry={retry} /></View>
+      : <Text style={styles.empty}>載入中…</Text>}
   </SafeAreaView>;
 }
 
@@ -148,5 +150,6 @@ const styles = StyleSheet.create({
   sideActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
   sideText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '800' },
   sideTextActive: { color: theme.colors.white },
+  offline: { paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.md },
   empty: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line, paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.md },
 });

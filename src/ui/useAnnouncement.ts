@@ -16,7 +16,6 @@ type AnnouncementClient = Pick<ReturnType<typeof createAnnouncementClient>, 'rea
 export function useAnnouncement(client: AnnouncementClient) {
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
   const [status, setStatus] = useState<AnnouncementStatus>('updating');
-  const [loaded, setLoaded] = useState(false);
   const run = useRef(0);
 
   const load = useCallback(() => {
@@ -27,7 +26,6 @@ export function useAnnouncement(client: AnnouncementClient) {
     void client.readCached().then((cached) => {
       if (id !== run.current || settled || !cached) return;
       setAnnouncement((shown) => shown ?? cached);
-      setLoaded(true);
     });
     void client.load().then((result) => {
       settled = true;
@@ -35,7 +33,6 @@ export function useAnnouncement(client: AnnouncementClient) {
       // A failed read never takes away what is already on screen.
       setAnnouncement((shown) => (result.stale ? shown ?? result.announcement : result.announcement));
       setStatus(result.stale ? 'offline' : 'fresh');
-      setLoaded(true);
     });
   }, [client]);
 
@@ -45,5 +42,5 @@ export function useAnnouncement(client: AnnouncementClient) {
     return () => { unsubscribe(); run.current += 1; client.cancel(); };
   }, [client, load]));
 
-  return { announcement, status, loaded, retry: load };
+  return { announcement, status, retry: load };
 }

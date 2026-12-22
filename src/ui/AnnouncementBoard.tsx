@@ -62,7 +62,7 @@ function SermonSession({ session, first, onOpen }: { session: BoardSession; firs
 }
 
 /** On the first line of the board, where it is read before the date and place; no height of its own, so nothing jumps. */
-function StatusNote({ status, onRetry }: { status: AnnouncementStatus; onRetry?: () => void }) {
+export function StatusNote({ status, onRetry }: { status: AnnouncementStatus; onRetry?: () => void }) {
   if (status === 'fresh') return null;
   if (status === 'updating') return <Text accessibilityLiveRegion="polite" style={styles.statusText}>更新中…</Text>;
   return <View style={styles.statusRow}>
@@ -75,11 +75,12 @@ export function AnnouncementBoard({ announcement, status = 'fresh', onRetry, onO
   const { next, standing } = announcement;
   const today = taipeiDate();
   const weeks = sermonWeeks(announcement);
-  const nextTitle = next && gatheringPassed(next.date, announcement.week, today) ? `上次的 ${next.date}` : '下次聚會';
+  const passed = next ? gatheringPassed(next.date, announcement.week, today) : false;
+  const nextTitle = passed ? `上次的 ${next!.date}` : '下次聚會';
   const block = next ? nextDateBlock(next.date, announcement.week) : null;
   return <ScrollView contentContainerStyle={styles.page}>
     {next ? <View style={styles.nextCard} accessibilityLabel={nextTitle}>
-      <View style={styles.dateBlock} accessible accessibilityLabel={nextTitle === '下次聚會' ? `下次聚會 ${next.date}` : nextTitle}>
+      <View style={styles.dateBlock} accessible accessibilityLabel={passed ? nextTitle : `下次聚會 ${next.date}`}>
         {block ? <><Text style={styles.dateBlockSmall}>{block.month}</Text><Text style={styles.dateBlockDay}>{block.day}</Text>{block.weekday ? <Text style={styles.dateBlockSmall}>{block.weekday}</Text> : null}</> : <Text style={styles.dateBlockDay}>{next.date}</Text>}
       </View>
       <View style={styles.nextCopy}>
@@ -93,7 +94,7 @@ export function AnnouncementBoard({ announcement, status = 'fresh', onRetry, onO
               <Text style={styles.sessionTitle}>{next.topic}</Text>
               {next.owner ? <Text style={styles.byline}>{next.owner}</Text> : null}
             </>}
-        {next.signup ? <Pressable accessibilityRole="button" accessibilityLabel="報名" onPress={() => onOpen(next.signup!)} style={styles.primaryButton}><Text style={styles.primaryButtonText}>報名</Text></Pressable> : null}
+        {next.signup && !passed ? <Pressable accessibilityRole="button" accessibilityLabel="報名" onPress={() => onOpen(next.signup!)} style={styles.primaryButton}><Text style={styles.primaryButtonText}>報名</Text></Pressable> : null}
         {registration && registration.total > 0 ? <View accessibilityLabel="報名狀況" style={styles.signups}>
           <Text style={styles.byline}>{`已有 ${registration.total} 人報名${registration.registered ? '，包括你' : ''}`}</Text>
           {registration.friends.length > 0 ? <Text style={styles.friends}>{`朋友：${registration.friends.join('、')}`}</Text> : null}

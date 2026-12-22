@@ -155,7 +155,9 @@ describe('the notice board', () => {
     const old = { ...FULL, week: '2026-09-13', next: { ...FULL.next!, date: '9/24' } };
     expect(render(old).byLabel('上次的 9/24')).toBeDefined();
     expect(render(old).text()).not.toContain('下次聚會');
+    expect(render(old).byLabel('報名')).toBeUndefined();
     expect(render({ ...old, next: { ...FULL.next!, date: '9/25' } }).byLabel('下次聚會 9/25')).toBeDefined();
+    expect(render({ ...old, next: { ...FULL.next!, date: '9/25' } }).byLabel('報名')).toBeDefined();
     // Announced in December for January: next year, not eleven months ago.
     expect(gatheringPassed('1/3', '2026-12-27', '2026-12-28')).toBe(false);
     expect(gatheringPassed('12/20', '2026-12-13', '2026-12-22')).toBe(true);
