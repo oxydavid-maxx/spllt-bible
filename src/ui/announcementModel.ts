@@ -34,13 +34,14 @@ export function sessionName(label: string): string {
 type NextSession = NonNullable<NonNullable<Announcement['next']>['sessions']>[number];
 export interface SundayRow { slot: SundaySlot; session: NextSession | null }
 
-/** The day top to bottom, or null when the file carries no sessions or the day is not a Sunday. */
+/** The day top to bottom, or null when the file carries neither sessions nor hours, or the day is not a Sunday. */
 export function sundayRows(next: NonNullable<Announcement['next']>, week: string): SundayRow[] | null {
-  if (!next.sessions?.length || nextDateBlock(next.date, week)?.weekday !== '週日') return null;
+  const sessions = next.sessions ?? [];
+  if (!(sessions.length || next.slots?.length) || nextDateBlock(next.date, week)?.weekday !== '週日') return null;
   const slots = next.slots?.length ? next.slots : SUNDAY_SLOTS;
   // A session no slot has room for would vanish; then the plain list says more.
-  if (next.sessions.some((session) => !slots.some((slot) => slot.session === session.label))) return null;
-  return slots.map((slot) => ({ slot, session: next.sessions!.find((session) => session.label === slot.session) ?? null }));
+  if (sessions.some((session) => !slots.some((slot) => slot.session === session.label))) return null;
+  return slots.map((slot) => ({ slot, session: sessions.find((session) => session.label === slot.session) ?? null }));
 }
 
 export function sessionLinks(session: SermonBlock | SessionBlock): BoardLink[] {

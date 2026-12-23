@@ -1,10 +1,11 @@
 import { classifyWeek, fileText, parseClassification, type Classification, type ClassificationInput, type MaterialRole } from './classify';
 import { fetchDriveFile, fetchFolderHtml, fetchFormText, fetchSlidesText, fetchWorkbook, lastFetchFailure } from './fetch';
 import type { SundaySlot } from '../../src/services/announcementClient';
+import { SUNDAY_SLOTS } from '../../src/ui/announcementModel';
 import { CORRECTIONS, correctRoles, correctSessions } from './corrections';
 import { pptxSlideText, xlsxSheetRows } from './office';
 import {
-  classifyFile, findSignupUrl, formDates, isGoogleNative, listWeekFolders, nextAfter, parseFolderListing,
+  classifyFile, findSignupUrl, formDates, isGoogleNative, listWeekFolders, nextAfter, nextListedDate, parseFolderListing,
   excelSerialToDate, headline, pickWeekFolder, readPlanRows, rowFor, sermonTitleFromName, shortDate, viewUrl,
   type DriveEntry, type PlanRow,
 } from './parse';
@@ -26,6 +27,9 @@ const STANDING_TAB = '常設';
  * (維護者, 2026-10-20: the 10-01 rule hid 吃喝玩樂躺平系列: 青年館電影院 behind 青少團契).
  */
 const SECOND_SESSION_TITLE = '青少團契';
+
+/** What older phones show for a listed Sunday whose programme is not filled in yet. */
+const UNPLANNED_TITLE = '青年主日';
 
 const PAST_WEEKS = 8;
 
@@ -59,7 +63,7 @@ export interface Announcement {
     date: string; topic: string; owner: string | null; signup: string | null;
     /** Both sessions of that Sunday; older phones keep reading topic and owner. */
     sessions?: NextSession[];
-    /** The day's hours, only when they are not the usual ones. */
+    /** The day's hours: when they are not the usual ones, or when no programme is filled in yet. */
     slots?: SundaySlot[];
     /** Who serves, as the roster's own column names say it. */
     roles?: Array<{ label: string; value: string }>;
@@ -319,10 +323,15 @@ export async function buildAnnouncement(options: BuildOptions): Promise<{ announ
   // The next gathering is whatever comes after the newer of the published week and yesterday. A
   // Sunday nobody filed a folder for (10/25) must not stay "next" for the rest of the week.
   const yesterday = new Date(Date.parse(`${options.today}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
-  const upcoming = nextAfter([...gatheringRows, ...sermonRows], week > yesterday ? week : yesterday);
+  const after = week > yesterday ? week : yesterday;
+  const planned = nextAfter([...gatheringRows, ...sermonRows], after);
+  // A Sunday the tabs list without a topic still meets at the usual hours (維護者 2026-12-23).
+  const listed = [...SERMON_TABS, ...GATHERING_TABS].map((tab) => nextListedDate(xlsxSheetRows(program, tab), after)).filter((date) => date !== null).sort()[0] ?? null;
+  const upcoming = listed && (!planned || listed < planned.date) ? { date: listed } : planned;
   const sessions = upcoming ? correctSessions(upcoming.date, sessionsOn(program, upcoming.date)) : [];
   // Older phones show only topic and owner: they carry the first session, or else the second.
-  const headlineSession = sessions[0] ?? { title: SECOND_SESSION_TITLE, owner: null };
+  const headlineSession = sessions[0] ?? { title: UNPLANNED_TITLE, owner: null };
+  const slots = upcoming ? CORRECTIONS[upcoming.date]?.slots ?? (sessions.length ? null : SUNDAY_SLOTS) : null;
   const roles = upcoming ? correctRoles(upcoming.date, rolesOn(xlsxSheetRows(sunday, '2026服事表'), upcoming.date)) : [];
   const currentSessions = await sessionFiles(entries, program, week, speakers.get(week) ?? null, options);
   // The deck is read only for the sign-up link. 12/06–12/12 the 76 MB 報告 deck could not be
@@ -381,7 +390,7 @@ export async function buildAnnouncement(options: BuildOptions): Promise<{ announ
       next: upcoming ? {
         date: shortDate(upcoming.date), topic: headlineSession.title, owner: headlineSession.owner, signup,
         ...(sessions.length ? { sessions } : {}),
-        ...(CORRECTIONS[upcoming.date]?.slots ? { slots: CORRECTIONS[upcoming.date].slots } : {}),
+        ...(slots ? { slots } : {}),
         ...(roles.length ? { roles } : {}),
       } : null,
       standing,

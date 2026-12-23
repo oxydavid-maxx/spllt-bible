@@ -172,6 +172,11 @@ export function readPlanRows(rows: string[][]): PlanRow[] {
   return out;
 }
 
+/** The first date a tab lists strictly after a day, topic filled in or not: a listed Sunday is a gathering. */
+export function nextListedDate(rows: string[][], after: string): string | null {
+  return rows.slice(1).map((row) => excelSerialToDate(Number(row[0]))).filter((date): date is string => Boolean(date) && date! > after).sort()[0] ?? null;
+}
+
 /** The first scheduled thing strictly after the week being published. */
 export function nextAfter(rows: PlanRow[], week: string): PlanRow | null {
   let best: PlanRow | null = null;

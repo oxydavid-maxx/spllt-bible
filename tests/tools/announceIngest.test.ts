@@ -205,6 +205,21 @@ describe('the second session shows what its tab plans (維護者 2026-10-20)', (
     expect(announcement?.next?.sessions).toEqual([{ label: '第一堂', kind: '信息', title: '下一次', owner: '輔導' }]);
   });
 
+  // 維護者 2026-12-23: the hours are fixed; a listed Sunday without a topic yet must not be skipped.
+  it('publishes the usual hours for a listed Sunday with no topic, and still skips an unlisted one', async () => {
+    program({
+      '中亮第一三周信息排班': [header, ['46285', '先', '講員', '約3'], ['46299', '之後', '輔導', '']],
+      '小丁第二四周第二堂': [header, ['46292', '', '', '']],
+    });
+    const { announcement } = await buildAnnouncement({ today: '2026-09-22' });
+    expect(announcement?.next).toMatchObject({ date: '9/27', topic: '青年主日', slots: [{ name: '青年主日學' }, { name: '青年主日崇拜' }, { name: '小組時間' }, { name: '下午讀書' }] });
+    expect(announcement?.next?.sessions).toBeUndefined();
+    program({ '中亮第一三周信息排班': [header, ['46285', '先', '講員', '約3'], ['46299', '之後', '輔導', '']] });
+    const skipped = (await buildAnnouncement({ today: '2026-09-22' })).announcement?.next;
+    expect(skipped).toMatchObject({ date: '10/4', topic: '之後' });
+    expect(skipped?.slots).toBeUndefined();
+  });
+
   it('leaves the second session out when its tab has no row for that Sunday', async () => {
     program({
       '中亮第一三周信息排班': [header, ['46285', '先', '講員', '約3'], ['46292', '下一次', '輔導', '']],

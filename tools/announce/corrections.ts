@@ -21,7 +21,7 @@ export const CORRECTIONS: Record<string, Correction> = {
     sessions: {
       第一堂: { kind: '全體去大堂', title: '大堂參加受洗典禮', owner: '竹科靈糧堂 慈雲路65號' },
     },
-    roles: { 講員: '全體去大堂' },
+    roles: { 講員: '主日學全體去大堂' },
   },
 };
 

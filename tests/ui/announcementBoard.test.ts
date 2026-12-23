@@ -15,7 +15,7 @@ vi.mock('react-native', () => ({
 import React from 'react';
 import { act, create } from 'react-test-renderer';
 import { AnnouncementBoard } from '../../src/ui/AnnouncementBoard';
-import { gatheringPassed } from '../../src/ui/announcementModel';
+import { gatheringPassed, SUNDAY_SLOTS } from '../../src/ui/announcementModel';
 import type { Announcement } from '../../src/services/announcementClient';
 
 beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-09-25T04:00:00Z')); });
@@ -204,6 +204,8 @@ describe('the next gathering in full', () => {
     const moved = render({ ...FULL, next: { ...FULL.next!, sessions, slots: [{ start: '9:00', end: '12:00', name: '聯合崇拜', session: '第一堂' }, { start: '13:00', end: '17:00', name: '出遊', session: '第二堂' }] } });
     expect(moved.text()).toContain('9:00');
     expect(moved.text()).not.toContain('小組時間');
+    // Listed but not planned yet: the hours alone.
+    expect(render({ ...FULL, next: { ...FULL.next!, slots: SUNDAY_SLOTS } }).byLabel('主日時間').findAll((node) => node.props.children === '青年主日學')).not.toHaveLength(0);
     expect(render({ ...FULL, next: { ...FULL.next!, date: '9/26', sessions } }).byLabel('主日時間')).toBeUndefined();
   });
 
