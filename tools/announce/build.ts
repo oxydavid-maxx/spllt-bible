@@ -5,7 +5,7 @@ import { SUNDAY_SLOTS } from '../../src/ui/announcementModel';
 import { CORRECTIONS, correctRoles, correctSessions } from './corrections';
 import { pptxSlideText, xlsxSheetRows } from './office';
 import {
-  classifyFile, findSignupUrl, formDates, isGoogleNative, listWeekFolders, nextAfter, nextListedDate, parseFolderListing,
+  classifyFile, findSignupUrl, formDates, isGoogleNative, listWeekFolders, nextAfter, nextBlankDate, parseFolderListing,
   excelSerialToDate, headline, pickWeekFolder, readPlanRows, rowFor, sermonTitleFromName, shortDate, viewUrl,
   type DriveEntry, type PlanRow,
 } from './parse';
@@ -326,7 +326,7 @@ export async function buildAnnouncement(options: BuildOptions): Promise<{ announ
   const after = week > yesterday ? week : yesterday;
   const planned = nextAfter([...gatheringRows, ...sermonRows], after);
   // A Sunday the tabs list without a topic still meets at the usual hours (維護者 2026-12-23).
-  const listed = [...SERMON_TABS, ...GATHERING_TABS].map((tab) => nextListedDate(xlsxSheetRows(program, tab), after)).filter((date) => date !== null).sort()[0] ?? null;
+  const listed = nextBlankDate([...SERMON_TABS, ...GATHERING_TABS].map((tab) => xlsxSheetRows(program, tab)), after);
   const upcoming = listed && (!planned || listed < planned.date) ? { date: listed } : planned;
   const sessions = upcoming ? correctSessions(upcoming.date, sessionsOn(program, upcoming.date)) : [];
   // Older phones show only topic and owner: they carry the first session, or else the second.
