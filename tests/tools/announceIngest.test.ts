@@ -328,7 +328,19 @@ describe('content-based session assignment', () => {
   });
 });
 
-it('retains a second-session manuscript as named teaching material without pretending it is a transcript', async () => {
+  it('never takes the how-to for the stage computer for the report deck, and keeps a real deck of that name', async () => {
+    const typed = (id: string, name: string, type: string) => `<div id="entry-${id}"><div class="flip-entry-list-icon"><img src="https://drive-thirdparty.googleusercontent.com/16/type/application/vnd.google-apps.${type}" alt=""/></div><div class="flip-entry-title">${name}</div></div>`;
+    failFolder('week20', typed('stage20', '20260920 短講 網頁簡報', 'document') + listing(['deck20', '20260920青崇報告PPT.pptx']));
+    failFolder('week13', typed('deck13', '20260913 青崇 網頁簡報', 'presentation'));
+    const lines: string[] = [];
+    const { announcement } = await buildAnnouncement({ today: '2026-09-22', log: (line) => { lines.push(line); } });
+    expect(announcement?.sermon?.slides).toContain('deck20');
+    expect(JSON.stringify(announcement)).not.toContain('stage20');
+    expect(lines).toContain('STAGE HOW-TO LEFT OUT 20260920 短講 網頁簡報');
+    expect(announcement?.past[0].slides).toContain('deck13');
+  });
+
+  it('retains a second-session manuscript as named teaching material without pretending it is a transcript', async () => {
   const classifyWeek = vi.fn(async () => ({ files: [{ id: 'doc20', session: 2, role: 'sermonDoc', title: null, speaker: null }] }));
   sources.fetchFolderHtml.mockImplementation(async (id: string) => id === PARENT_FOLDER ? listing(['week20','20260920']) : listing(['doc20','未命名文件.docx']));
   sources.fetchWorkbook.mockImplementation(async (id: string) => id === PROGRAM_WORKBOOK ? workbook({
