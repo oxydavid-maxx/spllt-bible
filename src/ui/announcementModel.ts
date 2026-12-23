@@ -1,4 +1,4 @@
-import type { Announcement, PastWeek, SermonBlock, SessionBlock } from '../services/announcementClient';
+import type { Announcement, PastWeek, SermonBlock, SessionBlock, SundaySlot } from '../services/announcementClient';
 
 /**
  * The notice board's words and order (維護者 2026-10-14): one 講道紀錄 card per Sunday, newest first,
@@ -14,6 +14,34 @@ export interface SermonWeek { week: string; latest: boolean; sessions: BoardSess
 const ROLE_LABEL = { audio: '錄音', sermonSlides: '講道投影片', slides: '報告投影片', transcript: '逐字稿', sermonDoc: '教材' } as const;
 const ROLE_KIND: Record<keyof typeof ROLE_LABEL, LinkKind> = { audio: 'audio', sermonSlides: 'slides', slides: 'slides', transcript: 'doc', sermonDoc: 'doc' };
 const ROLE_ORDER = ['audio', 'sermonSlides', 'slides', 'transcript', 'sermonDoc'] as const;
+
+/**
+ * The youth Sunday, the same every week (維護者 2026-12-23): only the programme inside the two sessions
+ * changes. A Sunday with other hours carries its own `next.slots`.
+ */
+export const SUNDAY_SLOTS: SundaySlot[] = [
+  { start: '8:40', end: '10:10', name: '青年主日學', session: '第一堂' },
+  { start: '10:30', end: '12:00', name: '青年主日崇拜', session: '第二堂' },
+  { start: '12:00', end: '13:30', name: '小組時間' },
+  { start: '13:30', end: '17:00', name: '下午讀書', note: '由王牌補習班老師輔導' },
+];
+
+/** The published file still says 第一堂/第二堂 (older apps read it); people see the session's name. */
+export function sessionName(label: string): string {
+  return SUNDAY_SLOTS.find((slot) => slot.session === label)?.name ?? label;
+}
+
+type NextSession = NonNullable<NonNullable<Announcement['next']>['sessions']>[number];
+export interface SundayRow { slot: SundaySlot; session: NextSession | null }
+
+/** The day top to bottom, or null when the file carries no sessions or the day is not a Sunday. */
+export function sundayRows(next: NonNullable<Announcement['next']>, week: string): SundayRow[] | null {
+  if (!next.sessions?.length || nextDateBlock(next.date, week)?.weekday !== '週日') return null;
+  const slots = next.slots?.length ? next.slots : SUNDAY_SLOTS;
+  // A session no slot has room for would vanish; then the plain list says more.
+  if (next.sessions.some((session) => !slots.some((slot) => slot.session === session.label))) return null;
+  return slots.map((slot) => ({ slot, session: next.sessions!.find((session) => session.label === slot.session) ?? null }));
+}
 
 export function sessionLinks(session: SermonBlock | SessionBlock): BoardLink[] {
   const links: BoardLink[] = [];
@@ -34,7 +62,7 @@ function boardSession(session: SermonBlock | SessionBlock, label: string | null)
   const byline = [session.speaker, session.passage].filter(Boolean).join(' · ') || null;
   const links = sessionLinks(session);
   // Nothing of its own (the usual 青少團契 Sunday): one line, its one file at the end if any.
-  return { label, title: session.title ?? '講道', byline, links, compact: !byline && links.length <= 1 && label !== null };
+  return { label: label && sessionName(label), title: session.title ?? '講道', byline, links, compact: !byline && links.length <= 1 && label !== null };
 }
 
 function pastSessions(week: PastWeek): BoardSession[] {

@@ -179,13 +179,32 @@ describe('the next gathering in full', () => {
       },
     });
     const text = board.text();
-    for (const expected of ['第一堂', '耶穌：耶穌是誰？', '青年啟發 · 中亮/大專', '第二堂', '淑君校長/大廚', '講員', '中亮', '主領', '光佑', '小丁/文樂']) {
+    for (const expected of ['青年主日學', '耶穌：耶穌是誰？', '青年啟發 · 中亮/大專', '青年主日崇拜', '淑君校長/大廚', '講員', '中亮', '主領', '光佑', '小丁/文樂']) {
       expect(text).toContain(expected);
     }
     // The grid keeps the roster's note off the label; a screen reader still hears it in full.
     expect(board.textNodes().map((node) => node.props.children)).not.toContain('主領(報告)');
     expect(board.byLabel('主領(報告) 光佑')).toBeDefined();
     expect(board.byLabel('報名')).toBeDefined();
+  });
+
+  // 維護者 2026-12-23: the day is the same every week, only the programme inside the two sessions changes.
+  it('lists the fixed Sunday hours by name with the programme inside, and never says 第一堂', () => {
+    const sessions = [
+      { label: '第一堂', kind: null, title: '大堂參加受洗典禮', owner: null },
+      { label: '第二堂', kind: null, title: '出遊或桌遊', owner: '小丁' },
+    ];
+    const board = render({ ...FULL, next: { ...FULL.next!, sessions } });
+    const words = board.byLabel('主日時間').findAll((node) => String(node.type) === 'Text').map((node) => node.props.children);
+    expect(words).toEqual(['8:40', '到 10:10', '青年主日學', '大堂參加受洗典禮', '10:30', '到 12:00', '青年主日崇拜', '出遊或桌遊', '小丁', '12:00', '到 13:30', '小組時間', '13:30', '到 17:00', '下午讀書', '由王牌補習班老師輔導']);
+    expect(board.byLabel('下次聚會').findAll((node) => /第[一二]堂/.test(String(node.props?.children)))).toHaveLength(0);
+    // One session planned: its slot still shows the time and the name, without a programme.
+    expect(render({ ...FULL, next: { ...FULL.next!, sessions: [sessions[0]] } }).byLabel('主日時間').findAll((node) => node.props.children === '青年主日崇拜')).not.toHaveLength(0);
+    // A Sunday with other hours carries them in the file; a day that is not a Sunday gets no Sunday hours.
+    const moved = render({ ...FULL, next: { ...FULL.next!, sessions, slots: [{ start: '9:00', end: '12:00', name: '聯合崇拜', session: '第一堂' }, { start: '13:00', end: '17:00', name: '出遊', session: '第二堂' }] } });
+    expect(moved.text()).toContain('9:00');
+    expect(moved.text()).not.toContain('小組時間');
+    expect(render({ ...FULL, next: { ...FULL.next!, date: '9/26', sessions } }).byLabel('主日時間')).toBeUndefined();
   });
 
   it('falls back to the single topic when the file has no sessions', () => {
@@ -199,7 +218,7 @@ describe('the next gathering in full', () => {
 it('renders recorded sessions under 上次講道 and opens the second-session deck', () => {
   const second = { ...FULL.sermon!, label: '第二堂', title: '一本書終結你的拖延症', speaker: null, passage: null, audio: null, slides: null, sermonSlides: 'https://example.invalid/book', transcript: null };
   const board = render({ ...FULL, sessions: [{ ...FULL.sermon!, label: '第一堂', slides: null }, second] } as Announcement);
-  expect(board.text()).toContain('第二堂');
+  expect(board.text()).toContain('青年主日崇拜');
   expect(board.text()).toContain('一本書終結你的拖延症');
 });
 
@@ -238,11 +257,11 @@ describe('the notice board as decided on 2026-10-14', () => {
   it('folds a session with nothing of its own into one line, its one file at the end', () => {
     const youth = { ...FULL.sermon!, label: '第二堂', title: '青少團契', speaker: null, passage: null, audio: null, slides: null, sermonSlides: null, transcript: null, materials: [{ name: '教材.pdf', role: 'sermonDoc' as const, url: 'https://example.invalid/doc' }] };
     const board = render({ ...FULL, sessions: [{ ...FULL.sermon!, label: '第一堂' }, youth] });
-    const row = board.byLabel('第二堂');
+    const row = board.byLabel('青年主日崇拜');
     expect(Object.assign({}, ...[row.props.style].flat().filter(Boolean))).toMatchObject({ flexDirection: 'row', minHeight: 44 });
-    expect(row.findAll((node) => String(node.type) === 'Text').map((node) => node.props.children)).toEqual(['第二堂', '青少團契', '教材']);
+    expect(row.findAll((node) => String(node.type) === 'Text').map((node) => node.props.children)).toEqual(['青年主日崇拜', '青少團契', '教材']);
     // Tag and title share one line: the tag is centred like the title, not pinned to the row's top.
-    const tag = row.findAll((node) => String(node.type) === 'Text' && node.props.children === '第二堂')[0];
+    const tag = row.findAll((node) => String(node.type) === 'Text' && node.props.children === '青年主日崇拜')[0];
     expect(Object.assign({}, ...[tag.props.style].flat().filter(Boolean))).toMatchObject({ alignSelf: 'center' });
     act(() => { row.findAll((node) => String(node.type) === 'Pressable')[0].props.onPress(); });
     expect(board.onOpen).toHaveBeenCalledWith('https://example.invalid/doc');

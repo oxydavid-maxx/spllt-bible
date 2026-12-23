@@ -5,19 +5,19 @@ const planned = [
   { label: '第一堂', kind: '信息', title: '大堂參加受洗典禮', owner: null },
   { label: '第二堂', kind: null, title: '吃喝玩樂躺平系列: 出遊或桌遊', owner: '同工' },
 ];
-const first = { label: '第一堂', kind: '全體去大堂', title: '受洗典禮：第一堂在大堂', owner: '竹科靈糧堂 慈雲路65號' };
+const first = { label: '第一堂', kind: '全體去大堂', title: '大堂參加受洗典禮', owner: '竹科靈糧堂 慈雲路65號' };
 
 describe('what 光佑 said about one coming Sunday', () => {
   it('says where everyone goes on 12/27 and keeps the fields nobody corrected', () => {
-    expect(correctSessions('2026-12-27', planned)).toEqual([first, { label: '第二堂', kind: null, title: '玩桌遊', owner: '同工' }]);
+    expect(correctSessions('2026-12-27', planned)).toEqual([first, planned[1]]);
     expect(correctRoles('2026-12-27', [{ label: '講員', value: '某人' }, { label: '清潔', value: '全體' }]))
-      .toEqual([{ label: '講員', value: '第一堂全體去大堂' }, { label: '清潔', value: '全體' }]);
+      .toEqual([{ label: '講員', value: '全體去大堂' }, { label: '清潔', value: '全體' }]);
   });
 
   it('still says it when the sheets have no row or an empty roster cell', () => {
     expect(correctSessions('2026-12-27', [planned[1]])[0]).toEqual(first);
-    expect(correctSessions('2026-12-27', [])).toEqual([first, { label: '第二堂', kind: null, title: '玩桌遊', owner: null }]);
-    expect(correctRoles('2026-12-27', [{ label: '清潔', value: '全體' }])).toEqual([{ label: '講員', value: '第一堂全體去大堂' }, { label: '清潔', value: '全體' }]);
+    expect(correctSessions('2026-12-27', [])).toEqual([first]);
+    expect(correctRoles('2026-12-27', [{ label: '清潔', value: '全體' }])).toEqual([{ label: '講員', value: '全體去大堂' }, { label: '清潔', value: '全體' }]);
   });
 
   it('leaves every other Sunday as the sheets say', () => {

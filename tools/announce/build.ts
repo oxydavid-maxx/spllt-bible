@@ -1,6 +1,7 @@
 import { classifyWeek, fileText, parseClassification, type Classification, type ClassificationInput, type MaterialRole } from './classify';
 import { fetchDriveFile, fetchFolderHtml, fetchFormText, fetchSlidesText, fetchWorkbook, lastFetchFailure } from './fetch';
-import { correctRoles, correctSessions } from './corrections';
+import type { SundaySlot } from '../../src/services/announcementClient';
+import { CORRECTIONS, correctRoles, correctSessions } from './corrections';
 import { pptxSlideText, xlsxSheetRows } from './office';
 import {
   classifyFile, findSignupUrl, formDates, isGoogleNative, listWeekFolders, nextAfter, parseFolderListing,
@@ -58,6 +59,8 @@ export interface Announcement {
     date: string; topic: string; owner: string | null; signup: string | null;
     /** Both sessions of that Sunday; older phones keep reading topic and owner. */
     sessions?: NextSession[];
+    /** The day's hours, only when they are not the usual ones. */
+    slots?: SundaySlot[];
     /** Who serves, as the roster's own column names say it. */
     roles?: Array<{ label: string; value: string }>;
   } | null;
@@ -378,6 +381,7 @@ export async function buildAnnouncement(options: BuildOptions): Promise<{ announ
       next: upcoming ? {
         date: shortDate(upcoming.date), topic: headlineSession.title, owner: headlineSession.owner, signup,
         ...(sessions.length ? { sessions } : {}),
+        ...(CORRECTIONS[upcoming.date]?.slots ? { slots: CORRECTIONS[upcoming.date].slots } : {}),
         ...(roles.length ? { roles } : {}),
       } : null,
       standing,

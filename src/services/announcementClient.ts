@@ -34,6 +34,9 @@ export interface SessionBlock extends SermonBlock {
   materials?: Array<{ name: string; role: 'slides' | 'sermonSlides' | 'audio' | 'transcript' | 'sermonDoc'; url: string }>;
 }
 
+/** One stretch of the Sunday; `session` names the published session whose programme goes in it. */
+export interface SundaySlot { start: string; end: string; name: string; note?: string | null; session?: string | null }
+
 export interface PastWeek {
   week: string;
   sessions?: SessionBlock[];
@@ -55,6 +58,8 @@ export interface Announcement {
     date: string; topic: string; owner: string | null; signup: string | null;
     /** Both sessions of that Sunday, when the file carries them. */
     sessions?: Array<{ label: string; kind: string | null; title: string; owner: string | null }>;
+    /** That Sunday's hours when they are not the usual ones (announcementModel SUNDAY_SLOTS). */
+    slots?: SundaySlot[];
     /** Who serves, under the roster's own column names. */
     roles?: Array<{ label: string; value: string }>;
   } | null;
@@ -76,7 +81,10 @@ function parseNextDetail(next: Record<string, unknown>) {
   const roles = records(next.roles)
     .filter((entry) => text(entry.label) && text(entry.value))
     .map((entry) => ({ label: entry.label as string, value: entry.value as string }));
-  return { ...(sessions.length ? { sessions } : {}), ...(roles.length ? { roles } : {}) };
+  const slots = records(next.slots)
+    .filter((entry) => text(entry.start) && text(entry.end) && text(entry.name))
+    .map((entry) => ({ start: entry.start as string, end: entry.end as string, name: entry.name as string, note: orNull(entry.note), session: orNull(entry.session) }));
+  return { ...(sessions.length ? { sessions } : {}), ...(slots.length ? { slots } : {}), ...(roles.length ? { roles } : {}) };
 }
 
 function parseSermon(value: unknown): SermonBlock | null {

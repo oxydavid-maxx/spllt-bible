@@ -1,3 +1,4 @@
+import type { SundaySlot } from '../../src/services/announcementClient';
 import type { NextSession } from './build';
 
 /**
@@ -11,15 +12,16 @@ export interface Correction {
   sessions?: Partial<Record<'第一堂' | '第二堂', { title: string; kind?: string; owner?: string }>>;
   /** Roster cells by their column name. */
   roles?: Record<string, string>;
+  /** The whole day's hours, only for a Sunday that does not keep the usual ones (SUNDAY_SLOTS in the app). */
+  slots?: SundaySlot[];
 }
 
 export const CORRECTIONS: Record<string, Correction> = {
   '2026-12-27': {
     sessions: {
-      第一堂: { kind: '全體去大堂', title: '受洗典禮：第一堂在大堂', owner: '竹科靈糧堂 慈雲路65號' },
-      第二堂: { title: '玩桌遊' },
+      第一堂: { kind: '全體去大堂', title: '大堂參加受洗典禮', owner: '竹科靈糧堂 慈雲路65號' },
     },
-    roles: { 講員: '第一堂全體去大堂' },
+    roles: { 講員: '全體去大堂' },
   },
 };
 
