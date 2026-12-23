@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   congregation: { status: 'ready', value: null } as { status: string; value: 'youth' | 'main' | null },
   fetchBulletins: vi.fn(),
+  loadAnnouncement: vi.fn(async () => ({ announcement: null, stale: false })),
   focus: [] as Array<() => void>,
   insets: { top: 0, bottom: 0, left: 0, right: 0 },
   // Every time an Image is mounted, by its uri: a mounted Image asks for its picture, so a retry has to mount it again.
@@ -21,6 +22,7 @@ const image = vi.hoisted(() => (props: { source?: unknown }) => {
   return React.createElement('Image', props);
 });
 vi.mock('react-native', () => ({
+  AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
   Animated: { Value: class { constructor(public value: number) {} setValue(next: number) { this.value = next; } }, Image: primitive('AnimatedImage'), View: primitive('AnimatedView') },
   FlatList: (props: { data: unknown[]; renderItem: (row: { item: unknown; index: number }) => unknown; keyExtractor: (item: unknown) => string }) =>
     require('react').createElement('FlatList', props, props.data.map((item, index) => require('react').createElement(require('react').Fragment, { key: props.keyExtractor(item) }, props.renderItem({ item, index })))),
@@ -35,8 +37,11 @@ vi.mock('expo-router', () => ({ useFocusEffect: (callback: () => (() => void) | 
 vi.mock('expo-secure-store', () => ({ getItemAsync: vi.fn(async () => null), setItemAsync: vi.fn(async () => undefined) }));
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn() }));
 vi.mock('expo-clipboard', () => ({ setStringAsync: vi.fn(async () => true) }));
-vi.mock('../../src/services/announcementClient', () => ({ createAnnouncementClient: () => ({ readCached: async () => null, load: async () => ({ announcement: null, stale: false }), cancel: () => undefined }) }));
-vi.mock('../../src/ui/AnnouncementBoard', () => ({ AnnouncementBoard: () => null }));
+vi.mock('../../src/services/announcementClient', () => ({ createAnnouncementClient: () => ({ readCached: async () => null, load: state.loadAnnouncement, cancel: () => undefined }) }));
+vi.mock('../../src/ui/AnnouncementBoard', () => ({
+  AnnouncementBoard: () => null,
+  StatusNote: (props: { status: string; onRetry: () => void }) => require('react').createElement('Pressable', { accessibilityLabel: `重試:${props.status}`, onPress: props.onRetry }),
+}));
 vi.mock('../../src/ui/AccountEntryButton', () => ({ AccountEntryButton: () => null }));
 vi.mock('../../src/ui/UpdateCard', () => ({ UpdateCard: () => null }));
 vi.mock('../../src/ui/UpdatePrompt', () => ({ installedVersionCode: () => 1 }));
@@ -107,6 +112,14 @@ describe('the 公告 tabs', () => {
     expect(texts()).toContain('10/18 (日) 週刊');
     await act(async () => { byLabel('青年堂').props.onPress(); });
     expect(texts()).not.toContain('10/18 (日) 週刊');
+  });
+
+  it('says it cannot connect, with a retry, when nothing was ever kept on the phone', async () => {
+    state.loadAnnouncement.mockClear().mockResolvedValueOnce({ announcement: null, stale: true });
+    await act(async () => { tree = TestRenderer.create(React.createElement(AnnouncementsScreen)); });
+    expect(texts()).not.toContain('載入中…');
+    await act(async () => { byLabel('重試:offline').props.onPress(); });
+    expect(state.loadAnnouncement).toHaveBeenCalledTimes(2);
   });
 });
 

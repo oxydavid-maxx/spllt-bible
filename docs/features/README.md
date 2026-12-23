@@ -24,7 +24,7 @@
 | 下次聚會 | 左邊深色日期塊 (月、日、星期)，右邊主題或兩堂各自的內容；下面服事名單、報名按鈕 | 分頁列「公告」 | Android、iOS | [announcements.md](announcements.md) |
 | 報名狀況 | 已有幾人報名、有哪些朋友報名 | 公告的下次聚會卡片 | Android、iOS | [announcements.md](announcements.md) |
 | 講道紀錄 | 一個主日一張卡，最新的一週標「上週」；每堂列名稱、講員和資料連結，同類兩份檔案編成 1、2；沒有內容的堂次收成一行 | 分頁列「公告」 | Android、iOS | [announcements.md](announcements.md) |
-| 離線提示 | 抓不到最新公告時，小字註明目前顯示哪一週 | 公告分頁底部 | Android、iOS | [announcements.md](announcements.md) |
+| 舊公告提示 | 還在抓時寫「更新中…」，抓不到寫「目前連不上」和「重試」，日期過了標「上次的 12/20」 | 公告的下次聚會卡片第一行 | Android、iOS | [announcements.md](announcements.md) |
 | 主堂｜青年 | 公告最上面兩個分頁 (主堂在左，跟積分頁一樣)，預設打開自己那一邊 | 分頁列「公告」 | Android、iOS | [announcements.md](announcements.md) |
 | 地址列 | 兩邊最上面釘一條地址 (主堂竹科靈糧堂、青年青年館)，點開可複製地址和地圖連結、開地圖 | 公告最上面 | Android、iOS | [announcements.md](announcements.md) |
 | 主堂週刊 | 教會在 LINE 公布欄貼的週刊原圖，最新在上、留 8 週，點了全螢幕放大 | 公告「主堂」 | Android、iOS | [announcements.md](announcements.md) |

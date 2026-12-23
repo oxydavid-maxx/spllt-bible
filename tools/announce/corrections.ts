@@ -1,4 +1,5 @@
-import type { NextSession } from './build';
+import type { SundaySlot } from '../../src/services/announcementClient';
+import type { NextSession, SessionBlock } from './build';
 
 /**
  * What 光佑 said about one coming Sunday when the sheets say it less clearly (2026-12-20: 「12/27
@@ -11,17 +12,42 @@ export interface Correction {
   sessions?: Partial<Record<'第一堂' | '第二堂', { title: string; kind?: string; owner?: string }>>;
   /** Roster cells by their column name. */
   roles?: Record<string, string>;
+  /** The whole day's hours, only for a Sunday that does not keep the usual ones (SUNDAY_SLOTS in the app). */
+  slots?: SundaySlot[];
 }
 
 export const CORRECTIONS: Record<string, Correction> = {
   '2026-12-27': {
     sessions: {
-      第一堂: { kind: '全體去大堂', title: '受洗典禮：第一堂在大堂', owner: '竹科靈糧堂 慈雲路65號' },
-      第二堂: { title: '玩桌遊' },
+      第一堂: { kind: '全體去大堂', title: '大堂參加受洗典禮', owner: '竹科靈糧堂 慈雲路65號' },
     },
-    roles: { 講員: '第一堂全體去大堂' },
+    roles: { 講員: '主日學全體去大堂' },
   },
 };
+
+/**
+ * Web decks shown at a Sunday, by week, that the maintainer said may go on the board (2026-12-24).
+ * Named by hand on purpose: the church folder's 網頁簡報 document holds the link for the stage
+ * computer, which 光佑's phone controls, and a deck may show members. Only a page made for
+ * watching, without the remote, belongs here.
+ */
+export const WEB_DECKS: Record<string, { session: '第一堂' | '第二堂'; name: string; url: string }> = {
+  '2026-12-20': { session: '第二堂', name: '聖誕短講', url: 'https://home.luminexhealthbiohack.com/public/xmas-talk-20261220/' },
+};
+
+export function addWebDeck(week: string, log: (line: string) => void, sessions: SessionBlock[], decks = WEB_DECKS): SessionBlock[] {
+  const deck = decks[week];
+  const target = deck && sessions.find((session) => session.label === deck.session);
+  if (!target) {
+    if (deck) log(`WEB DECK NOT PLACED ${week}: no ${deck.session}`);
+    return sessions;
+  }
+  return sessions.map((session) => session !== target ? session : {
+    ...session,
+    sermonSlides: deck.url,
+    ...(session.materials ? { materials: [...session.materials, { name: deck.name, role: 'sermonSlides' as const, url: deck.url }] } : {}),
+  });
+}
 
 export function correctSessions(date: string, sessions: NextSession[], corrections = CORRECTIONS): NextSession[] {
   const said = corrections[date]?.sessions;

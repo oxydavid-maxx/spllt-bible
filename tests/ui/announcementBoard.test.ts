@@ -15,9 +15,10 @@ vi.mock('react-native', () => ({
 import React from 'react';
 import { act, create } from 'react-test-renderer';
 import { AnnouncementBoard } from '../../src/ui/AnnouncementBoard';
+import { gatheringPassed, SUNDAY_SLOTS } from '../../src/ui/announcementModel';
 import type { Announcement } from '../../src/services/announcementClient';
 
-beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-09-30T04:00:00Z')); });
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-09-25T04:00:00Z')); });
 afterAll(() => vi.useRealTimers());
 
 const FULL: Announcement = {
@@ -35,12 +36,14 @@ const FULL: Announcement = {
   past: [{ week: '2026-09-13', title: null, speaker: '中亮', audio: null, slides: 'https://docs.google.com/presentation/d/1Bf/preview', transcript: null }],
 };
 
-function render(announcement: Announcement, stale = false, registration: Parameters<typeof AnnouncementBoard>[0]['registration'] = undefined) {
+function render(announcement: Announcement, status: Parameters<typeof AnnouncementBoard>[0]['status'] = 'fresh', registration: Parameters<typeof AnnouncementBoard>[0]['registration'] = undefined) {
   const onOpen = vi.fn();
+  const onRetry = vi.fn();
   let tree!: ReturnType<typeof create>;
-  act(() => { tree = create(React.createElement(AnnouncementBoard, { announcement, stale, onOpen, registration })); });
+  act(() => { tree = create(React.createElement(AnnouncementBoard, { announcement, status, onRetry, onOpen, registration })); });
   return {
     onOpen,
+    onRetry,
     text: () => JSON.stringify(tree.toJSON()),
     byLabel: (label: string) => tree.root.findAll((node) => node.props?.accessibilityLabel === label)[0],
     textNodes: () => tree.root.findAll((node) => String(node.type) === 'Text'),
@@ -59,15 +62,15 @@ describe('the notice board', () => {
   });
 
   it('shows how many signed up and which friends, under the sign-up button', () => {
-    const { text, byLabel } = render(FULL, false, { date: '2026-09-27', total: 12, registered: true, friends: ['陳小華', '大同'] });
+    const { text, byLabel } = render(FULL, 'fresh', { date: '2026-09-27', total: 12, registered: true, friends: ['陳小華', '大同'] });
     const status = byLabel('報名狀況');
     expect(status).toBeDefined();
     expect(text()).toContain('已有 12 人報名，包括你');
     expect(text()).toContain('朋友：陳小華、大同');
-    const quiet = render(FULL, false, { date: '2026-09-27', total: 3, registered: false, friends: [] });
+    const quiet = render(FULL, 'fresh', { date: '2026-09-27', total: 3, registered: false, friends: [] });
     expect(quiet.text()).toContain('已有 3 人報名');
     expect(quiet.text()).not.toContain('朋友：');
-    expect(render(FULL, false, { date: '2026-09-27', total: 0, registered: false, friends: [] }).byLabel('報名狀況')).toBeUndefined();
+    expect(render(FULL, 'fresh', { date: '2026-09-27', total: 0, registered: false, friends: [] }).byLabel('報名狀況')).toBeUndefined();
     expect(render(FULL).byLabel('報名狀況')).toBeUndefined();
   });
 
@@ -133,9 +136,32 @@ describe('the notice board', () => {
     expect(board.text()).toContain('午餐：80 元（教會補助 80）');
   });
 
-  it('says quietly which week is on screen when the fetch failed', () => {
-    expect(render(FULL, true).text()).toContain('目前顯示 9/20 的公告');
-    expect(render(FULL, false).text()).not.toContain('還沒連上');
+  // 維護者 2026-12-22: the device copy used to be marked only by a small line under every past sermon.
+  it('says beside the title that the device copy is on screen, and offers a retry once the read failed', () => {
+    const updating = render(FULL, 'updating');
+    expect(updating.byLabel('下次聚會').findAll((node) => node.props.children === '更新中…')).not.toHaveLength(0);
+    expect(updating.byLabel('重試')).toBeUndefined();
+    const offline = render(FULL, 'offline');
+    expect(offline.byLabel('下次聚會').findAll((node) => node.props.children === '目前連不上')).not.toHaveLength(0);
+    act(() => { offline.byLabel('重試').props.onPress(); });
+    expect(offline.onRetry).toHaveBeenCalledOnce();
+    const fresh = render(FULL).text();
+    expect(fresh).not.toContain('更新中');
+    expect(fresh).not.toContain('目前連不上');
+    expect(render({ ...FULL, next: null }, 'offline').byLabel('重試')).toBeDefined();
+  });
+
+  it('never calls a gathering that is over 下次聚會, and still does on the day itself', () => {
+    const old = { ...FULL, week: '2026-09-13', next: { ...FULL.next!, date: '9/24' } };
+    expect(render(old).byLabel('上次的 9/24')).toBeDefined();
+    expect(render(old).text()).not.toContain('下次聚會');
+    expect(render(old).byLabel('報名')).toBeUndefined();
+    expect(render({ ...old, next: { ...FULL.next!, date: '9/25' } }).byLabel('下次聚會 9/25')).toBeDefined();
+    expect(render({ ...old, next: { ...FULL.next!, date: '9/25' } }).byLabel('報名')).toBeDefined();
+    // Announced in December for January: next year, not eleven months ago.
+    expect(gatheringPassed('1/3', '2026-12-27', '2026-12-28')).toBe(false);
+    expect(gatheringPassed('12/20', '2026-12-13', '2026-12-22')).toBe(true);
+    expect(gatheringPassed('主日', '2026-12-13', '2026-12-22')).toBe(false);
   });
 });
 
@@ -153,13 +179,34 @@ describe('the next gathering in full', () => {
       },
     });
     const text = board.text();
-    for (const expected of ['第一堂', '耶穌：耶穌是誰？', '青年啟發 · 中亮/大專', '第二堂', '淑君校長/大廚', '講員', '中亮', '主領', '光佑', '小丁/文樂']) {
+    for (const expected of ['青年主日學', '耶穌：耶穌是誰？', '青年啟發 · 中亮/大專', '青年主日崇拜', '淑君校長/大廚', '講員', '中亮', '主領', '光佑', '小丁/文樂']) {
       expect(text).toContain(expected);
     }
     // The grid keeps the roster's note off the label; a screen reader still hears it in full.
     expect(board.textNodes().map((node) => node.props.children)).not.toContain('主領(報告)');
     expect(board.byLabel('主領(報告) 光佑')).toBeDefined();
     expect(board.byLabel('報名')).toBeDefined();
+  });
+
+  // 維護者 2026-12-23: the day is the same every week, only the programme inside the two sessions changes.
+  it('lists the fixed Sunday hours by name with the programme inside, and never says 第一堂', () => {
+    const sessions = [
+      { label: '第一堂', kind: null, title: '大堂參加受洗典禮', owner: null },
+      { label: '第二堂', kind: null, title: '出遊或桌遊', owner: '小丁' },
+    ];
+    const board = render({ ...FULL, next: { ...FULL.next!, sessions } });
+    const words = board.byLabel('主日時間').findAll((node) => String(node.type) === 'Text').map((node) => node.props.children);
+    expect(words).toEqual(['8:40', '到 10:10', '青年主日學', '大堂參加受洗典禮', '10:30', '到 12:00', '青年主日崇拜', '出遊或桌遊', '小丁', '12:00', '到 13:30', '小組時間', '13:30', '到 17:00', '下午讀書', '由王牌補習班老師輔導']);
+    expect(board.byLabel('下次聚會').findAll((node) => /第[一二]堂/.test(String(node.props?.children)))).toHaveLength(0);
+    // One session planned: its slot still shows the time and the name, without a programme.
+    expect(render({ ...FULL, next: { ...FULL.next!, sessions: [sessions[0]] } }).byLabel('主日時間').findAll((node) => node.props.children === '青年主日崇拜')).not.toHaveLength(0);
+    // A Sunday with other hours carries them in the file; a day that is not a Sunday gets no Sunday hours.
+    const moved = render({ ...FULL, next: { ...FULL.next!, sessions, slots: [{ start: '9:00', end: '12:00', name: '聯合崇拜', session: '第一堂' }, { start: '13:00', end: '17:00', name: '出遊', session: '第二堂' }] } });
+    expect(moved.text()).toContain('9:00');
+    expect(moved.text()).not.toContain('小組時間');
+    // Listed but not planned yet: the hours alone.
+    expect(render({ ...FULL, next: { ...FULL.next!, slots: SUNDAY_SLOTS } }).byLabel('主日時間').findAll((node) => node.props.children === '青年主日學')).not.toHaveLength(0);
+    expect(render({ ...FULL, next: { ...FULL.next!, date: '9/26', sessions } }).byLabel('主日時間')).toBeUndefined();
   });
 
   it('falls back to the single topic when the file has no sessions', () => {
@@ -173,7 +220,7 @@ describe('the next gathering in full', () => {
 it('renders recorded sessions under 上次講道 and opens the second-session deck', () => {
   const second = { ...FULL.sermon!, label: '第二堂', title: '一本書終結你的拖延症', speaker: null, passage: null, audio: null, slides: null, sermonSlides: 'https://example.invalid/book', transcript: null };
   const board = render({ ...FULL, sessions: [{ ...FULL.sermon!, label: '第一堂', slides: null }, second] } as Announcement);
-  expect(board.text()).toContain('第二堂');
+  expect(board.text()).toContain('青年主日崇拜');
   expect(board.text()).toContain('一本書終結你的拖延症');
 });
 
@@ -212,11 +259,11 @@ describe('the notice board as decided on 2026-10-14', () => {
   it('folds a session with nothing of its own into one line, its one file at the end', () => {
     const youth = { ...FULL.sermon!, label: '第二堂', title: '青少團契', speaker: null, passage: null, audio: null, slides: null, sermonSlides: null, transcript: null, materials: [{ name: '教材.pdf', role: 'sermonDoc' as const, url: 'https://example.invalid/doc' }] };
     const board = render({ ...FULL, sessions: [{ ...FULL.sermon!, label: '第一堂' }, youth] });
-    const row = board.byLabel('第二堂');
+    const row = board.byLabel('青年主日崇拜');
     expect(Object.assign({}, ...[row.props.style].flat().filter(Boolean))).toMatchObject({ flexDirection: 'row', minHeight: 44 });
-    expect(row.findAll((node) => String(node.type) === 'Text').map((node) => node.props.children)).toEqual(['第二堂', '青少團契', '教材']);
+    expect(row.findAll((node) => String(node.type) === 'Text').map((node) => node.props.children)).toEqual(['青年主日崇拜', '青少團契', '教材']);
     // Tag and title share one line: the tag is centred like the title, not pinned to the row's top.
-    const tag = row.findAll((node) => String(node.type) === 'Text' && node.props.children === '第二堂')[0];
+    const tag = row.findAll((node) => String(node.type) === 'Text' && node.props.children === '青年主日崇拜')[0];
     expect(Object.assign({}, ...[tag.props.style].flat().filter(Boolean))).toMatchObject({ alignSelf: 'center' });
     act(() => { row.findAll((node) => String(node.type) === 'Pressable')[0].props.onPress(); });
     expect(board.onOpen).toHaveBeenCalledWith('https://example.invalid/doc');

@@ -1,9 +1,11 @@
 import { classifyWeek, fileText, parseClassification, type Classification, type ClassificationInput, type MaterialRole } from './classify';
 import { fetchDriveFile, fetchFolderHtml, fetchFormText, fetchSlidesText, fetchWorkbook, lastFetchFailure } from './fetch';
-import { correctRoles, correctSessions } from './corrections';
+import type { SundaySlot } from '../../src/services/announcementClient';
+import { SUNDAY_SLOTS } from '../../src/ui/announcementModel';
+import { addWebDeck, CORRECTIONS, correctRoles, correctSessions } from './corrections';
 import { pptxSlideText, xlsxSheetRows } from './office';
 import {
-  classifyFile, findSignupUrl, formDates, isGoogleNative, listWeekFolders, nextAfter, parseFolderListing,
+  classifyFile, findSignupUrl, formDates, isGoogleNative, listWeekFolders, nextAfter, nextBlankDate, parseFolderListing,
   excelSerialToDate, headline, pickWeekFolder, readPlanRows, rowFor, sermonTitleFromName, shortDate, viewUrl,
   type DriveEntry, type PlanRow,
 } from './parse';
@@ -25,6 +27,9 @@ const STANDING_TAB = '常設';
  * (維護者, 2026-10-20: the 10-01 rule hid 吃喝玩樂躺平系列: 青年館電影院 behind 青少團契).
  */
 const SECOND_SESSION_TITLE = '青少團契';
+
+/** What older phones show for a listed Sunday whose programme is not filled in yet. */
+const UNPLANNED_TITLE = '青年主日';
 
 const PAST_WEEKS = 8;
 
@@ -58,6 +63,8 @@ export interface Announcement {
     date: string; topic: string; owner: string | null; signup: string | null;
     /** Both sessions of that Sunday; older phones keep reading topic and owner. */
     sessions?: NextSession[];
+    /** The day's hours: when they are not the usual ones, or when no programme is filled in yet. */
+    slots?: SundaySlot[];
     /** Who serves, as the roster's own column names say it. */
     roles?: Array<{ label: string; value: string }>;
   } | null;
@@ -67,6 +74,22 @@ export interface Announcement {
 
 function isoWeek(folderName: string): string {
   return `${folderName.slice(0, 4)}-${folderName.slice(4, 6)}-${folderName.slice(6, 8)}`;
+}
+
+/**
+ * 20261220 聖誕短講 網頁簡報 is the how-to for the stage computer, with the link 光佑's phone controls.
+ * Its name made it the week's 報告 deck: members opened the how-to and the real deck was left out.
+ */
+const isStageDoc = (entry: DriveEntry) => /網頁簡報/.test(entry.name)
+  && (entry.mimeType ? entry.mimeType === 'application/vnd.google-apps.document' : isGoogleNative(entry.id));
+
+/** One week's files, without that how-to; the log names what was left out. */
+function weekEntries(html: string, log: (line: string) => void = () => undefined): DriveEntry[] {
+  return parseFolderListing(html).filter((entry) => {
+    if (!isStageDoc(entry)) return true;
+    log(`STAGE HOW-TO LEFT OUT ${entry.name}`);
+    return false;
+  });
 }
 
 const isServiceDeck = (name: string) => /[（(]全[)）]/.test(name);
@@ -210,7 +233,7 @@ async function signupForNext(nextDate: string | null, folders: DriveEntry[], cho
   if (nextFolder) {
     const listing = await fetchFolderHtml(nextFolder.id);
     // The next week's folder is optional: a failure here costs only the better link, never the notice.
-    if (listing !== null) nextWeekDeck = (await deckText(readWeekFiles(parseFolderListing(listing), nextDate).deck)) ?? '';
+    if (listing !== null) nextWeekDeck = (await deckText(readWeekFiles(weekEntries(listing), nextDate).deck)) ?? '';
   }
   const candidates = [findSignupUrl(nextWeekDeck), findSignupUrl(thisWeekDeck)].filter((url, index, all): url is string => url !== null && all.indexOf(url) === index);
   if (candidates.length === 0) return { signup: null, signupCheck: 'none in the decks' };
@@ -285,6 +308,7 @@ export interface BuildOptions {
 }
 
 export async function buildAnnouncement(options: BuildOptions): Promise<{ announcement: Announcement | null; reason?: string; warnings?: string[]; signupCheck?: string; deckUnreadable?: boolean }> {
+  const log = options.log ?? ((line: string) => process.stdout.write(`${line}\n`));
   const parent = options.parentFolder ?? PARENT_FOLDER;
   const html = await fetchFolderHtml(parent);
   if (html === null) return { announcement: null, reason: 'FOLDER_UNREACHABLE' };
@@ -296,7 +320,7 @@ export async function buildAnnouncement(options: BuildOptions): Promise<{ announ
 
   const weekHtml = await fetchFolderHtml(chosen.id);
   if (weekHtml === null) return { announcement: null, reason: 'WEEK_FOLDER_UNREACHABLE' };
-  const entries = parseFolderListing(weekHtml);
+  const entries = weekEntries(weekHtml, log);
   const files = readWeekFiles(entries, week);
 
   const [program, sunday] = await Promise.all([fetchWorkbook(PROGRAM_WORKBOOK), fetchWorkbook(SUNDAY_WORKBOOK)]);
@@ -316,12 +340,17 @@ export async function buildAnnouncement(options: BuildOptions): Promise<{ announ
   // The next gathering is whatever comes after the newer of the published week and yesterday. A
   // Sunday nobody filed a folder for (10/25) must not stay "next" for the rest of the week.
   const yesterday = new Date(Date.parse(`${options.today}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
-  const upcoming = nextAfter([...gatheringRows, ...sermonRows], week > yesterday ? week : yesterday);
+  const after = week > yesterday ? week : yesterday;
+  const planned = nextAfter([...gatheringRows, ...sermonRows], after);
+  // A Sunday the tabs list without a topic still meets at the usual hours (維護者 2026-12-23).
+  const listed = nextBlankDate([...SERMON_TABS, ...GATHERING_TABS].map((tab) => xlsxSheetRows(program, tab)), after);
+  const upcoming = listed && (!planned || listed < planned.date) ? { date: listed } : planned;
   const sessions = upcoming ? correctSessions(upcoming.date, sessionsOn(program, upcoming.date)) : [];
   // Older phones show only topic and owner: they carry the first session, or else the second.
-  const headlineSession = sessions[0] ?? { title: SECOND_SESSION_TITLE, owner: null };
+  const headlineSession = sessions[0] ?? { title: UNPLANNED_TITLE, owner: null };
+  const slots = upcoming ? CORRECTIONS[upcoming.date]?.slots ?? (sessions.length ? null : SUNDAY_SLOTS) : null;
   const roles = upcoming ? correctRoles(upcoming.date, rolesOn(xlsxSheetRows(sunday, '2026服事表'), upcoming.date)) : [];
-  const currentSessions = await sessionFiles(entries, program, week, speakers.get(week) ?? null, options);
+  const currentSessions = addWebDeck(week, log, await sessionFiles(entries, program, week, speakers.get(week) ?? null, options));
   // The deck is read only for the sign-up link. 12/06–12/12 the 76 MB 報告 deck could not be
   // downloaded and the whole notice stayed on the 11/29 week for seven days (光佑 2026-12-13). Now an
   // unreadable deck only means no sign-up link from it, and the log says why it could not be read.
@@ -357,7 +386,7 @@ export async function buildAnnouncement(options: BuildOptions): Promise<{ announ
       warnings.push(`HISTORY_LAST_GOOD:${priorWeek}`);
       continue;
     }
-    const priorSessions = await sessionFiles(parseFolderListing(listing), program, priorWeek, speaker, options);
+    const priorSessions = addWebDeck(priorWeek, log, await sessionFiles(weekEntries(listing, log), program, priorWeek, speaker, options));
     const older = priorSessions[0];
     if (!older) continue;
     if (!priorSessions.some(item => item.audio || item.slides || item.sermonSlides || item.transcript || item.materials?.length)) continue;
@@ -378,6 +407,7 @@ export async function buildAnnouncement(options: BuildOptions): Promise<{ announ
       next: upcoming ? {
         date: shortDate(upcoming.date), topic: headlineSession.title, owner: headlineSession.owner, signup,
         ...(sessions.length ? { sessions } : {}),
+        ...(slots ? { slots } : {}),
         ...(roles.length ? { roles } : {}),
       } : null,
       standing,

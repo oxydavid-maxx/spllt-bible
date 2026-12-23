@@ -172,6 +172,16 @@ export function readPlanRows(rows: string[][]): PlanRow[] {
   return out;
 }
 
+/**
+ * The first date the tabs list strictly after a day with its topic still blank. A blank topic beside a
+ * note (停聚, 過年) in any tab may mean nobody meets, so that date is not offered.
+ */
+export function nextBlankDate(tabs: string[][][], after: string): string | null {
+  const rows = tabs.flatMap((tab) => tab.slice(1)).map((row) => ({ date: excelSerialToDate(Number(row[0])), note: (row[3] ?? '').trim() }));
+  const noted = new Set(rows.filter((row) => row.note).map((row) => row.date));
+  return rows.map((row) => row.date).filter((date): date is string => Boolean(date) && date! > after && !noted.has(date)).sort()[0] ?? null;
+}
+
 /** The first scheduled thing strictly after the week being published. */
 export function nextAfter(rows: PlanRow[], week: string): PlanRow | null {
   let best: PlanRow | null = null;
