@@ -146,10 +146,10 @@ export function AdminOtaUpdatesEntry() {
   if (!mayUsePreviewUpdates(capabilities)) return null;
 
   const changeChannel = (enabled: boolean) => {
-    setMessage(selectChannel(enabled) ? '下次開啟時會在背景下載，再下一次開啟時套用。' : '暫時無法切換，請稍後再試。');
+    setMessage(selectChannel(enabled) ? null : '暫時無法切換，請稍後再試。');
   };
   return <>
-    <SettingSwitch testID="ota-preview-switch" icon="flask-outline" title="先收到測試版更新" hint="先拿到還沒發給大家的修正，驗收用。" on={preview} onChange={changeChannel} />
+    <SettingSwitch testID="ota-preview-switch" icon="flask-outline" title="先收到測試版更新" detail={preview ? '關掉再重開兩次，就回到舊版' : '打開再重開兩次，就換成測試版'} hint="先拿到還沒發給大家的修正，驗收用。" on={preview} onChange={changeChannel} />
     {message ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.muted, fontSize: 14, lineHeight: 20, paddingBottom: 10 }}>{message}</Text> : null}
   </>;
 }
