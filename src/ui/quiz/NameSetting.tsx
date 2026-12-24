@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput } from 'react-native';
 import type { QuizIdentitySetting } from '../../domain/quiz';
-import { accountRowStyles } from '../congregation/CongregationLine';
+import { SettingRow } from '../SettingRows';
 import { ActionSheet } from '../gamification/ActionSheet';
 import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
@@ -47,13 +47,8 @@ export function NameSetting() {
       setConfirming(false);
     } finally { setSaving(false); }
   };
-  return <View style={accountRowStyles.row}>
-    <Text testID="account-name" accessibilityLabel={`我的名字 ${setting.identity.name}`} style={accountRowStyles.says}>
-      {'我的名字 '}<Text style={accountRowStyles.not}>{setting.identity.name}</Text>
-    </Text>
-    {locked ? <Text style={styles.locked}>{nameTooSoon(locked)}</Text> : <Pressable accessibilityRole="button" accessibilityLabel="改我的名字" hitSlop={4} onPress={() => { setName(setting.identity.name); setError(null); setConfirming(false); setOpen(true); }} style={({ pressed }) => [accountRowStyles.change, pressed && accountRowStyles.changePressed]}>
-      <Text style={accountRowStyles.changeText}>改</Text>
-    </Pressable>}
+  return <>
+    <SettingRow testID="account-name" icon="account-outline" title="名字" detail={locked ? `${setting.identity.name}・${nameTooSoon(locked)}` : setting.identity.name} label={`我的名字 ${setting.identity.name}${locked ? '' : '，改'}`} onPress={locked ? undefined : () => { setName(setting.identity.name); setError(null); setConfirming(false); setOpen(true); }} />
     {open ? <ActionSheet visible title="我的名字" onClose={() => { if (!saving) setOpen(false); }} dismissOnOutsideTap={!saving}>
       <Text style={styles.note}>{NAME_CHANGE_NOTE}</Text>
       <TextInput testID="name-input" accessibilityLabel="名字或暱稱" value={name} onChangeText={(text) => { setName(text); setError(null); setConfirming(false); }} editable={!saving && !confirming} maxLength={40} returnKeyType="done" style={styles.input} />
@@ -68,11 +63,10 @@ export function NameSetting() {
         <Text style={[styles.submitText, (!name.trim() || name.trim() === setting.identity.name) && styles.submitTextOff]}>存</Text>
       </Pressable>}
     </ActionSheet> : null}
-  </View>;
+  </>;
 }
 
 const styles = StyleSheet.create({
-  locked: { color: theme.colors.muted, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
   note: { color: theme.colors.muted, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
   input: { minHeight: theme.control.cta, paddingHorizontal: theme.spacing.lg, borderRadius: theme.radius.button, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.surfaceMuted, color: theme.colors.ink, fontSize: theme.type.title.size },
   error: { color: theme.colors.danger, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },

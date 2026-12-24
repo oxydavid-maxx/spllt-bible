@@ -36,6 +36,8 @@ import { QuizFormSheet } from '../../src/ui/quiz/QuizFormSheet';
 import { useAccessSnapshot } from '../../src/ui/quiz/accessStore';
 import { useDayQuiz, useQuizDays } from '../../src/ui/quiz/useDayQuiz';
 import { listenedChapters } from '../../src/ui/listenCompletionStores';
+import { readingOnly } from '../../src/domain/quiz';
+import { askInvite } from '../../src/ui/quiz/InviteSheet';
 import { useReaderDevotion } from '../../src/ui/devotion/useReaderDevotion';
 
 let handledTodayReaderTabPressRevision = 0;
@@ -219,6 +221,9 @@ export default function ReaderScreen() {
   // 靈修 leaves with 2027's 答題 (光佑 2026-12-24): a member who has 答題 is asked nothing about it, and nothing of it is read or played.
   const { access } = useAccessSnapshot();
   // A member who joined without the code (after the launch) has neither.
+  const noCode = readingOnly(access);
+  // 主日 (第十七版 c8, c9): one quiet page, until the member picks a chapter to read.
+  const restDay = !day && (access.quiz || noCode) && new Date(`${selectedDate}T12:00:00Z`).getUTCDay() === 0 && readerPosition === null && freePositionRef.current === null;
   const devotionShown = !access.quiz && access.joinState === 'legacy';
   const readerDevotion = useReaderDevotion({
     session: devotionShown && auth.status === 'signed-in' && session ? session : null,
@@ -448,10 +453,11 @@ export default function ReaderScreen() {
           completionFailed={completionFailed}
           completionLabel={completionLabel}
           onComplete={() => { const again = completionFailed; onComplete(); if (!again) { completedDates.current.add(selectedDate); quiz.openAfterReading(); } }}
-          quiz={quiz.view && (quiz.view.status !== 'none' || (day && selectedDate === taipeiDate())) ? { status: quiz.view.status, score: quiz.view.score, looking: quiz.looking, onPress: quiz.open } : null}
+          quiz={noCode ? day ? { status: 'none', score: null, onPress: askInvite } : null : quiz.view && (quiz.view.status !== 'none' || (day && selectedDate === taipeiDate())) ? { status: quiz.view.status, score: quiz.view.score, looking: quiz.looking, onPress: quiz.open } : null}
           readReferences={references.map(reference => completed || (memberId !== null && listenedChapters.dayListened(memberId, selectedDate, [reference])))}
           onUndo={requestUndo}
-          noPlanMessage={!day ? access.quiz && new Date(`${selectedDate}T12:00:00Z`).getUTCDay() === 0 ? '今天是主日，沒有排讀經。想讀哪一章都可以。' : `這一天沒有排定讀經。${formatReadingDateLabel(selectedDate)}仍可自由閱讀。` : undefined}
+          restDay={restDay ? { title: selectedDate === taipeiDate() ? '今天是主日' : `${formatReadingDateLabel(selectedDate)} 是主日`, body: quiz.view && quiz.view.status !== 'none' ? '沒有讀經進度，有題目可以答。' : '沒有讀經進度。' } : undefined}
+          noPlanMessage={!day && !restDay ? `這一天沒有排定讀經。${formatReadingDateLabel(selectedDate)}仍可自由閱讀。` : undefined}
           statusMessage={syncError ? '還沒送出去，連上網路會再送一次。' : completionPending ? '記下來了，連上網路就會送出。' : undefined}
           completionFeedback={<CompletionAwardFeedback
             event={readerDevotion.completionEvent ?? awardEvent}

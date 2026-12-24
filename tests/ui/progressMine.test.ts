@@ -26,7 +26,7 @@ vi.mock('expo-secure-store', () => ({ getItemAsync: async () => null, setItemAsy
 vi.mock('../../src/services/authSession', () => { const auth = { status: 'signed-in', session: { memberId: 'self', sessionToken: 'token' }, profile: null, profileStatus: 'ready', epoch: 1 }; return { getAuthSnapshot: () => auth, isCurrentAuthSession: () => true, registerAuthLifecycleListener: () => () => undefined, useAuthSnapshot: () => auth }; });
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn() }));
 vi.mock('expo-router', () => ({ router: { navigate: vi.fn() }, useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]) }));
-vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: { quiz: state.quiz } }), useQuizClient: () => state.client }));
+vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: { joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: state.quiz } }), useQuizClient: () => state.client }));
 vi.mock('../../src/ui/gamification/PointsBoard', () => ({ PointsBoard: (props: object) => createElement('PointsBoard', props) }));
 vi.mock('../../src/services/gamificationApiClient', async (load) => ({ ...await load<object>(), createGamificationApiClient: () => new Proxy({}, { get: (_target, name) => (...args: unknown[]) => { state.fetches(name, args); return new Promise(() => undefined); } }) }));
 import ProgressScreen from '../../app/(tabs)/progress';

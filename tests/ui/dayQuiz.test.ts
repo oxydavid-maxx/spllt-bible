@@ -3,8 +3,9 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** 答題 on the reader (光佑 2026-12-24): finishing the reading opens the church's form by itself, once. */
-const shared = vi.hoisted(() => ({ active: new Set<() => void>(), client: { getLink: vi.fn(), checkLink: vi.fn() } as { getLink: ReturnType<typeof vi.fn>; checkLink: ReturnType<typeof vi.fn> }, hidden: false, pages: new Map<string, string>(), os: 'android', open: vi.fn(), alert: vi.fn(), access: { quiz: true } }));
-vi.mock('react-native', () => ({ Alert: { alert: shared.alert }, Platform: { get OS() { return shared.os; } } }));
+const shared = vi.hoisted(() => ({ active: new Set<() => void>(), client: { getLink: vi.fn(), checkLink: vi.fn(), getAnswerReminder: async () => true } as { getLink: ReturnType<typeof vi.fn>; checkLink: ReturnType<typeof vi.fn> }, hidden: false, pages: new Map<string, string>(), os: 'android', open: vi.fn(), alert: vi.fn(), access: { quiz: true } }));
+vi.mock('../../src/ui/ChoiceSheet', () => ({ askChoice: shared.alert }));
+vi.mock('react-native', () => ({ Platform: { get OS() { return shared.os; } } }));
 vi.mock('../../src/services/authSession', () => ({ getAuthSnapshot: () => ({ session: { memberId: 'self' } }) }));
 vi.mock('../../src/services/scorePages', () => ({ scorePageOf: async (_member: string, date: string) => shared.pages.get(date) ?? null, keepScorePage: async (_member: string, date: string, url: string) => { shared.pages.set(date, url); } }));
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: shared.open }));
@@ -47,7 +48,7 @@ describe('the form inside the app (光佑 2026-12-24)', () => {
   it('never opens an empty form for a day already answered: its own score page, or the score alone', async () => {
     shared.client.getLink.mockResolvedValue({ ...inside('answered'), score: 8 });
     await show(); await act(async () => quiz.open());
-    expect([quiz.form, shared.open.mock.calls.length, shared.alert.mock.calls.at(-1)]).toEqual([null, 0, ['答題', '1/6 (三) 答過了，8 分。']]);
+    expect([quiz.form, shared.open.mock.calls.length, shared.alert.mock.calls.at(-1)]).toEqual([null, 0, [expect.objectContaining({ title: '1/6 8 分', primary: '好' })]]);
     await act(async () => quiz.keepScore(DAY, `${URL}/viewscore?viewscore=x`)); await act(async () => quiz.open());
     expect(quiz.form).toMatchObject({ url: `${URL}/viewscore?viewscore=x`, answered: true });
   });
@@ -151,7 +152,7 @@ describe('a form Google wants a sign-in for: the phone’s browser', () => {
     await show();
     shared.client.getLink.mockRejectedValue(new Error('offline')); await act(async () => quiz.openDate('2027-01-02'));
     shared.client.getLink.mockResolvedValue(link('none')); await act(async () => quiz.openDate(DAY));
-    expect(shared.alert.mock.calls.map((call) => call[1])).toEqual([expect.stringContaining('網路'), expect.stringContaining('還沒放上來')]);
+    expect(shared.alert.mock.calls.map((call) => call[0].title)).toEqual(['沒有連上網路', expect.stringContaining('還沒開放')]);
   });
   it('asks for the small group once, before the first form, then opens it', async () => {
     await show();

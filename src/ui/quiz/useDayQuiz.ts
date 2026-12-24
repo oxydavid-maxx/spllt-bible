@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
+import { taipeiDate } from '../../domain/gamificationV1';
 import { shortDateLabel, type QuizLinkView, type QuizYear } from '../../domain/quiz';
 import { isAppHidden, subscribeAppActive } from '../../services/appVisibility';
 import type { QuizClient } from '../../services/quizClient';
 import { getAuthSnapshot } from '../../services/authSession';
 import { keepScorePage, scorePageOf } from '../../services/scorePages';
+import { keepDraft, withDraft } from './formDraft';
+import { askChoice } from '../ChoiceSheet';
 import { useAccessSnapshot, useQuizClient } from './accessStore';
 
 /**
@@ -20,8 +23,6 @@ import { useAccessSnapshot, useQuizClient } from './accessStore';
  */
 export const CHECK_AGAIN_MS = [20_000, 25_000, 30_000];
 const memberOf = () => getAuthSnapshot().session?.memberId ?? '';
-const NOT_YET = '今天的題目還沒放上來，晚一點再來看看。';
-const UNREAD = '沒有連上，請檢查網路。';
 /** iPhone: the browser cannot come up from a sheet that is on its way down. */
 export const SHEET_AWAY_MS = 700;
 interface Kept { client: QuizClient; link: QuizLinkView }
@@ -33,6 +34,8 @@ export interface DayQuiz {
   form: { client: QuizClient; date: string; url: string; browserUrl: string; who: string; answered: boolean } | null;
   /** The page with the points and the right answers, kept on this phone to look at again. */
   keepScore(date: string, url: string): void;
+  /** What is chosen on a form left half way: filled in again the next time it is opened. */
+  keepDraft(date: string, draft: string | null): void;
   closeForm(sent: boolean): void;
   /** Google wants a sign-in, or its page did not come: the same form in the phone's browser. */
   openInBrowser(): void;
@@ -48,6 +51,7 @@ export interface DayQuiz {
   checked: number;
 }
 
+const dayName = (date: string) => date === taipeiDate() ? '今天' : shortDateLabel(date).split(' ')[0];
 /** `finished`: that day's chapters are done in the app, so the form's 「今天讀經進度已經完成了嗎？」 is ticked (光佑 2026-12-24「同意」). */
 export function useDayQuiz(date: string, focused: boolean, finished: (date: string) => boolean = () => false): DayQuiz {
   const { access } = useAccessSnapshot();
@@ -114,25 +118,28 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
   }, [check]);
   const show = useCallback((asked: QuizClient, link: QuizLinkView) => {
     if (!mine(asked)) return;
-    if (!link.url) { Alert.alert('答題', NOT_YET); return; }
+    if (!link.url) {
+      const today = link.date === taipeiDate();
+      void asked.getAnswerReminder().catch(() => false).then((on) => { if (mine(asked)) askChoice({ title: `${dayName(link.date)}的題目還沒開放`, body: today && on ? '開放時會通知你。' : '晚一點再來看看。', primary: '好' }); });
+      return;
+    }
     // Answered once a day: tapping the score shows the same page again, never an empty form.
     if (link.status === 'answered') {
-      const said = `${shortDateLabel(link.date)} 答過了${link.score === null ? '，分數還沒讀到。' : `，${link.score} 分。`}`;
       void scorePageOf(memberOf(), link.date).then((url) => {
         if (!mine(asked)) return;
-        if (url) setForm({ client: asked, date: link.date, url, browserUrl: url, who: '', answered: true }); else Alert.alert('答題', said);
+        if (url) setForm({ client: asked, date: link.date, url, browserUrl: url, who: '', answered: true }); else askChoice({ title: link.score === null ? `${dayName(link.date)}答過了` : `${dayName(link.date)} ${link.score} 分`, body: link.score === null ? '分數等一下就會出來。' : '這份是在 LINE 答的，對錯看 LINE 的表單。', primary: '好' });
       });
       return;
     }
     if (link.needsGroup) { setAsk({ client: asked, date: link.date }); return; }
-    const url = (done.current(link.date) && link.readUrl) || link.url;
+    const url = withDraft(memberOf(), link.date, (done.current(link.date) && link.readUrl) || link.url);
     if (!link.signIn) { setForm({ client: asked, date: link.date, url, browserUrl: url, who: link.who, answered: false }); return; }
     browse(asked, link.date, url);
   }, [browse, mine]);
   const retry = useRef<(day: string) => void>(() => undefined);
   const openDate = useCallback((day: string) => {
     const asked = live.current.client;
-    if (asked) asked.getLink(day).then((link) => { keep(asked, link); show(asked, link); }).catch(() => { if (mine(asked)) Alert.alert('答題', UNREAD, [{ text: '好', style: 'cancel' }, { text: '再試一次', onPress: () => retry.current(day) }]); });
+    if (asked) asked.getLink(day).then((link) => { keep(asked, link); show(asked, link); }).catch(() => { if (mine(asked)) askChoice({ title: '沒有連上網路', body: '連上以後再按一次。', primary: '再試一次', onPrimary: () => retry.current(day), secondary: '關閉' }); });
   }, [keep, mine, show]);
   retry.current = openDate;
 
@@ -143,13 +150,14 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
     ask: ask && ask.client === client ? ask : null,
     form: form && form.client === client ? form : null,
     // Sent: look for the score now. Closed without sending: nothing to look for.
-    closeForm: (sent) => { setForm(null); if (sent && form) check(form.client, form.date); },
+    closeForm: (sent) => { setForm(null); if (sent && form) keepDraft(memberOf(), form.date, null); if (sent && form) check(form.client, form.date); },
     openInBrowser: () => {
       if (!form) return;
       const go = () => browse(form.client, form.date, form.browserUrl);
       setForm(null);
       if (Platform.OS === 'ios') setTimeout(() => { if (mine(form.client)) go(); }, SHEET_AWAY_MS); else go();
     },
+    keepDraft: (day, draft) => keepDraft(memberOf(), day, draft),
     keepScore: (day, url) => { void keepScorePage(memberOf(), day, url); },
     answerAsk: (chosen) => { setAsk(null); if (chosen && ask) openDate(ask.date); },
     open: () => { if (client && view?.url) show(client, view); else openDate(date); },

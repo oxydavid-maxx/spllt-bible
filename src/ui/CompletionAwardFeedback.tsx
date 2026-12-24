@@ -13,7 +13,7 @@ export function buildCompletionAwardMessage(event: CompletionFeedbackEvent, toda
     ? '今日'
     : `${Number(event.taskDate.slice(5, 7))}月${Number(event.taskDate.slice(8, 10))}日`;
   if ('kind' in event && event.kind === 'devotion') return `完成${event.taskDate === today ? '' : ' '}${dateLabel}靈修了！`;
-  if (leaf) return `${event.taskDate === today ? '今天' : `${Number(event.taskDate.slice(5, 7))}/${Number(event.taskDate.slice(8, 10))} `}讀完了，多一片葉子。`;
+  if (leaf) return `${event.taskDate === today ? '今天' : `${Number(event.taskDate.slice(5, 7))}/${Number(event.taskDate.slice(8, 10))} `}讀完了，多一片葉子`;
   return `+${(event as CompletionAwardEvent).pointsDelta} 分　完成${dateLabel}讀經了！`;
 }
 
@@ -60,7 +60,7 @@ export function CompletionAwardFeedback({ event, onFinished, bottomOffset, note,
 
 const styles = StyleSheet.create({
   container: { position: 'absolute', top: 82, left: theme.spacing.lg, right: theme.spacing.lg, alignItems: 'center', zIndex: 20 },
-  aboveAction: { top: undefined, right: theme.spacing.sm, alignItems: 'flex-end' },
+  aboveAction: { top: undefined, right: theme.spacing.sm, alignItems: 'flex-start' },
   note: { fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, fontWeight: '600' },
   label: { color: theme.colors.white, backgroundColor: theme.colors.ink, borderRadius: theme.radius.chip, overflow: 'hidden', paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.sm, fontSize: theme.type.label.size, lineHeight: theme.type.label.line, fontWeight: '800' },
 });

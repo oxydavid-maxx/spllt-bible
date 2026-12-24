@@ -42,6 +42,8 @@ vi.mock('../../src/services/gamificationApiClient', () => ({ GamificationApiErro
 vi.mock('../../src/services/apiClient', () => ({ createApiClient: () => ({ getReadingDays: readingDays }) }));
 vi.mock('../../src/ui/CompletionAwardFeedback', () => ({ CompletionAwardFeedback: () => null }));
 vi.mock('../../src/ui/gamification/ActionSheet', () => ({ ActionSheet: (props: any) => props.visible ? React.createElement('ActionSheet', props, props.children) : null }));
+vi.mock('../../src/ui/ChoiceSheet', () => ({ askChoice: vi.fn(), ChoiceHost: () => null, ChoiceSheet: 'ChoiceSheet' }));
+vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView', SafeAreaProvider: 'SafeAreaProvider', useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 vi.mock('../../src/ui/gamification/PeopleList', () => ({ PeopleList: (props: any) => React.createElement('PeopleList', props) }));
 vi.mock('../../src/ui/gamification/FriendQrPanel', () => ({ FriendQrPanel: (props: any) => React.createElement('FriendQrPanel', props) }));
 // The shared completion hook, reduced to what the page gives it and what it hands back: a record per

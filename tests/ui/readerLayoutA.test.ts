@@ -122,10 +122,10 @@ describe('reader layout A', () => {
   it('keeps the dated first row and puts the chips with More in the second header row', async () => {
     await mount();
     expect(header()).toBeDefined();
-    expect(texts()).toContain('今天·9/24（四）');
+    expect(texts()).toContain('今天・9/24 (四)');
     expect(pressable('更多閱讀工具')).toBeDefined();
-    const dateTitle = all('Text').find(node => node.props.children === '今天·9/24（四）')!;
-    expect(styleOf(dateTitle)).toMatchObject({ fontSize: 16 });
+    const dateTitle = all('Text').find(node => node.props.children === '今天・9/24 (四)')!;
+    expect(styleOf(dateTitle)).toMatchObject({ fontSize: 19 });
   });
 
   it('puts completion and play at the bottom-right, both 56dp, 12dp apart on one line', async () => {

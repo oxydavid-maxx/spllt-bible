@@ -6,3 +6,7 @@
 export function friendAddedNotificationText(friendName: string): { title: string; body: string } {
   return { title: '竹科靈糧堂聖經', body: `${friendName} 已加你為好友` };
 }
+/** 第十七版 g4: short, then which chapters. */
+export function answersOpenNotificationText(passages: string): { title: string; body: string } {
+  return { title: '今日答題已開放', body: passages || '讀完了就來答' };
+}

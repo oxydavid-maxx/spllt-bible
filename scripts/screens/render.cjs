@@ -3,6 +3,7 @@
  * (維護者 2026-12-24: 「你本來就有 data, 因為是你設計的，不需要我的手機來截圖。」)
  *
  *   node scripts/screens/render.cjs --scene points-old --ref f21f4ba --out before.png
+ *   node scripts/screens/render.cjs --scene approved --today 2027-02-17 --pages b2,e2,f2 --out shots   (every approved page)
  *   node scripts/screens/render.cjs --scene points --out now.png        (no --ref: the working tree)
  *
  * A scene (scripts/screens/scenes/<name>.tsx) puts real components from `@app/…` on a 390-wide page with made-up
@@ -24,7 +25,7 @@ if (ref) {
 }
 const glyphs = path.join(root, 'node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons');
 // What a browser cannot run: a stand-in that draws nothing.
-const NATIVE = /^(expo-[a-z-]+|@react-native-community\/.*|@youversion\/.*|react-native-(webview|get-random-values).*)$/;
+const NATIVE = /^(expo-[a-z-]+|@react-native-community\/.*|@youversion\/.*|react-native-(webview|get-random-values|nitro-[a-z-]+|google-[a-z-]+).*)$/;
 // scenes/<name>.stubs.cjs (optional): [[/services\/authSession$/, 'export const …'], …] for modules that need a phone or a server.
 const stubFile = path.join(__dirname, 'scenes', `${scene}.stubs.cjs`), stubs = fs.existsSync(stubFile) ? require(stubFile) : [];
 const plugin = { name: 'qingmu', setup(build) {
@@ -40,9 +41,19 @@ const plugin = { name: 'qingmu', setup(build) {
   await esbuild.build({ entryPoints: [path.join(__dirname, 'scenes', `${scene}.tsx`)], bundle: true, outfile: path.join(work, 'bundle.js'), platform: 'browser', jsx: 'automatic', plugins: [plugin], nodePaths: [path.join(root, 'node_modules')], alias: { 'react-native': 'react-native-web' },
     resolveExtensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.js', '.json'], mainFields: ['browser', 'module', 'main'], loader: { '.js': 'jsx', '.png': 'dataurl', '.webp': 'dataurl', '.ttf': 'dataurl' }, define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false', global: 'window', 'process.env.EXPO_OS': '"web"' }, logLevel: 'error' });
   fs.copyFileSync(path.join(glyphs, 'Fonts/MaterialCommunityIcons.ttf'), path.join(work, 'mci.ttf'));
-  fs.writeFileSync(path.join(work, 'index.html'), `<!doctype html><meta charset="utf-8"><style>@font-face{font-family:mci;src:url(mci.ttf)}body{margin:0;background:#F2F4F6;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}#root{width:${width}px;display:flex;flex-direction:column}</style><div id="root"></div><script>window.process={env:{}}</script><script src="bundle.js"></script>`);
+  fs.writeFileSync(path.join(work, 'index.html'), `<!doctype html><meta charset="utf-8"><style>@font-face{font-family:mci;src:url(mci.ttf)}html{overflow:hidden}body{width:${width}px;height:100vh;transform:translateZ(0);margin:0;background:#F2F4F6;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}#root{width:${width}px;display:flex;flex-direction:column}</style><div id="root"></div><script>Object.defineProperty(document.documentElement,'clientWidth',{get:()=>${width}});window.process={env:{EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID:'x'}};${arg('today') ? `(()=>{const D=Date,now=D.parse(${JSON.stringify(arg('today'))}+'T04:00:00Z');window.Date=class extends D{constructor(...a){a.length?super(...a):super(now)}static now(){return now}}})()` : ''}</script><script src="bundle.js"></script>`);
   const chrome = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((file) => file && fs.existsSync(file));
   if (!chrome) throw new Error('Set CHROME_PATH');
+  // --pages b2,b3: one build, one picture for each (the scene reads location.hash), --out is then a folder; four at a time.
+  const pages = arg('pages');
+  if (pages) {
+    fs.mkdirSync(out, { recursive: true });
+    const waiting = pages.split(',').filter((name) => /^[\w-]+$/.test(name)), { spawn } = require('child_process');
+    const shoot = (name) => new Promise((next) => { const run = spawn(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2', '--allow-file-access-from-files', '--virtual-time-budget=3000', `--user-data-dir=${path.join(work, `chrome-${name}`)}`, `--window-size=500,${arg('height', 844)}`, `--screenshot=${path.join(out, `${name}.png`)}`, `file:///${path.join(work, 'index.html').replace(/\\/g, '/')}#${name}`], { stdio: 'ignore', timeout: 60_000 }); run.on('exit', next); });
+    await Promise.all([1, 2, 3, 4].map(async () => { for (let name = waiting.shift(); name; name = waiting.shift()) await shoot(name); }));
+    console.log(out);
+    return;
+  }
   execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2', '--allow-file-access-from-files', '--virtual-time-budget=2500', `--user-data-dir=${path.join(work, 'chrome')}`, `--window-size=${Math.max(width, 500)},${arg('height', 1200)}`, `--screenshot=${out}`, `file:///${path.join(work, 'index.html').replace(/\\/g, '/')}`], { stdio: 'pipe', timeout: 60_000 });
   // --words: every word a member sees on it, one per line, to check nothing is lost in a new design.
   if (process.argv.includes('--words')) {
@@ -50,4 +61,4 @@ const plugin = { name: 'qingmu', setup(build) {
     fs.writeFileSync(`${out}.txt`, [...new Set(dom.replace(/<(style|script)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, '\n').split('\n').map((x) => x.trim()).filter((x) => /[\u4e00-\u9fff]/.test(x)))].join('\n'));
   }
   console.log(out);
-})().catch((error) => { console.error(String(error).slice(0, 3000)); process.exitCode = 1; }).finally(() => { try { fs.rmSync(work, { recursive: true, force: true }); } catch { /* Chrome may still hold its profile; the temp folder is cleaned by the system. */ } });
+})().catch((error) => { console.error(String(error).slice(0, 3000)); process.exitCode = 1; }).finally(() => { if (process.argv.includes('--keep')) { console.log(work); return; } try { fs.rmSync(work, { recursive: true, force: true }); } catch { /* Chrome may still hold its profile; the temp folder is cleaned by the system. */ } });

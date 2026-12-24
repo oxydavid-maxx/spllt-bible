@@ -8,7 +8,7 @@ import { theme } from '../Theme';
 
 type Client = { createFriendQr: () => Promise<FriendQr>; claimFriendQr: (token: string, operationId?: string) => Promise<{ memberId: string }> };
 
-function QrCode({ value }: { value: string }) {
+export function QrCode({ value }: { value: string }) {
   return <QRCode value={value} size={220} backgroundColor={theme.colors.surface} color={theme.colors.ink} />;
 }
 
@@ -37,7 +37,8 @@ export function FriendQrPanel({ client, mode, onClaimed, onActivityStart, plain 
     // A committed friendship remains committed; only stale UI navigation is discarded.
     if (current()) onClaimed?.(result.memberId);
   };
-  if (mode === 'show') return <View style={styles.card}>{plain ? null : <Text style={styles.title}>我的好友 QR</Text>}{qr ? <><QrCode value={buildFriendQrPayload(qr.token)} /><Text style={styles.expiry}>{plain ? '請朋友用他的 App 掃這個。' : <>有效至 {new Date(qr.expiresAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}</>}</Text></> : <ActivityIndicator color={theme.colors.primary} />}{error ? <Text style={styles.error}>{error}</Text> : null}<Pressable accessibilityRole="button" accessibilityLabel="重新產生好友 QR" onPress={() => void refresh()} style={styles.button}><Text style={styles.buttonText}>重新產生</Text></Pressable></View>;
+  if (mode === 'show' && plain) return <View style={{ minHeight: 226, justifyContent: 'center' }}>{qr ? <QrCode value={buildFriendQrPayload(qr.token)} /> : error ? <><Text style={styles.error}>{error}</Text><Pressable accessibilityRole="button" onPress={() => { void refresh(); }} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: theme.colors.primaryText, fontSize: 16, fontWeight: '800' }}>再試一次</Text></Pressable></> : <ActivityIndicator size="large" color={theme.colors.primary} />}</View>;
+  if (mode === 'show') return <View style={styles.card}><Text style={styles.title}>我的好友 QR</Text>{qr ? <><QrCode value={buildFriendQrPayload(qr.token)} /><Text style={styles.expiry}>有效至 {new Date(qr.expiresAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}</Text></> : <ActivityIndicator color={theme.colors.primary} />}{error ? <Text style={styles.error}>{error}</Text> : null}<Pressable accessibilityRole="button" accessibilityLabel="重新產生好友 QR" onPress={() => void refresh()} style={styles.button}><Text style={styles.buttonText}>重新產生</Text></Pressable></View>;
   return <FriendScanner onScan={claim} scanning={scanning} setScanning={setScanning} error={error} onError={setError} onActivityStart={onActivityStart} atOnce={plain} />;
 }
 

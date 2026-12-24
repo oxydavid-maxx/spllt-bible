@@ -30,10 +30,10 @@ const styles = StyleSheet.create({
   // so the action was reachable, but nothing on screen said so: a mentor who does not think to swipe
   // concludes the feature is not there.
   sheetWrap: { width: '100%', maxHeight: '85%' },
-  sheet: { width: '100%', flexShrink: 1, backgroundColor: theme.colors.surface, borderTopLeftRadius: theme.radius.card, borderTopRightRadius: theme.radius.card },
+  sheet: { width: '100%', flexShrink: 1, backgroundColor: theme.colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   keyboardRoot: { flex: 1 },
   heading: { minHeight: theme.control.tap, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.lg },
-  title: { color: theme.colors.ink, fontSize: theme.type.heading.size, fontWeight: '800', flexShrink: 1 },
+  title: { color: theme.colors.ink, fontSize: 21, fontWeight: '800', flexShrink: 1 },
   close: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center' },
   closeText: { color: theme.colors.ink, fontSize: 28 },
   body: { flexShrink: 1, minHeight: 0 },

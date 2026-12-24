@@ -6,10 +6,11 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { BRAND_ICON } from './brandIcon';
 import { GoogleLoginCard } from './GoogleLoginCard';
 import { AppleLoginCard } from './AppleLoginCard';
+import { BookGlyph } from './devotion/glyphs';
 import { theme } from './Theme';
 
 const FEATURES = [
-  ['book-open-blank-variant-outline', '跟著教會的進度讀經，也可以聽'],
+  ['bible', '跟著教會的進度讀經，也可以聽'],
   ['pencil-outline', '讀完接著答題，和小組一起累積'],
 ] as const;
 
@@ -32,7 +33,7 @@ export function SignInScreen({ baseUrl }: { baseUrl: string }) {
       <Text style={styles.tagline}>竹科靈糧堂的每日讀經</Text>
       <View style={styles.features}>
         {FEATURES.map(([icon, line]) => <View key={line} style={styles.feature}>
-          <MaterialCommunityIcons name={icon} size={22} color={theme.colors.primaryText} />
+          {icon === 'bible' ? <BookGlyph completed={false} size={21} color={theme.colors.primaryText} /> : <MaterialCommunityIcons name={icon} size={22} color={theme.colors.primaryText} />}
           <Text style={styles.featureText}>{line}</Text>
         </View>)}
       </View>
@@ -46,12 +47,12 @@ export function SignInScreen({ baseUrl }: { baseUrl: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
-  content: { flexGrow: 1, alignItems: 'stretch', justifyContent: 'center', paddingHorizontal: theme.spacing.xxl, paddingVertical: theme.spacing.xxl },
+  content: { flexGrow: 1, alignItems: 'stretch', paddingHorizontal: theme.spacing.xxl, paddingTop: 84, paddingBottom: theme.spacing.xxl },
   icon: { width: 88, height: 88, borderRadius: 22, alignSelf: 'center' },
   title: { marginTop: theme.spacing.lg, textAlign: 'center', color: theme.colors.ink, fontSize: 26, lineHeight: 34, fontWeight: '800' },
   tagline: { marginTop: theme.spacing.xs, textAlign: 'center', color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   features: { marginTop: theme.spacing.xxl, marginBottom: theme.spacing.xl, gap: theme.spacing.sm },
-  feature: { flexDirection: 'row', gap: theme.spacing.sm, alignItems: 'center', backgroundColor: theme.colors.surface, borderRadius: theme.radius.chip, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.md },
+  feature: { flexDirection: 'row', gap: 14, alignItems: 'center', backgroundColor: theme.colors.surface, borderRadius: theme.radius.chip, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.md },
   featureText: { flex: 1, color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   interrupted: { marginBottom: theme.spacing.sm, textAlign: 'center', color: theme.colors.accent, fontSize: theme.type.body.size, lineHeight: theme.type.body.line, fontWeight: '700' },
   fine: { marginTop: theme.spacing.md, textAlign: 'center', color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },

@@ -1,7 +1,7 @@
 /**
  * What the app does inside the church's own Google Form (光佑 2026-12-24): scrolls past the name and the 28 small groups
- * that are filled in already, tells the app when the answer was taken, and nothing else. It changes no answer and reads
- * none. When Google lays the page out another way the form is still the form: it just starts at its top.
+ * that are filled in already, tells the app when the answer was taken, and hands over what is chosen so far, which stays on this
+ * phone for a form left half way (c6). It changes no answer. When Google lays the page out another way the form is still the form: it just starts at its top.
  *   ready     — the questions are there
  *   touched   — somebody chose or typed something: closing asks first
  *   submitted — the page after 提交
@@ -35,12 +35,18 @@ var tries = 0;
   if (chosen && items[at + 1]) { items[at + 1].scrollIntoView({ block: 'start' }); window.scrollBy(0, -12); }
   say('ready');
 })();
-document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[role=radio],[role=checkbox],[role=option]')) say('touched'); }, true);
-document.addEventListener('input', function () { say('touched'); }, true);
+var draft = function () { setTimeout(function () { var parts = []; [].slice.call(document.querySelectorAll('input[name^="entry."],textarea[name^="entry."]')).forEach(function (e) { if (e.value && /^entry\\.\\d+$/.test(e.name)) parts.push(e.name + '=' + encodeURIComponent(e.value)); }); say('draft ' + parts.join('&')); }, 250); };
+document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[role=radio],[role=checkbox],[role=option]')) { say('touched'); draft(); } }, true);
+document.addEventListener('input', function () { say('touched'); draft(); }, true);
 })();`;
 export function readFormPageEvent(data: unknown): FormPageEvent | null {
   const what = typeof data === 'string' && data.startsWith('qingmu:') ? data.slice(7).split(' ')[0] : '';
   return (['ready', 'touched', 'submitted', 'score', 'signin'] as const).find((event) => event === what) ?? null;
+}
+/** `entry.1=…&entry.2=…`, the form's own way of being filled in by a link. */
+export function readFormDraft(data: unknown): string | null {
+  const draft = typeof data === 'string' && data.startsWith('qingmu:draft ') ? data.slice(13) : '';
+  return draft.length < 8_000 && /^entry\.\d+=[^&]*(&entry\.\d+=[^&]*)*$/.test(draft) ? draft : null;
 }
 /** The address of one's own 查看分數 page, to look at again; Google's own form host only. */
 export function readScorePage(data: unknown): string | null {

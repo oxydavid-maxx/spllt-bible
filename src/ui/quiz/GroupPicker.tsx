@@ -19,7 +19,7 @@ export function GroupPicker({ value, options, onChange, disabled = false, startO
       style={[styles.field, open && styles.fieldOpen]}
     >
       <Text style={[styles.value, !value && styles.placeholder]}>{value ?? '選一個'}</Text>
-      <Text style={styles.arrow}>{open ? '▲' : '▼'}</Text>
+      <Text style={styles.arrow}>{open ? '▴' : '▾'}</Text>
     </Pressable>
     {open ? <ScrollView style={styles.list} nestedScrollEnabled keyboardShouldPersistTaps="handled">
       {options.map((group) => {
@@ -42,7 +42,7 @@ export function GroupPicker({ value, options, onChange, disabled = false, startO
 const styles = StyleSheet.create({
   field: { minHeight: theme.control.cta, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: theme.spacing.lg, borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surfaceMuted },
   fieldOpen: { borderColor: theme.colors.primary, borderWidth: 2 },
-  value: { color: theme.colors.ink, fontSize: theme.type.heading.size, lineHeight: theme.type.heading.line },
+  value: { color: theme.colors.ink, fontSize: 16, lineHeight: 24 },
   placeholder: { color: theme.colors.muted },
   arrow: { color: theme.colors.primaryText, fontSize: theme.type.label.size },
   list: { maxHeight: 264, marginTop: theme.spacing.xs, borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.border, backgroundColor: theme.colors.surface },

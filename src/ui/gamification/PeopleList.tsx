@@ -1,7 +1,9 @@
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ClientInstallSummary } from '../../domain/gamificationV1';
 import type { PersonListItem } from '../../services/gamificationApiClient';
 import { SIDE_NAME } from '../congregation/congregationCopy';
+import { buildAccountSurfaceModel } from '../accountSurface';
 import { theme } from '../Theme';
 import { shortNumber } from './pointsBoardModel';
 
@@ -27,6 +29,13 @@ export function clientVersionLabel(client: ClientInstallSummary | null): string 
  * the score moves up beside the name, and the version line runs the full width, under the side and rank too.
  */
 export function PeopleList({ people, showRank = false, showCongregation = false, showClient = false, scores, onSelect }: { people: PersonListItem[]; showRank?: boolean; showCongregation?: boolean; showClient?: boolean; /** 答題 points by member (光佑 2026-12-24): shown at the end of the row instead of the reading total. */ scores?: Readonly<Record<string, number>>; onSelect: (person: PersonListItem) => void }) {
+  if (scores) return <ScrollView contentContainerStyle={styles.friends}>{people.length === 0 ? <Text style={styles.empty}>還沒有好友。按右上「＋ 加好友」。</Text> : <View style={styles.friendCard}>{people.map((item, index) =>
+    <Pressable key={item.memberId} accessibilityRole="button" accessibilityLabel={`查看${item.displayName}的積分，${scores[item.memberId] ?? 0} 分`} onPress={() => onSelect(item)} style={[styles.friend, index > 0 && styles.friendLine]}>
+      <Text style={styles.face}>{buildAccountSurfaceModel({ status: 'signed-in', profile: { memberId: item.memberId, displayName: item.displayName } as never, profileStatus: 'ready' }).avatarLabel}</Text>
+      <Text numberOfLines={1} style={styles.friendName}>{item.displayName}</Text>
+      <Text style={styles.friendScore}>{shortNumber(scores[item.memberId] ?? 0)}<Text style={styles.friendUnit}> 分</Text></Text>
+      <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.primaryText} />
+    </Pressable>)}</View>}</ScrollView>;
   return <FlatList data={people} keyExtractor={(person) => person.memberId} contentContainerStyle={styles.list} renderItem={({ item }) => {
     const side = showCongregation && item.congregation ? item.congregation : null;
     const version = showClient ? clientVersionLabel(item.client ?? null) : null;
@@ -40,8 +49,7 @@ export function PeopleList({ people, showRank = false, showCongregation = false,
       </Pressable>;
     }
     return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => onSelect(item)} style={styles.row}>
-      <View style={styles.copy}><Text style={styles.name} numberOfLines={1}>{item.displayName}</Text>{scores ? null : <Text style={styles.total}>{item.earnedTotal} 總積分</Text>}</View>
-      {scores ? <Text style={styles.score}>{shortNumber(scores[item.memberId] ?? 0)} 分</Text> : null}
+      <View style={styles.copy}><Text style={styles.name} numberOfLines={1}>{item.displayName}</Text><Text style={styles.total}>{item.earnedTotal} 總積分</Text></View>
       {badge}
       {trailing}
     </Pressable>;
@@ -49,7 +57,8 @@ export function PeopleList({ people, showRank = false, showCongregation = false,
 }
 
 const styles = StyleSheet.create({
-  score: { color: theme.colors.primaryText, fontSize: 18, fontWeight: '800' },
+  friends: { paddingBottom: 16 }, friendCard: { backgroundColor: theme.colors.surface, borderRadius: 14, paddingHorizontal: 14 }, friend: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }, friendLine: { borderTopWidth: 1, borderTopColor: theme.colors.border },
+  face: { width: 34, height: 34, borderRadius: 17, overflow: 'hidden', backgroundColor: theme.colors.primary, color: theme.colors.white, fontSize: 16, lineHeight: 34, fontWeight: '700', textAlign: 'center' }, friendName: { flex: 1, color: theme.colors.ink, fontSize: 16, fontWeight: '700' }, friendScore: { color: theme.colors.primaryText, fontSize: 19, fontWeight: '800' }, friendUnit: { fontSize: 12 },
   list: { gap: theme.spacing.xs, paddingBottom: theme.spacing.md },
   row: { minHeight: theme.control.tap, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.md, paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: theme.control.hairline },
   stacked: { flexDirection: 'column', alignItems: 'stretch', justifyContent: 'center', gap: theme.spacing.xxs, paddingVertical: theme.spacing.xs },

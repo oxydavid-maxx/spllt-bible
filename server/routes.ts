@@ -13,12 +13,14 @@ import { createSessionToken } from './session';
 import { parseCapabilityQuery } from './contentCapabilities';
 import { createChapterAudioResolver, prewarmChapterAudio } from './genericChapterAudio';
 import { getMemberGroupProfile } from './groups';
-import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, markPosted, memberSince, quizDays, quizFriends, quizLinkView, quizPointsMonth, quizStats, readFormFacts, readQuizFormPush } from './quizResponses';
+import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, markPosted, memberSince, quizDays, quizFriends, quizLinkView, ownLeaves, quizPointsMonth, quizStats, readFormFacts, readQuizFormPush } from './quizResponses';
 import { ensureEventRegistrationSchema, formRegistrationKeyMatches, formSyncIdentityMatches, getEventRegistrationView, readFormRegistrationPush, replaceEventRegistrations, type FormSyncIdentity } from './eventRegistrations';
 import { getCommunityProgress } from './communityProgress';
 import { readReminderPreferences, saveReminderPreferences, registerDeviceDeliveryToken, revokeDeviceDeliveryToken } from './reminderPreferences';
 import { authorizeDeviceMeetingSnapshot } from './remoteReminders';
 import { notifyFriendAdded, type PushDataSender } from './friendPush';
+import { answerReminderOn, ensureAnswerReminderSchema, notifyAnswersOpen, saveAnswerReminder, type AnswerPushSenders } from './answerPush';
+import { formatDailyReferenceRangeZhTw } from '../src/domain/scriptureReference';
 import type { ApnsAlertSender } from './apnsSender';
 import { speechUnits } from '../src/domain/devotionReading';
 import { DEFAULT_DEVOTION_VOICE, isDevotionVoice } from '../src/domain/devotionVoice';
@@ -128,6 +130,10 @@ export interface ApiHandlerOptions {
   quizRefresh?: (date: string) => Promise<void>;
   /** A form opened by its answers because the LINE post was missed; the owner is told. */
   onQuizOpenedByAnswers?: (date: string) => void;
+  /** Filled in here, called by the LINE webhook once a form's link was posted. */
+  quizOpened?: { tell?: () => Promise<void> };
+  /** An alert Android shows itself, also with the app closed. */
+  pushAlert?: AnswerPushSenders['android'];
   /**
    * Fixture backend only (server/fixtureQuiz.ts): POST /api/fixture/quiz puts this member on the testers' list, or
    * takes them off, and gives today the saved form. The simulator flows turn it on for the 答題 flows alone, so
@@ -345,6 +351,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
   ensureClientInstallSchema(options.db.db);
   ensureQuizSchema(options.db.db);
   ensureQuizResponsesSchema(options.db.db);
+  ensureAnswerReminderSchema(options.db.db);
   const refreshQuizForm = createQuizRefresh(options.quizRefresh, () => now());
   const envList = (value: string | undefined) => value?.split(',').map((item) => item.trim()).filter(Boolean) ?? [];
   // Private settings only: who tests first, whether it is launched, and the church's invitation code.
@@ -356,6 +363,12 @@ export function createApiHandler(options: ApiHandlerOptions) {
     practiceForms: options.quiz?.practiceForms ?? envList(process.env.QINGMU_QUIZ_PRACTICE_FORMS),
   };
   const sundayRest = quizSettings.sundayRest !== false;
+  /** 今日答題已開放: after anything that may have opened today's form. */
+  const tellAnswersOpen = async () => {
+    const date = taipeiDate(now()), row = options.db.db.prepare('SELECT references_json AS refs FROM reading_days WHERE task_date = ? LIMIT 1').get(date) as { refs: string } | undefined;
+    await notifyAnswersOpen(options.db.db, { android: options.pushAlert, ios: options.pushIos }, { date, settings: quizSettings, passages: row ? formatDailyReferenceRangeZhTw(JSON.parse(row.refs) as string[]) : '', nowIso: now().toISOString() });
+  };
+  if (options.quizOpened) options.quizOpened.tell = () => tellAnswersOpen().catch(() => { console.warn('ANSWER_PUSH_FAILED', 'NOTIFY_ERROR'); });
   const quizFetch: FormFetch = options.quizFetch ?? ((url, init) => fetch(url, init));
   const songTitle = options.songTitle ?? createSongTitleLookup();
   if (options.scheduleDates && options.scheduleDates.length > 0) {
@@ -638,6 +651,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
       if (!form) return json(400, { error: 'INVALID_QUIZ_FORM' });
       const kept = applyQuizForm(options.db.db, form, body.complete === true, now());
       if (kept.opened === 'answers') options.onQuizOpenedByAnswers?.(form.date);
+      void tellAnswersOpen().catch(() => { console.warn('ANSWER_PUSH_FAILED', 'NOTIFY_ERROR'); });
       return json(200, { ok: true, ...kept });
     }
     if (request.method === 'POST' && url.pathname === '/api/integrations/quiz-stats' && (options.formRegistrationKey || options.formSyncIdentity)) {
@@ -684,8 +698,8 @@ export function createApiHandler(options: ApiHandlerOptions) {
       // 週日試答 (光佑 2026-12-13, 暫時；2027-01-01 前拿掉): a tester may answer a test form on a Sunday. For everyone else,
       // and in every number, Sunday stays a day without questions (server/quiz.ts notSunday).
       const memberSundayRest = sundayRest && !quizSettings.testerMemberIds.includes(auth.memberId);
-      // A member reading without the code is given the reader and nothing else.
-      if (access().tabs.length === 1 && (url.pathname.startsWith('/api/quiz/') || url.pathname.startsWith('/api/bulletins') || url.pathname === '/api/points/group' || url.pathname === '/api/points/community' || url.pathname === '/api/points/people' || url.pathname.startsWith('/api/friends/') || url.pathname === '/api/me/quiz-summary')) {
+      // A member reading without the code is given the reader and their own leaves (第十七版 d13), nothing else.
+      if (access().tabs.length === 1 && url.pathname !== '/api/quiz/points' && (url.pathname.startsWith('/api/quiz/') || url.pathname.startsWith('/api/bulletins') || url.pathname === '/api/points/group' || url.pathname === '/api/points/community' || url.pathname === '/api/points/people' || url.pathname.startsWith('/api/friends/') || url.pathname === '/api/me/quiz-summary')) {
         return gamificationError({ status: 403, code: 'INVITE_REQUIRED' });
       }
       if (url.pathname === '/api/me/join' && request.method === 'PUT') {
@@ -721,9 +735,13 @@ export function createApiHandler(options: ApiHandlerOptions) {
         replayJoin(options.db.db, auth.memberId, now().toISOString());
         return accessJson();
       }
-      if (url.pathname.startsWith('/api/quiz/') || url.pathname === '/api/me/quiz-identity' || url.pathname === '/api/me/quiz-name' || url.pathname === '/api/me/quiz-summary') {
-        if (!access().quiz) return gamificationError({ status: 404, code: 'QUIZ_NOT_AVAILABLE' });
+      if (url.pathname.startsWith('/api/quiz/') || url.pathname === '/api/me/quiz-identity' || url.pathname === '/api/me/quiz-name' || url.pathname === '/api/me/quiz-summary' || url.pathname === '/api/me/answer-reminder') {
         const today = taipeiDate(now());
+        if (!access().quiz) {
+          // Without the invitation code: one's own leaves (第十七版 d13), nothing of the group's or the church's.
+          const own = access().joinState === 'reading' && url.pathname === '/api/quiz/points' && request.method === 'GET' ? ownLeaves(options.db.db, auth.memberId, today) : null;
+          return own ? gamificationJson(200, own as unknown as Record<string, unknown>) : gamificationError({ status: 404, code: 'QUIZ_NOT_AVAILABLE' });
+        }
         applyDueGroupRenames(options.db.db, today, now().toISOString());
         dropPracticeAfterLaunch(options.db.db, quizSettings, today);
         // 練習表單、再答一次 (光佑 2026-12-14, 測試者才有；2027-01-01 前拿掉): server/quiz.ts fillPracticeForm, clearOwnAnswer.
@@ -792,6 +810,13 @@ export function createApiHandler(options: ApiHandlerOptions) {
           return dayJson();
         }
         // 我的小組 (光佑 2026-12-13): shown in many places, changed on 我的帳戶 alone.
+        if (url.pathname === '/api/me/answer-reminder' && request.method === 'GET') return gamificationJson(200, { enabled: answerReminderOn(options.db.db, auth.memberId) });
+        if (url.pathname === '/api/me/answer-reminder' && request.method === 'PUT') {
+          const enabled = parseBody(request.body).enabled;
+          if (typeof enabled !== 'boolean') return gamificationError({ status: 400, code: 'INVALID_ANSWER_REMINDER' });
+          saveAnswerReminder(options.db.db, auth.memberId, enabled, now().toISOString());
+          return gamificationJson(200, { enabled });
+        }
         if (url.pathname === '/api/me/quiz-identity' && request.method === 'GET') {
           return gamificationJson(200, quizIdentityView(options.db.db, auth.memberId, today, now()) as unknown as Record<string, unknown>);
         }

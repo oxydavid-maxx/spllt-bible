@@ -23,6 +23,7 @@ export function AppStack({ signedIn, hydrating = false }: { signedIn: boolean; h
       <Stack.Screen name="index" />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="account" />
+      <Stack.Screen name="profile" />
       <Stack.Screen name="back-office" />
     </Stack.Protected>
     <Stack.Protected guard={!signedIn}>

@@ -1,6 +1,6 @@
-import { SWITCH_COLORS } from '../switchColors';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Text } from 'react-native';
+import { SettingSwitch } from '../SettingRows';
 import * as Updates from 'expo-updates';
 import { runtimeConfig } from '../../config/runtime';
 import { useAuthSnapshot } from '../../services/authSession';
@@ -9,7 +9,6 @@ import { isAppHidden, subscribeAppHidden } from '../../services/appVisibility';
 import { autoUpdateBlockers } from '../../services/autoUpdateGuard';
 import { readViewerCapabilities, useViewerCapabilities } from '../../services/viewerCapabilities';
 import { theme } from '../Theme';
-import { adminRowStyles } from './adminRowStyles';
 
 /**
  * 光佑 20261021 (「不能 default 更新嗎？對老人家很不友善」): older members almost never close the app fully, so
@@ -149,20 +148,8 @@ export function AdminOtaUpdatesEntry() {
   const changeChannel = (enabled: boolean) => {
     setMessage(selectChannel(enabled) ? '下次開啟時會在背景下載，再下一次開啟時套用。' : '暫時無法切換，請稍後再試。');
   };
-  return <View style={styles.block}>
-    <View style={adminRowStyles.row}>
-      <View style={adminRowStyles.text}>
-        <Text style={adminRowStyles.title}>先收到測試版更新</Text>
-        <Text style={adminRowStyles.note}>先拿到還沒發給大家的修正，驗收用。</Text>
-      </View>
-      <Switch testID="ota-preview-switch" accessibilityLabel="先收到測試版更新" accessibilityHint="先拿到還沒發給大家的修正，驗收用。" value={preview} onValueChange={changeChannel} {...SWITCH_COLORS} />
-    </View>
-    {message ? <Text accessibilityLiveRegion="polite" style={[adminRowStyles.note, styles.message]}>{message}</Text> : null}
-  </View>;
+  return <>
+    <SettingSwitch testID="ota-preview-switch" icon="flask-outline" title="先收到測試版更新" hint="先拿到還沒發給大家的修正，驗收用。" on={preview} onChange={changeChannel} />
+    {message ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.muted, fontSize: 14, lineHeight: 20, paddingBottom: 10 }}>{message}</Text> : null}
+  </>;
 }
-
-const styles = StyleSheet.create({
-  // The last row of the 管理者 card (AdminSection); the switch's reply sits under it inside the same row block.
-  block: { paddingBottom: theme.spacing.xs },
-  message: { paddingHorizontal: theme.spacing.md },
-});

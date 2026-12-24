@@ -1,4 +1,4 @@
-import { Alert, AppState, Pressable, StyleSheet, Text, View, type ScrollView } from 'react-native';
+import { AppState, Pressable, StyleSheet, Text, View, type ScrollView } from 'react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { runtimeConfig } from '../../src/config/runtime';
@@ -17,6 +17,11 @@ import { PointsBoard } from '../../src/ui/gamification/PointsBoard';
 import { FriendScore } from '../../src/ui/gamification/FriendScore';
 import { useReadingCardExport } from '../../src/ui/gamification/useReadingCardExport';
 import type { QuizFriend } from '../../src/domain/quiz';
+import { askChoice } from '../../src/ui/ChoiceSheet';
+import { AddFriendPage, FriendsPage, ScanPage } from '../../src/ui/gamification/FriendPages';
+import { setListsOpen } from '../../src/ui/gamification/listsOpen';
+import { readingOnly, type QuizPointsMonth } from '../../src/domain/quiz';
+import { OwnBranch } from '../../src/ui/quiz/InviteSheet';
 import { QuizGroupAsk } from '../../src/ui/quiz/QuizGroupAsk';
 import { useDayQuiz } from '../../src/ui/quiz/useDayQuiz';
 import { ScoreHistoryCard } from '../../src/ui/gamification/ScoreHistoryCard';
@@ -57,13 +62,28 @@ type Sheet = 'menu' | 'qr' | 'scan' | 'rewards' | 'redemptions' | null;
  * list and 自己 there comes back. Everyone else has the page as it was, until 答題 is for everyone.
  */
 export default function ProgressScreen() {
-  const quizOn = useAccessSnapshot().access.quiz;
+  const { access } = useAccessSnapshot(), quizOn = access.quiz;
   const [lists, setLists] = useState(false);
   const openLists = useCallback(() => setLists(true), []);
   // Every visit starts on the one screen again, unless a list was asked for on the way here.
   useFocusEffect(useCallback(() => () => setLists(false), []));
+  useEffect(() => { setListsOpen(quizOn && lists); return () => setListsOpen(false); }, [quizOn, lists]);
+  if (readingOnly(access)) return <NoCodeYet />;
   if (!quizOn) return <FullProgress />;
   return lists ? <FullProgress onMine={() => setLists(false)} /> : <MyPoints onLists={openLists} />;
+}
+
+/** Without the invitation code: one's own branch, grown by reading, and the one line asking for the code (第十七版 d13). */
+function NoCodeYet() {
+  const client = useQuizClient(), today = taipeiDate();
+  const [view, setView] = useState<QuizPointsMonth | null>(null);
+  const card = useReadingCardExport(today);
+  useFocusEffect(useCallback(() => {
+    let current = true;
+    client?.getPoints(today.slice(0, 7)).then((next) => { if (current) setView(next); }, () => undefined);
+    return () => { current = false; };
+  }, [client, today]));
+  return <View style={styles.wide}><OwnBranch view={view} onExport={card.open} />{card.sheet}</View>;
 }
 
 function MyPoints({ onLists }: { onLists: () => void }) {
@@ -82,7 +102,7 @@ function MyPoints({ onLists }: { onLists: () => void }) {
   // Covered in the app switcher, as the full page is.
   const [front, setFront] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
   useEffect(() => { const listener = AppState.addEventListener('change', (state) => setFront(state === 'active')); return () => listener.remove(); }, []);
-  return <View style={styles.screen} accessibilityElementsHidden={!front} importantForAccessibility={front ? 'auto' : 'no-hide-descendants'}><PointsBoard client={useQuizClient()} today={today} active={focused} checked={quiz.checked} onExport={card.open}
+  return <View style={styles.wide} accessibilityElementsHidden={!front} importantForAccessibility={front ? 'auto' : 'no-hide-descendants'}><PointsBoard client={useQuizClient()} today={today} active={focused} checked={quiz.checked} onExport={card.open}
     onOpenDay={(date) => { setSelectedReadingDate(date); router.navigate('/reader'); }} />
     {card.sheet}
     <QuizGroupAsk quiz={quiz} />
@@ -489,7 +509,7 @@ function FullProgress({ onMine }: { onMine?: () => void }) {
     if (onMine) {
       // Back to the list, with the new friend in it (光佑 2026-12-24).
       requestGeneration.current += 1; stopPrefetch(); activeScope.current = 'friends'; activeMember.current = null;
-      setSheet(null); setScope('friends'); setSelected(null); setProfile(null); setAdded(true); void refreshFriends();
+      setSheet(null); setScope('friends'); setSelected(null); setProfile(null); setAdded(memberId); void refreshFriends();
       return;
     }
     requestGeneration.current += 1; stopPrefetch(); activeScope.current = 'friends'; activeMember.current = memberId;
@@ -497,8 +517,8 @@ function FullProgress({ onMine }: { onMine?: () => void }) {
     // The list behind "返回清單" was never loaded on this path; read it now so the new friend is there.
     void refreshFriends();
   };
-  const [added, setAdded] = useState(false);
-  useEffect(() => { if (!added) return; const timer = setTimeout(() => setAdded(false), 4_000); return () => clearTimeout(timer); }, [added]);
+  const [added, setAdded] = useState<string | null>(null);
+  useEffect(() => { if (added === null) return; const timer = setTimeout(() => setAdded(null), 6_000); return () => clearTimeout(timer); }, [added]);
   const beginScannerActivity = () => {
     const request = {}; const requestSession = session;
     scannerActivityRequest.current = request;
@@ -514,7 +534,7 @@ function FullProgress({ onMine }: { onMine?: () => void }) {
     };
   };
   const closeProfile = () => { requestGeneration.current += 1; stopPrefetch(); activeMember.current = null; setBusy(false); setProfile(null); setSelected(null); };
-  const askRemoveFriend = () => { if (selected) Alert.alert(`移除${selected.displayName}？`, '你們會看不到對方的積分。', [{ text: '取消', style: 'cancel' }, { text: '移除好友', style: 'destructive', onPress: () => { void removeSelectedFriend(); } }]); };
+  const askRemoveFriend = () => { if (selected) askChoice({ title: `移除${selected.displayName}？`, body: '你們會看不到對方的積分。', primary: '移除好友', danger: true, onPrimary: () => { void removeSelectedFriend(); }, secondary: '取消' }); };
   // 好友 in the one-score page (光佑 2026-12-24): their 答題 points and lines, read once with the list.
   const quizClient = useQuizClient();
   const [quizFriends, setQuizFriends] = useState<QuizFriend[] | null>(null);
@@ -758,6 +778,15 @@ function FullProgress({ onMine }: { onMine?: () => void }) {
   if (!session) return <View style={styles.screen}><Text style={styles.title}>積分</Text><Text style={styles.note}>請先登入以查看積分。</Text></View>;
   const ownProfile = profile?.memberId === session.memberId ? profile : null;
   const showingProfile = scope !== 'me' && selected && profile;
+  // 好友, 加好友 and 掃朋友的 are pages of their own here (FriendPages), not panels over the list.
+  if (onMine && scope !== 'all') return <View style={styles.wide} accessibilityElementsHidden={!appForeground} importantForAccessibility={appForeground ? 'auto' : 'no-hide-descendants'}>
+    {sheet === 'scan' ? <ScanPage onBack={() => setSheet('qr')}><FriendQrPanel client={client!} mode="scan" plain onClaimed={scanClaimed} onActivityStart={beginScannerActivity} /></ScanPage>
+      : sheet === 'qr' ? <AddFriendPage client={client!} notice={friendNotice} onBack={closeQrSheet} onScan={() => setSheet('scan')} />
+      : <FriendsPage people={people} scores={friendScores} added={added} selected={selected?.memberId ?? null} error={error} onBack={selected ? closeProfile : onMine} onAdd={openQrSheet} onSelect={openProfile} onRemove={askRemoveFriend}>
+        <FriendScore friend={quizFriends?.find((friend) => friend.memberId === selected?.memberId) ?? null} today={today} failed={friendsFailed} onRetry={() => { setFriendsFailed(false); setFriendsAsked((count) => count + 1); }} />
+      </FriendsPage>}
+    {!appForeground ? <View testID="progress-inactive-cover" pointerEvents="auto" style={styles.inactiveCover} /> : null}
+  </View>;
   return <View style={styles.screen} accessibilityElementsHidden={!appForeground} importantForAccessibility={appForeground ? 'auto' : 'no-hide-descendants'}>
     {onMine ? <View style={styles.listHeader}>
       <Pressable accessibilityRole="button" accessibilityLabel={selected ? '回到清單' : '回到積分'} hitSlop={8} onPress={selected ? closeProfile : onMine} style={styles.listBack}><Text numberOfLines={1} style={styles.listTitle}>{`‹ ${selected ? selected.displayName : scope === 'all' ? '全體 (管理)' : '好友'}`}</Text></Pressable>
@@ -765,7 +794,6 @@ function FullProgress({ onMine }: { onMine?: () => void }) {
         : selected || scope === 'all' ? null : <Pressable accessibilityRole="button" accessibilityLabel="加好友" onPress={openQrSheet} style={styles.addFriend}><Text style={styles.addFriendText}>＋ 加好友</Text></Pressable>}
     </View> : <View style={styles.scopeHeader}><View style={styles.scopes}>{(['me', 'friends', ...(scope === 'all' ? ['all'] : [])] as ScoreScope[]).map((item) => <Pressable key={item} accessibilityRole="tab" accessibilityState={{ selected: scope === item }} accessibilityLabel={item === 'me' ? '自己' : item === 'friends' ? '好友' : '全體 (管理)'} onPress={() => void chooseScope(item)} style={[styles.scope, scope === item && styles.scopeActive]}><Text style={[styles.scopeText, scope === item && styles.scopeTextActive]}>{item === 'me' ? '自己' : item === 'friends' ? '好友' : '全體 (管理)'}</Text></Pressable>)}</View><Pressable accessibilityRole="button" accessibilityLabel="開啟積分操作" onPress={() => setSheet('menu')} style={styles.menu}><Text style={styles.menuText}>⋯</Text></Pressable></View>}
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}{busy ? <Text style={styles.note}>載入中…</Text> : null}
-    {added ? <Text accessibilityLiveRegion="polite" style={styles.added}>✓ 已經是你的好友</Text> : null}
     {/* A number with no note beside it claims to be current. This one is not. */}
     {profileStale && ownProfile ? <Text style={styles.stale}>目前顯示上次的積分，還沒連上更新</Text> : null}
     {scope === 'me' && (!ownProfile || onMine) ? <View style={styles.noteBox}><Text style={styles.note}>{onMine ? '正在載入名單。' : '正在載入你的積分。'}</Text></View> : null}
@@ -879,6 +907,7 @@ function SectionHeader({ title }: { title: string }) {
 }
 
 const styles = StyleSheet.create({
-  added: { color: theme.colors.ink, backgroundColor: theme.colors.primarySoft, fontSize: 16, fontWeight: '800', textAlign: 'center', padding: theme.spacing.sm }, listHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, gap: theme.spacing.sm }, listBack: { flexShrink: 1, minHeight: 48, justifyContent: 'center' }, listTitle: { color: theme.colors.ink, fontSize: 20, fontWeight: '800' },
+  wide: { flex: 1, backgroundColor: theme.colors.background }, 
+  listHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, gap: theme.spacing.sm }, listBack: { flexShrink: 1, minHeight: 48, justifyContent: 'center' }, listTitle: { color: theme.colors.ink, fontSize: 20, fontWeight: '800' },
   addFriend: { minHeight: 40, justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: 20, borderWidth: 1, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface }, addFriendText: { color: theme.colors.primaryText, fontSize: 15, fontWeight: '800' }, scanFriend: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary }, scanFriendText: { color: theme.colors.white, fontSize: 17, fontWeight: '800' },
   section: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingTop: theme.spacing.xs, paddingHorizontal: theme.spacing.xxs }, sectionTitle: { color: theme.colors.primaryText, fontSize: theme.type.body.size, fontWeight: '800' }, sectionRule: { flex: 1, height: 2, borderRadius: 1, backgroundColor: theme.colors.primary }, dayActions: { flexDirection: 'row', gap: theme.spacing.sm }, screen: { flex: 1, backgroundColor: theme.colors.background, paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md }, inactiveCover: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.background }, title: { color: theme.colors.ink, fontSize: theme.type.display.size, lineHeight: theme.type.display.line, fontWeight: '800' }, scopeHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginBottom: theme.spacing.md }, menu: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center' }, menuText: { color: theme.colors.ink, fontSize: 26 }, scopes: { flex: 1, flexDirection: 'row', gap: theme.spacing.xs }, scope: { flex: 1, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface }, scopeActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }, scopeText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '800' }, scopeTextActive: { color: theme.colors.white }, note: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line }, noteBox: { padding: theme.spacing.lg, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface }, completionAction: { gap: theme.spacing.xs }, listSurface: { flex: 1 }, hiddenList: { display: 'none' }, error: { color: theme.colors.accent, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, marginBottom: theme.spacing.sm }, stale: { color: theme.colors.muted, fontSize: theme.type.caption.size, marginBottom: theme.spacing.sm }, back: { minHeight: theme.control.tap, justifyContent: 'center' }, backText: { color: theme.colors.primaryText, fontSize: theme.type.body.size, fontWeight: '800' }, friendNotice: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, padding: theme.spacing.sm, borderRadius: theme.radius.card, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.primarySoft }, friendTick: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary }, friendTickText: { color: theme.colors.white, fontSize: theme.type.caption.size, fontWeight: '900' }, friendNoticeText: { flexShrink: 1, color: theme.colors.primaryText, fontSize: theme.type.body.size, fontWeight: '800' }, friendNoticeHint: { textAlign: 'center' } });

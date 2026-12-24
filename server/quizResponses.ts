@@ -320,6 +320,12 @@ export function quizPointsMonth(db: DatabaseSync, memberId: string, me: Me, mont
     reading: readingMonth(db, memberId, me.group, month, today) };
 }
 
+/** A member without the invitation code: the days they read, and every other number empty. */
+export function ownLeaves(db: DatabaseSync, memberId: string, today: string): QuizPointsMonth | null {
+  const all = quizPointsMonth(db, memberId, { name: '', group: null }, today.slice(0, 7), today);
+  return all && { ...all, days: {}, church: [], people: { total: 0, trend: [], months: [] }, forest: { points: [], mine: null }, reading: { myPoints: 0, groupPoints: null, days: {}, devotions: 0 } as unknown as QuizPointsMonth['reading'] };
+}
+
 /** 好友: each friend's points since 1 January and the line they make, never a day's own score to look at. */
 export function quizFriends(db: DatabaseSync, friends: ReadonlyArray<{ memberId: string } & Me>, today: string): QuizFriend[] {
   const read = db.prepare(`SELECT task_date AS date, score AS points FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1 AND score IS NOT NULL ORDER BY task_date`);

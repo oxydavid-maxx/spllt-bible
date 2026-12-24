@@ -1,8 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useViewerCapabilities } from '../services/viewerCapabilities';
 import { requestOpenAllScores } from '../services/allScoresRequest';
-import { adminRowStyles } from './admin/adminRowStyles';
+import { SettingRow } from './SettingRows';
 
 /**
  * 全體, the first row of the 管理者 card on 我的帳戶 (AdminSection). It used to sit faded at the foot of the
@@ -12,11 +11,5 @@ import { adminRowStyles } from './admin/adminRowStyles';
  */
 export function AdminAllScoresEntry() {
   if (!useViewerCapabilities()?.canViewAllScores) return null;
-  return <Pressable accessibilityRole="button" accessibilityLabel="全體" accessibilityHint="每個人的積分、在哪邊聚會、手機版本" onPress={() => { requestOpenAllScores(); router.navigate('/progress'); }} style={adminRowStyles.row}>
-    <View style={adminRowStyles.text}>
-      <Text style={adminRowStyles.title}>全體</Text>
-      <Text style={adminRowStyles.note}>每個人的積分、在哪邊聚會、手機版本</Text>
-    </View>
-    <Text style={adminRowStyles.chevron}>›</Text>
-  </Pressable>;
+  return <SettingRow icon="account-group-outline" title="全體" hint="每個人的積分、在哪邊聚會、手機版本" onPress={() => { requestOpenAllScores(); router.navigate('/progress'); }} />;
 }

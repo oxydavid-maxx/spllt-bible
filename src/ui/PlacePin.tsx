@@ -45,9 +45,8 @@ export function PlacePin({ place }: { place: Place }) {
       onPress={() => { setOpen((now) => !now); setCopied(false); }}
       style={styles.head}
     >
-      <Text style={styles.dot}>●</Text>
       <Text style={styles.name}>{place.name}</Text>
-      <Text style={styles.chevron}>{open ? '︿' : '﹀'}</Text>
+      <Text style={styles.chevron}>{open ? '▴' : '▾'}</Text>
     </Pressable>
     {open ? <View style={styles.body}>
       <Text selectable style={styles.address}>{place.address}</Text>
@@ -63,11 +62,10 @@ export function PlacePin({ place }: { place: Place }) {
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: theme.spacing.md, marginBottom: theme.spacing.sm, backgroundColor: theme.colors.primarySoft, borderRadius: theme.radius.card, borderWidth: theme.control.hairline, borderColor: theme.colors.primary },
-  head: { minHeight: theme.control.tap, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, paddingHorizontal: theme.spacing.md },
-  dot: { color: theme.colors.primaryText, fontSize: theme.type.caption.size },
-  name: { flex: 1, color: theme.colors.ink, fontSize: theme.type.body.size, fontWeight: '800' },
-  chevron: { color: theme.colors.primaryText, fontSize: theme.type.body.size, fontWeight: '800' },
+  card: { marginHorizontal: 12, marginBottom: 8, backgroundColor: theme.colors.surface, borderRadius: 14 },
+  head: { minHeight: theme.control.tap, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, paddingHorizontal: 14 },
+  name: { flex: 1, color: theme.colors.ink, fontSize: 17, fontWeight: '700' },
+  chevron: { color: theme.colors.ink, fontSize: 14, fontWeight: '700' },
   body: { gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.md },
   address: { color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   secondary: { minHeight: theme.control.tap, borderRadius: theme.radius.button, alignItems: 'center', justifyContent: 'center', borderColor: theme.colors.primary, borderWidth: theme.control.hairline, backgroundColor: theme.colors.surface, paddingHorizontal: theme.spacing.md },

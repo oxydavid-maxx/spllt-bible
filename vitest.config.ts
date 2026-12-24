@@ -21,6 +21,8 @@ export default defineConfig({
       'expo-crypto': fileURLToPath(new URL('./tests/doubles/expo-crypto.ts', import.meta.url)),
       // The account page shows which downloaded update runs (src/ui/accountSurface.ts); tests that care mock it.
       'expo-updates': fileURLToPath(new URL('./tests/doubles/expo-updates.ts', import.meta.url)),
+      // And through the app's own drawings (devotion/glyphs.tsx), which a settings row now carries too.
+      'react-native-svg': fileURLToPath(new URL('./tests/doubles/react-native-svg.ts', import.meta.url)),
       // And through the icon font: @expo/vector-icons -> expo-font -> expo-asset -> react-native's Flow
       // source, which node cannot parse, so reader and audio-control tests failed to load at all.
       '@expo/vector-icons/MaterialCommunityIcons': fileURLToPath(new URL('./tests/doubles/materialCommunityIcons.ts', import.meta.url)),

@@ -39,7 +39,7 @@ describe('the 管理者 card on 我的帳戶', () => {
     state.capabilities = { canViewAllScores: true };
     await render();
     const headings = tree!.root.findAll((node) => String(node.type) === 'Text' && node.props.accessibilityRole === 'header');
-    expect(headings.map((node) => node.props.children)).toEqual(['管理者 · 只有你看得到']);
+    expect(headings.map((node) => node.props.children)).toEqual(['管理者 (只有你看得到)']);
     const rows = tree!.root.findAll((node) => ['AllScoresRow', 'BackOfficeRow', 'OtaRow'].includes(String(node.type)));
     expect(rows.map((node) => String(node.type))).toEqual(['AllScoresRow', 'BackOfficeRow', 'OtaRow']);
     // The rows sit together in one card under the heading: the smallest View holding all three holds no heading.
@@ -60,7 +60,7 @@ describe('the 測試者 card on 我的帳戶', () => {
     state.capabilities = { canViewAllScores: false, canUsePreviewUpdates: true };
     state.access = { quiz: true, tester: true };
     await render();
-    expect(headings()).toEqual(['測試者 · 只有你看得到']);
+    expect(headings()).toEqual(['測試者 (只有你看得到)']);
     expect(rows()).toEqual(['OtaRow']);
   });
 
@@ -68,7 +68,7 @@ describe('the 測試者 card on 我的帳戶', () => {
     state.capabilities = { canViewAllScores: true };
     state.access = { quiz: true, tester: true };
     await render();
-    expect(headings()).toEqual(['管理者 · 只有你看得到']);
+    expect(headings()).toEqual(['管理者 (只有你看得到)']);
     expect(rows()).toEqual(['AllScoresRow', 'BackOfficeRow', 'OtaRow']);
   });
 });

@@ -235,15 +235,14 @@ describe('the line that says where I meet, and 改', () => {
     expect(texts()).toContain('我在青年堂聚會 (不是主堂)');
   });
 
-  it('is the same setting, worded the same, on 我的帳戶', async () => {
+  it('is the same setting, changed the same way, on 個人資料', async () => {
     state.congregation = 'youth';
     await mount(React.createElement(React.Fragment, null, React.createElement(CongregationSetting), React.createElement(CongregationLine, { variant: 'points' })));
-    expect(texts().filter((line) => line === '我在青年堂聚會 (不是主堂)')).toHaveLength(2);
-    expect(texts()).not.toContain('我在哪裡聚會');
-    await press(pressables('改我在哪裡聚會')[0]);
+    expect(texts()).toEqual(expect.arrayContaining(['在哪裡聚會', '青年堂', '我在青年堂聚會 (不是主堂)']));
+    await press(pressables('我在青年堂聚會 (不是主堂)，改')[0]);
     await press(button('主堂，社青、家長、長輩'));
     await press(button('改成：我在主堂聚會 (不是青年堂)'));
-    expect(texts().filter((line) => line === '我在主堂聚會 (不是青年堂)')).toHaveLength(2);
+    expect(texts()).toEqual(expect.arrayContaining(['主堂', '我在主堂聚會 (不是青年堂)']));
   });
 });
 
@@ -255,7 +254,7 @@ it('refreshes all mounted congregation consumers once on foreground and never wh
   await act(async () => { await vi.advanceTimersByTimeAsync(86_400_000); });
   expect(state.get).toHaveBeenCalledTimes(1);
   await act(async () => { state.foreground.forEach(fn => fn()); });
-  expect(texts()).toContain('我在主堂聚會 (不是青年堂)'); expect(state.get).toHaveBeenCalledTimes(2);
+  expect(texts()).toContain('主堂'); expect(state.get).toHaveBeenCalledTimes(2);
   vi.useRealTimers();
 });
 
@@ -278,6 +277,6 @@ it('rechecks congregation on a newer foreground even while the older read is pen
   await act(async () => { state.foreground.forEach(fn => fn(1)); });
   state.congregation = 'main';
   await act(async () => { state.foreground.forEach(fn => fn(2)); });
-  expect(state.get).toHaveBeenCalledTimes(3); expect(texts()).toContain('我在主堂聚會 (不是青年堂)');
-  await act(async () => { resolve('youth'); }); expect(texts()).toContain('我在主堂聚會 (不是青年堂)');
+  expect(state.get).toHaveBeenCalledTimes(3); expect(texts()).toContain('主堂');
+  await act(async () => { resolve('youth'); }); expect(texts()).toContain('主堂');
 });
