@@ -37,7 +37,7 @@ export function boardLine(view: QuizPointsMonth, side: BoardSide): string {
   if (!view.group) return '到「我的帳戶」選小組，就會算進你的答題積分';
   const answered = Object.entries(view.days).filter(([, day]) => day.status === 'answered').sort(([left], [right]) => right.localeCompare(left));
   const last = answered.find(([, day]) => day.score !== null);
-  return `這個月答了 ${answered.length} 天${last ? `，${last[0] === view.today ? '今天' : dayName(last[0])} ${last[1].score} 分` : ''}`;
+  return `這個月答了 ${answered.length} 天${last ? `，${last[0] === view.today ? '今天' : dayName(last[0])} 得 ${last[1].score} 分` : ''}`;
 }
 
 /** The church's number: the last day before today, because today is still going; today's when it is the only one. */

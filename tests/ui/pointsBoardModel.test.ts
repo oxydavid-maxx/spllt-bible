@@ -29,7 +29,7 @@ describe('積分 in one screen (光佑 2026-12-24)', () => {
     expect([cell('reading', '2027-01-04')?.canOpen, cell('reading', '2027-01-07')?.canOpen]).toEqual([true, false]);
   });
   it('says how the month is going, and where to choose a small group', () => {
-    expect(boardLine(view, 'quiz')).toBe('這個月答了 2 天，1/1 8 分');
+    expect(boardLine(view, 'quiz')).toBe('這個月答了 2 天，1/1 得 8 分');
     expect(boardLine(view, 'reading')).toBe('這個月讀了 2 天，靈修 1 天');
     expect(boardLine({ ...view, group: null }, 'quiz')).toContain('選小組');
   });

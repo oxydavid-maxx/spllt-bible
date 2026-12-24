@@ -13,7 +13,7 @@ import { createSessionToken } from './session';
 import { parseCapabilityQuery } from './contentCapabilities';
 import { createChapterAudioResolver, prewarmChapterAudio } from './genericChapterAudio';
 import { getMemberGroupProfile } from './groups';
-import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, quizLinkView, quizPointsMonth, quizStats, readQuizFormPush } from './quizResponses';
+import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, markPosted, quizLinkView, quizPointsMonth, quizStats, readQuizFormPush } from './quizResponses';
 import { ensureEventRegistrationSchema, formRegistrationKeyMatches, formSyncIdentityMatches, getEventRegistrationView, readFormRegistrationPush, replaceEventRegistrations, type FormSyncIdentity } from './eventRegistrations';
 import { getCommunityProgress } from './communityProgress';
 import { readReminderPreferences, saveReminderPreferences, registerDeviceDeliveryToken, revokeDeviceDeliveryToken } from './reminderPreferences';
@@ -446,10 +446,17 @@ export function createApiHandler(options: ApiHandlerOptions) {
     }
     if (request.method === 'POST' && url.pathname === '/api/fixture/quiz' && options.fixtureQuiz) {
       const fixture = options.fixtureQuiz;
-      let on = false;
-      try { on = parseBody(request.body).tester === true; } catch { return json(400, { error: 'INVALID_JSON' }); }
+      let on = false, replay = false;
+      try { const body = parseBody(request.body); on = body.tester === true; replay = body.replay === true; } catch { return json(400, { error: 'INVALID_JSON' }); }
       quizSettings.testerMemberIds = [...quizSettings.testerMemberIds.filter((id) => id !== fixture.memberId), ...(on ? [fixture.memberId] : [])];
       if (on) await setQuizForm(options.db.db, quizFetch, taipeiDate(now()), fixture.formUrl, now(), taipeiDate(now()), sundayRest);
+      // 答題 2027: the same saved form as one of the church's, posted, with the member's answer not in it yet.
+      if (on) {
+        const form = readQuizFormPush({ formId: 'fixture', date: taipeiDate(now()), title: '讀經答題', publicUrl: fixture.formUrl, prefillUrl: null, groups: ['應許', '敞開'], responses: [] });
+        if (form) { applyQuizForm(options.db.db, form, true, now()); markPosted(options.db.db, form.publicUrl, now()); }
+      }
+      // A flow that starts at the 加入 screen, as a new member does.
+      if (replay) replayJoin(options.db.db, fixture.memberId, now().toISOString());
       return json(200, { tester: on });
     }
     if (request.method === 'POST' && url.pathname === '/api/device/reminders/revoke') {
