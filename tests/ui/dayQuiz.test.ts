@@ -51,6 +51,18 @@ describe('the form after the reading', () => {
     expect(shared.client.checkLink.mock.calls).toEqual([['2027-01-02']]);
     expect(quiz.view).toBeNull();
   });
+  it('asks again for about a minute, and stops as soon as the answer is there', async () => {
+    vi.useFakeTimers();
+    try {
+      shared.client.checkLink.mockResolvedValue(link('open'));
+      await show(); await act(async () => quiz.open()); await comeBack();
+      await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+      expect(shared.client.checkLink).toHaveBeenCalledTimes(2);
+      shared.client.checkLink.mockResolvedValue(link('answered', 6));
+      await act(async () => { await vi.advanceTimersByTimeAsync(300_000); });
+      expect([shared.client.checkLink.mock.calls.length, quiz.view?.score]).toEqual([3, 6]);
+    } finally { vi.useRealTimers(); }
+  });
   it('asks nothing for a member without 答題', async () => {
     shared.access.quiz = false; await show(); await act(async () => { quiz.open(); quiz.openAfterReading(); });
     expect([quiz.view, shared.client.getLink.mock.calls.length, shared.open.mock.calls.length]).toEqual([null, 0, 0]);

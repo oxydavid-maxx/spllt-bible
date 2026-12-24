@@ -7,7 +7,7 @@
  *
  * 指令碼屬性：QUIZ_FOLDERS = 資料夾 ID，多個用逗號隔開 (不寫在公開的程式碼裡)。
  * QUIZ_TRIAL = 試用的表單和日期 (選填)。
- * 第一次執行 installQuiz()：每 5 分鐘讀最近兩天有新回覆的表單，每天凌晨 3 點把今年的整份重讀一次。
+ * 第一次執行 installQuiz()：每分鐘讀今天的表單有沒有新回覆 (早上 6 點到半夜)，每 5 分鐘讀昨天的，每天凌晨 3 點把今年的整份重讀一次。
  */
 const QUIZ_ENDPOINT = 'https://api.luminexhealthbiohack.com/api/integrations/quiz-form';
 const QUIZ_NAME_MARK = '__NAME__';
@@ -15,23 +15,25 @@ const QUIZ_NAME_MARK = '__NAME__';
 function installQuiz() {
   const mine = ['syncQuizRecent', 'syncQuizAll'];
   ScriptApp.getProjectTriggers().filter((trigger) => mine.includes(trigger.getHandlerFunction())).forEach((trigger) => ScriptApp.deleteTrigger(trigger));
-  ScriptApp.newTrigger('syncQuizRecent').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('syncQuizRecent').timeBased().everyMinutes(1).create();
   ScriptApp.newTrigger('syncQuizAll').timeBased().everyDays(1).atHour(3).create();
   syncQuizAll();
 }
 
-/** 後端在有人答完回到 App 時叫一次：只讀那一天的表單。 */
-function doGet(event) {
-  const date = String((event && event.parameter && event.parameter.date) || '');
-  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) quizForms().filter((form) => form.date === date).forEach((form) => sendQuizForm(form, false));
-  return ContentService.createTextOutput('ok');
-}
-
 function taipeiDay(offset) { return Utilities.formatDate(new Date(Date.now() + offset * 86400000), 'Asia/Taipei', 'yyyy-MM-dd'); }
-/** 今天和昨天每次都讀；前面六天的一小時讀一次；更早的補答由 syncQuizAll 讀。 */
+/**
+ * 每分鐘一次，答完一分鐘內 App 就看得到。Google 每天給免費帳號的排程時間有限，所以每分鐘只讀今天；
+ * 每 5 分鐘加讀昨天，每小時加讀前面六天，更早的補答由 syncQuizAll 讀。半夜到 6 點不讀。
+ */
 function syncQuizRecent() {
-  const from = new Date().getMinutes() < 5 ? taipeiDay(-7) : taipeiDay(-1);
-  quizForms().filter((form) => form.date >= from && form.date <= taipeiDay(1)).forEach((form) => sendQuizForm(form, false));
+  const now = new Date(), minute = now.getMinutes();
+  if (Number(Utilities.formatDate(now, 'Asia/Taipei', 'H')) < 6) return;
+  const from = minute === 0 ? taipeiDay(-7) : minute % 5 === 0 ? taipeiDay(-1) : taipeiDay(0);
+  // 新的表單每 10 分鐘找一次；中間用上次找到的清單。
+  const cache = CacheService.getScriptCache(), kept = minute % 10 === 0 ? null : cache.get('quizForms');
+  const forms = kept ? JSON.parse(kept) : quizForms().filter((form) => form.date >= taipeiDay(-8) && form.date <= taipeiDay(2));
+  if (!kept) cache.put('quizForms', JSON.stringify(forms), 900);
+  forms.filter((form) => form.date >= from && form.date <= taipeiDay(minute % 5 === 0 ? 1 : 0)).forEach((form) => sendQuizForm(form, false));
 }
 function syncQuizAll() { quizForms().filter((form) => form.date <= taipeiDay(1)).forEach((form) => sendQuizForm(form, true)); }
 

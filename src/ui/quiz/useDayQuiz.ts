@@ -10,6 +10,7 @@ import { useAccessSnapshot, useQuizClient } from './accessStore';
  * already or the day has no form. On coming back the server has the form read at once; until it holds the answer the chip
  * stays as it was, so it never says 答好了 for an answer that was not sent.
  */
+export const CHECK_AGAIN_MS = [20_000, 25_000, 30_000];
 export interface DayQuiz { view: QuizLinkView | null; open(): void; openAfterReading(): void; openDate(date: string): void }
 
 export function useDayQuiz(date: string, focused: boolean): DayQuiz {
@@ -24,6 +25,14 @@ export function useDayQuiz(date: string, focused: boolean): DayQuiz {
   useEffect(() => { setView((current) => current?.date === date ? current : null); }, [date]);
   const visible = useRef(focused); visible.current = focused;
   useEffect(() => { if (on && client && focused) client.getLink(date).then(keep).catch(() => undefined); }, [on, client, date, focused, keep]);
+  // The owner's script reads today's form once a minute: ask now, and a few more times until the answer is there.
+  const waiting = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (waiting.current) clearTimeout(waiting.current); }, []);
+  const check = useCallback((day: string, turn = 0) => {
+    if (waiting.current) clearTimeout(waiting.current);
+    const again = () => { const delay = CHECK_AGAIN_MS[turn]; if (delay !== undefined) waiting.current = setTimeout(() => check(day, turn + 1), delay); };
+    live.current.client?.checkLink(day).then((link) => { keep(link); if (link.status !== 'answered') again(); }).catch(again);
+  }, [keep]);
   // Whichever page opened the form, coming back to the app asks for that day.
   useEffect(() => {
     if (!on || !client) return;
@@ -31,9 +40,9 @@ export function useDayQuiz(date: string, focused: boolean): DayQuiz {
       const back = away.current;
       away.current = null;
       const read = () => { client.getLink(live.current.date).then(keep).catch(() => undefined); };
-      if (back) client.checkLink(back).then(keep).catch(read); else if (visible.current) read();
+      if (back) check(back); else if (visible.current) read();
     });
-  }, [on, client, keep]);
+  }, [on, client, check]);
   const show = useCallback((link: QuizLinkView) => {
     if (!link.url) return;
     away.current = link.date;
@@ -41,9 +50,9 @@ export function useDayQuiz(date: string, focused: boolean): DayQuiz {
     void WebBrowser.openBrowserAsync(link.url).then((result) => {
       if (result.type !== 'cancel' && result.type !== 'dismiss' || away.current !== link.date) return;
       away.current = null;
-      live.current.client?.checkLink(link.date).then(keep).catch(() => undefined);
+      check(link.date);
     }).catch(() => { away.current = null; });
-  }, [keep]);
+  }, [check]);
   const openDate = useCallback((day: string) => {
     const { client: now, on: allowed } = live.current;
     if (allowed && now) now.getLink(day).then((link) => { keep(link); show(link); }).catch(() => undefined);

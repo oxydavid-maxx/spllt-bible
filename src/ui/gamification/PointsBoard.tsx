@@ -37,7 +37,7 @@ export function PointsBoard({ client, today, active, onOpenQuiz, onOpenReading, 
     let stop = read();
     // Back from the form: once at once, and once more when the server has had it read.
     let later: ReturnType<typeof setTimeout> | null = null;
-    const unsubscribe = subscribeAppActive(() => { stop(); stop = read(); if (later) clearTimeout(later); later = setTimeout(() => { stop(); stop = read(); }, 12_000); });
+    const unsubscribe = subscribeAppActive(() => { stop(); stop = read(); if (later) clearTimeout(later); later = setTimeout(() => { stop(); stop = read(); }, 75_000); });
     return () => { stop(); unsubscribe(); if (later) clearTimeout(later); };
   }, [active, read]);
   const view = views[month];
