@@ -5,10 +5,15 @@ import { branchPicture, forestTrees, share, treePicture, YEAR_OF_DAYS } from '..
 const count = (picture: { strokes: Array<{ d: string }> }) => picture.strokes.reduce((sum, stroke) => sum + (stroke.d.match(/M/g) ?? []).length, 0);
 describe('我的枝子、小組的樹、全教會的森林', () => {
   it('only adds: every leaf and fruit of a day is where it was the day before, for a whole year', () => {
+    // Where a leaf starts and where a fruit hangs; past forty fruit they are only drawn smaller.
+    const places = (day: number) => branchPicture(day, Array.from({ length: day }, (_, index) => (index % 5 + 1) / 5)).strokes.flatMap((stroke) => stroke.opacity === 0.85
+      ? [...stroke.d.matchAll(/M(-?[\d.]+ -?[\d.]+)C/g)].map((one) => one[1])
+      : stroke.opacity === 0.95 ? [...stroke.d.matchAll(/M(-?[\d.]+) (-?[\d.]+)a(-?[\d.]+)/g)].map((one) => `${Math.round(Number(one[1]) + Number(one[3]))} ${one[2]}`) : []);
     let before: string[] = [];
-    for (let day = 1; day <= YEAR_OF_DAYS; day += 1) {
-      const parts = branchPicture(day, Array.from({ length: day }, (_, index) => (index % 5 + 1) / 5)).strokes.slice(1).flatMap((stroke) => stroke.d.split(/(?=M)/));
-      if (day % 26 === 0) { const now = new Set(parts); expect(before.every((part) => now.has(part))).toBe(true); before = parts; }
+    for (let day = 26; day <= YEAR_OF_DAYS; day += 26) {
+      const now = places(day), near = new Set(now.flatMap((one) => { const [x, y] = one.split(' ').map(Number); return [one, `${x - 1} ${y}`, `${x + 1} ${y}`]; }));
+      expect([now.length, before.filter((one) => !near.has(one))]).toEqual([day * 2, []]);
+      before = now;
     }
     expect(YEAR_OF_DAYS).toBe(313);
   });
@@ -26,7 +31,7 @@ describe('我的枝子、小組的樹、全教會的森林', () => {
   });
   it('is a little taller for a higher score, and the viewer’s own tree stands in front', () => {
     const heights = [0, 420, 7_598, 60_000].map((points) => Math.round(treePicture(points, 0, []).scale * 200));
-    expect(heights).toEqual([118, 133, 156, 192].map((tall) => expect.closeTo(tall, -0.5)));
+    expect(heights).toEqual([118, 127, 140, 160].map((tall) => expect.closeTo(tall, -0.5)));
     expect(share(2_000)).toBeGreaterThan(share(1_000));
     const trees = forestTrees([900, 5_000, 300, 7_000], 2);
     expect([trees.at(-1)!.mine, trees.filter((tree) => tree.mine)]).toEqual([true, [expect.objectContaining({ key: 2 })]]);

@@ -91,7 +91,7 @@ const pages: Record<string, () => ReactNode> = {
   b13: () => <View style={frame}><Reader quiz={NO} /><Invite /></View>,
   c1: () => <Form />, c3: () => <Form answered />,
   h1: () => <View style={{ ...frame, backgroundColor: theme.colors.background }}><Head title="公告" /><View style={{ padding: 12, paddingTop: 8, paddingBottom: 8 }}><Segments label="" items={[['main', '主堂'], ['youth', '青年堂']]} value="youth" onChange={nothing} /></View><PlacePin place={PLACES.youth} /><AnnouncementBoard announcement={NEWS as never} status="fresh" onRetry={nothing} onOpen={nothing} registration={null} /><Tabs on={0} /></View>,
-  c5: () => over(<Reader quiz={EIGHT} done />, { title: '今天 8 分', body: '這份是在 LINE 答的，對錯請看 LINE 的表單。', primary: '好' }),
+  c5: () => over(<Reader quiz={EIGHT} done />, { title: '今天 8 分', body: '這支手機沒有這份的對錯。在 LINE 答的，請看 LINE 的表單。', primary: '好' }),
   c6: () => over(<View style={{ flex: 1, backgroundColor: '#EDE7F6' }}><View style={{ height: 52, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><View style={{ position: 'absolute', left: 14 }}><MaterialCommunityIcons name="close" size={23} color={theme.colors.ink} /></View><Text style={{ fontSize: 18, fontWeight: '800' }}>2/17 答題</Text></View></View>, { title: '還沒送出', body: '答過的先幫你留著。', primary: '繼續答', secondary: '先離開' }),
   c7: () => over(<Reader quiz={OPEN} done />, { title: '沒有連上網路', body: '連上以後再按一次。', primary: '再試一次', secondary: '關閉' }),
   c8: () => <Reader quiz={null} date={SUNDAY} refs={[]} rest={{ title: '今天是主日', body: '沒有讀經進度。' }} />, c9: () => <Reader quiz={OPEN} date={SUNDAY} refs={[]} rest={{ title: '今天是主日', body: '沒有讀經進度，有題目可以答。' }} />,
