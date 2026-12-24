@@ -116,7 +116,7 @@ const Grown = memo(function Grown({ view, who, onExport }: { view: QuizPointsMon
     </View>
     {who === 'me' ? <BranchArt daysRead={view.leaves.mine} scores={mine} /> : who === 'group' ? <TreeArt name={view.group ?? ''} points={view.groupPoints ?? 0} daysRead={view.leaves.group} scores={ours} />
       : <ForestArt points={view.forest.points} mine={view.forest.mine} name={view.group} />}
-    <Text style={styles.legend}>{who === 'me' ? `葉子：讀經 ${view.leaves.mine} 天　果子：答題 ${mine.length} 天，越高分越大` : who === 'group' ? '樹：小組一共幾分　葉子：大家讀經\n果子：一天一顆，那天分數越高越大' : '一棵是一個小組，分數越高，樹越高'}</Text>
+    <Text style={[styles.legend, who !== 'me' && styles.under]}>{who === 'me' ? `葉子：讀經 ${view.leaves.mine} 天　果子：答題 ${mine.length} 天，越高分越大` : who === 'group' ? '樹：小組一共幾分　葉子：大家讀經\n果子：一天一顆，那天分數越高越大' : '一棵是一個小組，分數越高，樹越高'}</Text>
   </View>;
 });
 
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
   total: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 7 }, totalLabel: { color: theme.colors.ink, fontSize: 15, fontWeight: '700' },
   totalValue: { flexShrink: 1, color: theme.colors.primaryText, fontSize: 34, lineHeight: 38, fontWeight: '800' }, totalUnit: { fontSize: 16 },
-  empty: { color: theme.colors.muted, fontSize: 16, lineHeight: 25, textAlign: 'center', paddingVertical: 14 },
+  empty: { color: theme.colors.muted, fontSize: 16, lineHeight: 25, textAlign: 'center', paddingTop: 14, paddingBottom: 32 },
   title: { flexShrink: 1, color: theme.colors.primaryText, fontSize: 18, fontWeight: '800' }, link: { minHeight: 32, justifyContent: 'center' }, linkText: { color: theme.colors.primaryText, fontSize: 15, fontWeight: '800' },
   steps: { flexDirection: 'row', gap: theme.spacing.sm }, step: { width: 38, height: 34, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }, stepOff: { opacity: 0.35 },
   weeks: { gap: 4 }, week: { flexDirection: 'row', gap: 4 }, weekday: { flex: 1, textAlign: 'center', color: theme.colors.muted, fontSize: 12 }, blank: { flex: 1 },
@@ -141,5 +141,6 @@ const styles = StyleSheet.create({
   done: { backgroundColor: theme.colors.primarySoft }, open: { backgroundColor: theme.colors.white, borderColor: theme.colors.borderStrong }, idle: { backgroundColor: theme.colors.surfaceMuted }, today: { position: 'absolute', top: -4, right: -4, bottom: -4, left: -4, borderRadius: 12, borderColor: theme.colors.ink, borderWidth: 2.5 },
   day: { color: theme.colors.muted, fontSize: 10, lineHeight: 12 }, mark: { color: theme.colors.ink, fontSize: 15, lineHeight: 19, fontWeight: '800' }, noMark: { height: 19 },
   legend: { color: theme.colors.muted, fontSize: 13, lineHeight: 21, paddingTop: 5, paddingBottom: 2 },
+  under: { lineHeight: 23, paddingBottom: 4 },
   keys: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 2 }, keyDone: { width: 13, height: 13, borderRadius: 4, backgroundColor: theme.colors.primarySoft }, keyOpen: { width: 13, height: 13, borderRadius: 4, marginLeft: 9, borderWidth: 1.4, borderColor: theme.colors.borderStrong },
 });

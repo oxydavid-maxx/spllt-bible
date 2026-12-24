@@ -3,7 +3,6 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ClientInstallSummary } from '../../domain/gamificationV1';
 import type { PersonListItem } from '../../services/gamificationApiClient';
 import { SIDE_NAME } from '../congregation/congregationCopy';
-import { buildAccountSurfaceModel } from '../accountSurface';
 import { theme } from '../Theme';
 import { shortNumber } from './pointsBoardModel';
 
@@ -31,7 +30,7 @@ export function clientVersionLabel(client: ClientInstallSummary | null): string 
 export function PeopleList({ people, showRank = false, showCongregation = false, showClient = false, scores, onSelect }: { people: PersonListItem[]; showRank?: boolean; showCongregation?: boolean; showClient?: boolean; /** 答題 points by member (光佑 2026-12-24): shown at the end of the row instead of the reading total. */ scores?: Readonly<Record<string, number>>; onSelect: (person: PersonListItem) => void }) {
   if (scores) return <ScrollView contentContainerStyle={styles.friends}>{people.length === 0 ? <Text style={styles.empty}>還沒有好友。按右上「＋ 加好友」。</Text> : <View style={styles.friendCard}>{people.map((item, index) =>
     <Pressable key={item.memberId} accessibilityRole="button" accessibilityLabel={`查看${item.displayName}的積分，${scores[item.memberId] ?? 0} 分`} onPress={() => onSelect(item)} style={[styles.friend, index > 0 && styles.friendLine]}>
-      <Text style={styles.face}>{buildAccountSurfaceModel({ status: 'signed-in', profile: { memberId: item.memberId, displayName: item.displayName } as never, profileStatus: 'ready' }).avatarLabel}</Text>
+      <Text style={styles.face}>{Array.from(item.displayName.trim()).at(-1) ?? ''}</Text>
       <Text numberOfLines={1} style={styles.friendName}>{item.displayName}</Text>
       <Text style={styles.friendScore}>{shortNumber(scores[item.memberId] ?? 0)}<Text style={styles.friendUnit}> 分</Text></Text>
       <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.primaryText} />
