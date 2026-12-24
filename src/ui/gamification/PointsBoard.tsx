@@ -121,7 +121,7 @@ const Grown = memo(function Grown({ view, who, onExport }: { view: QuizPointsMon
 });
 
 const Step = ({ label, icon, disabled = false, onPress }: { label: string; icon: 'chevron-left' | 'chevron-right'; disabled?: boolean; onPress: () => void }) =>
-  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={6} style={[styles.step, disabled && styles.stepOff]}><MaterialCommunityIcons name={icon} size={18} color={theme.colors.primaryText} style={styles.arrow} /></Pressable>;
+  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={6} style={[styles.step, disabled && styles.stepOff]}><View style={styles.arrow}><MaterialCommunityIcons name={icon} size={18} color={theme.colors.primaryText} /></View></Pressable>;
 
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: theme.colors.background },
