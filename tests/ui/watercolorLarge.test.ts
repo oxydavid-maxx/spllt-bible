@@ -17,10 +17,11 @@ it('opens the picture large when it is tapped, from its middle, and closes with 
   act(() => { tree = create(createElement(BranchArt, { daysRead: 5, scores: [1] })); });
   const type = (name: string) => tree.root.findAll((node) => (node.type as unknown) === name);
   const tap = (label: RegExp) => act(() => { type('Pressable').find((node) => label.test(node.props.accessibilityLabel))!.props.onPress(); });
-  expect(type('Modal')).toHaveLength(0);
+  expect([type('Modal').length, type('Text').length]).toEqual([0, 0]);
   tap(/^我的枝子/);
   act(() => { type('ScrollView')[0].props.onContentSizeChange(); });
   expect([type('Modal').length, slid.mock.calls[0][0].x > 100]).toEqual([1, true]);
+  expect(type('Text').map((node) => node.props.children)).toEqual(expect.arrayContaining(['讀一天，一片葉子。', '答一天，一顆果子，分數越高越大。']));
   tap(/^關閉$/);
   expect(type('Modal')).toHaveLength(0);
   tap(/^我的枝子/); act(() => { type('Modal')[0].props.onRequestClose(); });

@@ -16,24 +16,29 @@ const Painting = ({ kind, height, children }: { kind: Kind; height: number; chil
   <View style={styles.sky}><Svg width="100%" height="100%" viewBox={`0 0 336 ${height}`}>{children}</Svg></View>
 </>;
 /** Tapped: the same drawing about twice as large, to slide sideways (光佑 2026-12-24「圖要可以點下去然後放大」). Drawn only while it is open. */
-function Frame({ kind, height, label, children }: { kind: Kind; height: number; label: string; children: ReactNode }) {
+function Frame({ kind, height, label, words, children }: { kind: Kind; height: number; label: string; words: readonly string[]; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   useAutoUpdateHold(open, '圖放大著');
   return <>
     <Pressable accessibilityRole="imagebutton" accessibilityLabel={label} accessibilityHint="放大" onPress={() => setOpen(true)} style={[styles.frame, { aspectRatio: 336 / height }]}><Painting kind={kind} height={height}>{children}</Painting></Pressable>
-    {open ? <Large kind={kind} height={height} label={label} onClose={() => setOpen(false)}>{children}</Large> : null}
+    {open ? <Large kind={kind} height={height} label={label} words={words} onClose={() => setOpen(false)}>{children}</Large> : null}
   </>;
 }
-function Large({ kind, height, label, onClose, children }: { kind: Kind; height: number; label: string; onClose: () => void; children: ReactNode }) {
+function Large({ kind, height, label, words, onClose, children }: { kind: Kind; height: number; label: string; words: readonly string[]; onClose: () => void; children: ReactNode }) {
   const screen = useWindowDimensions(), slide = useRef<ScrollView>(null);
   const tall = Math.min(screen.height * 0.62, screen.width * 1.5), wide = Math.max(screen.width, tall * 336 / height);
   return <Modal visible animationType="fade" statusBarTranslucent onRequestClose={onClose}><SafeAreaProvider><SafeAreaView accessibilityViewIsModal style={styles.large}>
     <Pressable accessibilityRole="button" accessibilityLabel="關閉" hitSlop={8} onPress={onClose} style={styles.close}><Text style={styles.closeText}>關閉</Text></Pressable>
     <View style={styles.middle}><ScrollView ref={slide} horizontal showsHorizontalScrollIndicator onContentSizeChange={() => slide.current?.scrollTo({ x: (wide - screen.width) / 2, y: 0, animated: false })} style={{ height: wide * height / 336, flexGrow: 0 }}>
       <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: wide, height: wide * height / 336 }}><Painting kind={kind} height={height}>{children}</Painting></View>
-    </ScrollView></View>
+    </ScrollView>
+      {/* What the leaves and fruit stand for: here, so the page itself stays a picture (光佑 2026-12-24「說明放進放大的那一頁」). */}
+      <View style={styles.words}>{words.map((line) => <Text key={line} style={styles.word}>{line}</Text>)}</View></View>
   </SafeAreaView></SafeAreaProvider></Modal>;
 }
+const BLOSSOM: ReadonlySet<string> = new Set(['flower', 'tiny', 'cup', 'raceme']);
+const bears = (kind?: number) => BLOSSOM.has(kindAt(kind).fruit) ? '一朵花' : '一顆果子';
+const FOREST_WORDS = ['一棵樹是一個小組。', '分數越高，葉子和果子越多。'];
 /** The name on what is the viewer's own: their bough in the group's tree, the group's tree in 全教會. */
 function Tag({ x, y, label }: { x: number; y: number; label: string }) {
   const wide = label.length * 12 + 14;
@@ -43,19 +48,19 @@ const same = (left: readonly number[], right: readonly number[]) => left.length 
 
 export const BranchArt = memo(function BranchArt({ daysRead, scores, kind }: { daysRead: number; scores: readonly number[]; kind?: number }) {
   const picture = useMemo(() => branchPicture(daysRead, scores, kind), [daysRead, scores, kind]);
-  return <Frame kind="branch" height={214} label={`我的枝子 (${kindAt(kind).name})：${daysRead} 片葉子，${scores.length} 顆果子`}><Strokes strokes={picture.strokes} /></Frame>;
+  return <Frame kind="branch" height={214} words={['讀一天，一片葉子。', `答一天，${bears(kind)}，分數越高越大。`]} label={`我的枝子 (${kindAt(kind).name})：${daysRead} 片葉子，${scores.length} 顆果子`}><Strokes strokes={picture.strokes} /></Frame>;
 }, (left, right) => left.daysRead === right.daysRead && left.kind === right.kind && same(left.scores, right.scores));
 
 export const TreeArt = memo(function TreeArt({ name, points, daysRead, myDays, scores, kind }: { name: string; points: number; daysRead: number; myDays: number; scores: readonly number[]; kind?: number }) {
   const tree = useMemo(() => treePicture(points, daysRead, scores, myDays, kind), [points, daysRead, scores, myDays, kind]);
-  return <Frame kind="tree" height={214} label={`${name}的樹 (${kindAt(kind).name})：${points} 分，金色那一枝是我`}><G transform={`translate(${tree.x} ${tree.y}) scale(${tree.scale})`}><Strokes strokes={tree.picture.strokes} /></G>
+  return <Frame kind="tree" height={214} words={['組員讀一天，一片葉子。', `有人答題那天，${bears(kind)}，越高分越大。`, '金色那一枝是我。']} label={`${name}的樹 (${kindAt(kind).name})：${points} 分，金色那一枝是我`}><G transform={`translate(${tree.x} ${tree.y}) scale(${tree.scale})`}><Strokes strokes={tree.picture.strokes} /></G>
     <Tag x={tree.x + tree.tip[0] * tree.scale + 16} y={Math.max(12, tree.y + tree.tip[1] * tree.scale - 12)} label="我" /></Frame>;
 }, (left, right) => left.name === right.name && left.points === right.points && left.daysRead === right.daysRead && left.myDays === right.myDays && left.kind === right.kind && same(left.scores, right.scores));
 
 export const ForestArt = memo(function ForestArt({ points, mine, kinds, name }: { points: readonly number[]; mine: number | null; kinds: readonly number[]; name: string | null }) {
   const trees = useMemo(() => forestTrees(points, mine, kinds), [points, mine, kinds]);
   const own = trees.find((tree) => tree.mine), label = name?.replace(/小組$/, '') ?? '';
-  return <Frame kind="forest" height={250} label={`全教會的森林：${points.length} 個小組，一組一棵樹`}>
+  return <Frame kind="forest" height={250} words={FOREST_WORDS} label={`全教會的森林：${points.length} 個小組，一組一棵樹`}>
     {trees.map((tree) => <G key={tree.key} transform={`translate(${tree.x} ${tree.y}) scale(${tree.scale})`}><Strokes strokes={tree.strokes} /></G>)}
     {own && label ? <Tag x={own.x} y={Math.min(own.y + 11, 240)} label={label} /> : null}
   </Frame>;
@@ -63,5 +68,6 @@ export const ForestArt = memo(function ForestArt({ points, mine, kinds, name }: 
 
 const styles = StyleSheet.create({
   large: { flex: 1, backgroundColor: theme.colors.background }, middle: { flex: 1, justifyContent: 'center' },
+  words: { paddingHorizontal: 20, paddingTop: 16 }, word: { color: theme.colors.ink, fontSize: 17, lineHeight: 28 },
   close: { alignSelf: 'flex-end', minHeight: 48, minWidth: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }, closeText: { color: theme.colors.primaryText, fontSize: 17, fontWeight: '800' },
   frame: { width: '100%', borderRadius: 12, overflow: 'hidden' }, sky: { position: 'absolute', width: '100%', height: '100%' } });
