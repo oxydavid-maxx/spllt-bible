@@ -1,6 +1,7 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { timingSafeEqual } from 'node:crypto';
 import { SMALL_GROUPS, type GroupAnsweringView, type JoinState, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting, type QuizMonthSummary, type QuizResultView, type QuizScoreHistory, type QuizWeekView } from '../src/domain/quiz';
+import { groupKey } from './quizResponses';
 import { leftOutOf, type Congregation } from './congregation';
 import { loadForm, readScore, sendFormResponse, QuizFormError, type FormFetch, type QuizForm, type QuizScore } from './quizForm';
 
@@ -222,7 +223,7 @@ export function saveQuizIdentity(db: DatabaseSync, memberId: string, identity: {
 export function quizGroupOptions(db: DatabaseSync, date: string): readonly string[] {
   // 答題 2027: the church's own forms come first (server/quizResponses.ts); a database without them yet reads as before.
   if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'church_forms'").get()) {
-    const church = db.prepare("SELECT groups_json FROM church_forms WHERE task_date <= ? AND groups_json <> '[]' ORDER BY task_date DESC LIMIT 1").get(date) as { groups_json: string } | undefined;
+    const church = db.prepare("SELECT groups_json FROM church_forms WHERE task_date <= ? AND posted_at IS NOT NULL AND groups_json <> '[]' ORDER BY task_date DESC LIMIT 1").get(date) as { groups_json: string } | undefined;
     if (church) return JSON.parse(church.groups_json) as string[];
   }
   const rows = db.prepare(`SELECT task_date, form_url, form_json, read_at FROM quiz_forms WHERE task_date <= ? AND ${notSunday('task_date')} ORDER BY task_date DESC LIMIT 14`).all(date) as unknown as FormRow[];
@@ -251,7 +252,7 @@ export function validGroup(group: unknown, groups: readonly string[]): string | 
 export function quizIdentityView(db: DatabaseSync, memberId: string, date: string, now: Date = new Date()): QuizIdentitySetting {
   const identity = quizIdentity(db, memberId);
   const groupOptions = [...quizGroupOptions(db, date)];
-  return { identity, groupOptions, stale: identity.group !== null && !groupOptions.includes(identity.group), nameChangeFrom: nameChangeFrom(db, memberId, date, now) };
+  return { identity, groupOptions, stale: identity.group !== null && !groupOptions.some((group) => groupKey(group) === groupKey(identity.group!)), nameChangeFrom: nameChangeFrom(db, memberId, date, now) };
 }
 
 // ── a form that renames a small group ───────────────────────────────────────────────────────────────────────

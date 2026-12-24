@@ -117,7 +117,7 @@
 - **認週刊的規則照公布欄的歷史定** (2026-10-17 回測 7/12–10/13 共 74 張)：13 期週刊都是同一個人在主日凌晨貼的 3 張 A4 (原圖 1722 × 2435)，同一期的頁在兩分鐘內貼完，只有 9/27 第 3 頁晚了 46 分鐘；其他照片是活動海報、早安圖、生活照、手機截圖，另有兩張別人單獨貼的 A4 大小傳單。歷史裡看不到 LINE「一次傳出」的標記，所以規則不靠它，改看同一個人、時間相近、兩張以上；晚貼的頁 3 小時內併入。單張的 A4 傳單不會被當成週刊。LINE 只保存幾週的原圖，更早的只剩縮圖，回測用縮圖量比例。
 - **只收公布欄群組，別的群組只記名稱** (維護者 2026-10-20)：bot 要加進青少牧區公告群和青崇輔導/小組長群組，之後拿來跟「下次聚會」對答案；那些群組的照片絕不能進週刊，文字也不能存成靈修。群組用名稱開頭認一次，之後只看群組編號；查不到名稱時寧可漏收一則，不冒險收錯群組。
 
-- **不做小組（RPG）、LINE 群組、通話等功能**：主導覽只留讀經和積分，這些入口已經被產品決定移除；現在看到的殘餘程式碼（`src/services/lineLinks.ts`、`app/(tabs)/groups.tsx`）只是為了讓已安裝的舊版 App 不會壞掉，不是還沒做完的功能。（來源：[../design/reading-gamification-v1.md](../design/reading-gamification-v1.md) §1.1 CL01）
+- **不做小組（RPG）、LINE 群組、通話等功能**：主導覽只留讀經和積分，這些入口已經被產品決定移除；現在看到的殘餘程式碼（`app/(tabs)/groups.tsx`）只是為了讓已安裝的舊版 App 不會壞掉，不是還沒做完的功能。（來源：[../design/reading-gamification-v1.md](../design/reading-gamification-v1.md) §1.1 CL01）
 - **報名比對只用姓名和日期，不收集 LINE ID、年齡等其他欄位**：這是隱私政策定下的界線，不是資料沒串接好。（來源：[../play/privacy-policy.md](../play/privacy-policy.md)「我們收集的資料」）
 
 - **發布檔案採「多欄位、忽略未知鍵」的格式**：新版加欄位不會讓舊版 App 壞掉，新版讀到舊格式的檔案也有退回顯示——因為後端承諾舊版 App 仍要能正常連線。（來源：[../../AGENTS.md](../../AGENTS.md)「編輯注意」：後端要向下相容）
@@ -194,5 +194,4 @@
 
 ## 已知限制與待辦
 
-- `src/services/lineLinks.ts` 目前只有它自己的測試（`tests/services/lineLinks.test.ts`）在呼叫它，程式裡沒有任何畫面或後端路由使用它；從內容（LINE OpenChat/RPG 固定組連結）判斷，這是已退役的小組（RPG）功能留下的殘餘程式碼，不是公告功能在用的東西。
-- `app/(tabs)/groups.tsx`/`src/ui/GroupCard.tsx`/`server/groups.ts` 對應的「小組」分頁已經退役：分頁本身在 `app/(tabs)/_layout.tsx` 設了 `href: null`（不出現在分頁列），`groups.tsx` 內容只是 `<Redirect href="/(tabs)/today" />`；相關的伺服器 API（`/api/me/groups`）仍存在，但只是為了讓已安裝的舊版 App 不會壞掉，回應內容已被清空社群連結與名冕（`server/routes.ts` 的 `/api/me/groups` 處理）。
+- `app/(tabs)/groups.tsx`/`server/groups.ts` 對應的「小組」分頁已經退役：分頁本身在 `app/(tabs)/_layout.tsx` 設了 `href: null`（不出現在分頁列），`groups.tsx` 內容只是 `<Redirect href="/(tabs)/today" />`；相關的伺服器 API（`/api/me/groups`）仍存在，但只是為了讓已安裝的舊版 App 不會壞掉，回應內容已被清空社群連結與名冕（`server/routes.ts` 的 `/api/me/groups` 處理）。

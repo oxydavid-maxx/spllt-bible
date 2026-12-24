@@ -353,13 +353,14 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
               />;
             })}
             {devotion ? <ReaderChip label="靈修" leaf accessibilityLabel="靈修，傳道的每日靈修" selected={onDevotion} done={devotion.completed} onPress={devotion.onSelect} /> : null}
-            {quiz && quiz.status !== 'none' ? <ReaderChip
-              label={quiz.status === 'answered' && quiz.score !== null ? `答題 ${quiz.score}分` : '答題'}
-              accessibilityLabel={quiz.status === 'answered' ? `答題，已經答了${quiz.score === null ? '' : `，${quiz.score}分`}` : '答題，還沒答'}
-              accessibilityHint="打開教會的表單"
-              selected={false} done={quiz.status === 'answered'} tick={quiz.score === null} onPress={quiz.onPress} /> : null}
             {noPlanMessage ? <Text accessibilityRole="text" numberOfLines={2} style={styles.noPlanText}>{noPlanMessage}</Text> : null}
           </ScrollView>
+          {/* Outside the scroller: three chapters and 靈修 already fill the row, and 答題 must be in sight. */}
+          {quiz ? <View style={styles.quizChip}><ReaderChip
+            label={quiz.status === 'answered' && quiz.score !== null ? `答題 ${quiz.score}分` : '答題'}
+            accessibilityLabel={quiz.status === 'answered' ? `答題，已經答了${quiz.score === null ? '' : `，${quiz.score}分`}` : quiz.status === 'open' ? '答題，還沒答' : '答題，題目還沒放上來'}
+            accessibilityHint={quiz.status === 'none' ? undefined : '打開教會的表單'}
+            selected={false} done={quiz.status === 'answered'} tick={quiz.score === null} onPress={quiz.onPress} /></View> : null}
           <Pressable accessibilityRole="button" accessibilityLabel="更多閱讀工具" onPress={chrome.openMore} android_ripple={{ color: theme.colors.primarySoft }} style={styles.iconButton}>
             <MaterialCommunityIcons name="dots-horizontal" size={24} color={theme.colors.ink} />
           </Pressable>
@@ -576,6 +577,7 @@ const styles = StyleSheet.create({
   chipTouch: { minHeight: ROW, justifyContent: 'center' },
   chip: { height: 34, justifyContent: 'center', paddingHorizontal: theme.spacing.lg, borderRadius: 17, borderWidth: theme.control.hairline, borderColor: theme.colors.border, backgroundColor: theme.colors.white },
   chipSelected: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primary },
+  quizChip: { paddingLeft: theme.spacing.sm },
   chipDone: { borderColor: theme.colors.primarySoft, backgroundColor: theme.colors.primarySoft },
   chipLeaf: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: theme.spacing.md },
   chipText: { color: theme.colors.ink, fontSize: 16, lineHeight: 20, fontWeight: '700' },

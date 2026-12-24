@@ -110,21 +110,20 @@ export function GroupReadingCard({ view, onPreviousMonth, onNextMonth, own, onVi
     </View>
     {summary ? <Text style={styles.summary}>{summary.lead}<Text style={styles.bold}>{summary.reads}</Text>{summary.middle}{summary.busiest ? <Text style={styles.bold}>{summary.busiest}</Text> : null}{summary.tail}</Text> : null}
 
-    <GroupPrizes view={view} onlyLooking={onlyLooking} divided />
+    <GroupPrizes view={view} onlyLooking={onlyLooking} />
     </View>
   </View>;
 }
 
 /**
  * 團體獎: the prizes the church buys when enough 青年 read fifteen days in a month, and how many days I have this month.
- * One block, drawn in the reading card and, for a member with 答題, alone under 一起答題 (GroupPrizeCard): the same
- * rows from the same read, so the two never differ. Nothing when the side has no prizes (主堂).
+ * Nothing when the side has no prizes (主堂).
  */
-function GroupPrizes({ view, onlyLooking, divided }: { view: GroupReading; onlyLooking: boolean; /** Under the reading card's numbers: a line above. */ divided: boolean }) {
+function GroupPrizes({ view, onlyLooking }: { view: GroupReading; onlyLooking: boolean }) {
   if (!view.prizes.length) return null;
   const firstOpen = view.prizes.findIndex((prize) => prize.achievedMonths < prize.months);
   const currentMonthName = monthName(view.today.slice(0, 7));
-  return <View style={divided ? styles.prizes : styles.prizesAlone}>
+  return <View style={styles.prizes}>
     <View style={styles.prizeHeader}><Text accessibilityRole="header" style={styles.prizeTitle}>團體獎</Text><Text style={styles.prizeNote}>大家一起達成，教會買給大家</Text></View>
     {view.prizes.map((prize, index) => {
       const first = index === firstOpen;
@@ -142,17 +141,7 @@ function GroupPrizes({ view, onlyLooking, divided }: { view: GroupReading; onlyL
   </View>;
 }
 
-/**
- * The prizes alone, in a card of their own under 一起答題 (光佑 2026-12-13 審查): a 青年 member with 答題 sees answering
- * in the reading card's place and must not lose the prizes that card held. No readers, no calendar.
- */
-export function GroupPrizeCard({ view }: { view: GroupReading }) {
-  if (!view.prizes.length) return null;
-  return <View style={styles.card} accessibilityLabel="團體獎"><GroupPrizes view={view} onlyLooking={false} divided={false} /></View>;
-}
-
-/** Shared with 一起答題 (GroupAnswerCard): the same card, tiles and month row, so the two never drift apart. */
-export const groupCardStyles = StyleSheet.create({
+const groupCardStyles = StyleSheet.create({
   card: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, padding: 14, gap: theme.spacing.md },
   body: { gap: theme.spacing.md },
   bodyWaiting: { opacity: 0.45 },
@@ -190,7 +179,6 @@ export const groupCardStyles = StyleSheet.create({
   summary: { color: theme.colors.ink, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
   bold: { fontWeight: '800' },
   prizes: { borderTopWidth: theme.control.hairline, borderTopColor: theme.colors.border, paddingTop: theme.spacing.md, gap: theme.spacing.md },
-  prizesAlone: { gap: theme.spacing.md },
   prizeHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
   prizeTitle: { flex: 1, color: theme.colors.ink, fontSize: 17, lineHeight: 24, fontWeight: '800' },
   prizeNote: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },

@@ -4,6 +4,26 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 /** 積分 for a member with 答題 (光佑 2026-12-24): one screen and one question to the server; the old page's reads are not made. */
 const state = vi.hoisted(() => ({ quiz: true, focus: [] as Array<() => void | (() => void)>, fetches: vi.fn() }));
+vi.mock('react-native', () => {
+  const primitive = (name: string) => (props: { children?: unknown }) => require('react').createElement(name, props, props.children);
+  return { AppState: { currentState: 'active', addEventListener: vi.fn(() => ({ remove: vi.fn() })) }, Pressable: primitive('Pressable'), Text: primitive('Text'), TextInput: primitive('TextInput'), View: primitive('View'), StyleSheet: { create: (value: unknown) => value } };
+});
+vi.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: (props: any) => props.children, SafeAreaView: (props: any) => props.children }));
+vi.mock('../../src/services/useCompletionController', () => ({ useCompletionController: (options: { planId: string; taskDate: string }) => ({ record: { memberId: 'self', planId: options.planId, taskDate: options.taskDate, status: 'UNREPORTED', revision: 0, syncStatus: 'CONFIRMED' }, pending: false, syncError: false, retryable: false, complete: vi.fn(async () => undefined), requestUndo: vi.fn() }) }));
+vi.mock('../../src/ui/CompletionAwardFeedback', () => ({ CompletionAwardFeedback: () => null }));
+vi.mock('../../src/storage/mobileDatabase', () => ({ openQingmuRepository: vi.fn(), openQingmuReaderPositionStore: vi.fn() }));
+vi.mock('../../src/services/apiClient', () => ({ createApiClient: () => ({ getReadingDays: async () => undefined }) }));
+vi.mock('react-native-svg', () => { const el = (name: string) => (props: { children?: unknown }) => require('react').createElement(name, props, props.children); return { default: el('Svg'), Circle: el('Circle'), Polyline: el('Polyline'), Path: el('Path'), Rect: el('Rect'), G: el('G'), Line: el('Line'), Text: el('SvgText') }; });
+vi.mock('../../src/services/adminUnlockGuard', () => ({ createNativeAdminAuthenticator: () => null, createAdminUnlockGuard: () => ({ state: 'locked', clear() { this.state = 'locked'; }, async unlock() { this.state = 'unlocked'; return true; } }) }));
+vi.mock('../../src/ui/gamification/ScoreProfile', () => ({ ScoreProfile: (props: any) => require('react').createElement('ScoreProfile', props) }));
+vi.mock('../../src/ui/gamification/PeopleList', () => ({ PeopleList: (props: any) => require('react').createElement('PeopleList', props) }));
+vi.mock('../../src/ui/gamification/ActionSheet', () => ({ ActionSheet: () => null }));
+vi.mock('../../src/ui/gamification/FriendQrPanel', () => ({ FriendQrPanel: () => null }));
+vi.mock('../../src/ui/gamification/RedemptionList', () => ({ RedemptionList: () => null }));
+vi.mock('../../src/ui/gamification/RewardControls', () => ({ RewardControls: () => null }));
+vi.mock('expo-local-authentication', () => ({ authenticateAsync: vi.fn(async () => ({ success: true })) }));
+vi.mock('expo-secure-store', () => ({ getItemAsync: async () => null, setItemAsync: async () => undefined, deleteItemAsync: async () => undefined }));
+vi.mock('../../src/services/authSession', () => { const auth = { status: 'signed-in', session: { memberId: 'self', sessionToken: 'token' }, profile: null, profileStatus: 'ready', epoch: 1 }; return { getAuthSnapshot: () => auth, isCurrentAuthSession: () => true, registerAuthLifecycleListener: () => () => undefined, useAuthSnapshot: () => auth }; });
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn() }));
 vi.mock('expo-router', () => ({ router: { navigate: vi.fn() }, useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]) }));
 vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: { quiz: state.quiz } }), useQuizClient: () => ({ getPoints: vi.fn() }) }));

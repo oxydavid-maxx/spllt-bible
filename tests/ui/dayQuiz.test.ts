@@ -3,7 +3,8 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** 答題 on the reader (光佑 2026-12-24): finishing the reading opens the church's form by itself, once. */
-const shared = vi.hoisted(() => ({ active: new Set<() => void>(), client: { getLink: vi.fn(), checkLink: vi.fn() }, open: vi.fn(), access: { quiz: true } }));
+const shared = vi.hoisted(() => ({ active: new Set<() => void>(), client: { getLink: vi.fn(), checkLink: vi.fn() } as { getLink: ReturnType<typeof vi.fn>; checkLink: ReturnType<typeof vi.fn> }, open: vi.fn(), alert: vi.fn(), access: { quiz: true } }));
+vi.mock('react-native', () => ({ Alert: { alert: shared.alert } }));
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: shared.open }));
 vi.mock('../../src/services/appVisibility', () => ({ subscribeAppActive: (listener: () => void) => { shared.active.add(listener); return () => shared.active.delete(listener); } }));
 vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: shared.access }), useQuizClient: () => shared.client }));
@@ -66,5 +67,39 @@ describe('the form after the reading', () => {
   it('asks nothing for a member without 答題', async () => {
     shared.access.quiz = false; await show(); await act(async () => { quiz.open(); quiz.openAfterReading(); });
     expect([quiz.view, shared.client.getLink.mock.calls.length, shared.open.mock.calls.length]).toEqual([null, 0, 0]);
+  });
+  it('opens nothing for the member who signed out, or for whoever signed in next', async () => {
+    const first = shared.client; let answer!: (value: unknown) => void;
+    await show();
+    first.getLink.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    await act(async () => quiz.openDate('2027-01-02'));
+    shared.client = { getLink: vi.fn(async (date: string) => link('open', null, date)), checkLink: vi.fn() };
+    try {
+      await show();
+      await act(async () => answer(link('open', null, '2027-01-02')));
+      expect(shared.open).not.toHaveBeenCalled();
+      // and the next member's own form still opens
+      await act(async () => quiz.openAfterReading());
+      expect(shared.open).toHaveBeenCalledTimes(1);
+    } finally { act(() => tree?.unmount()); tree = null; shared.client = first; }
+  });
+  it('opens when the day was read faster than the network answered, but not on another day', async () => {
+    const answers: Array<(value: unknown) => void> = [];
+    shared.client.getLink.mockImplementation(() => new Promise((resolve) => { answers.push(resolve); }));
+    await show(); await act(async () => quiz.openAfterReading());
+    expect(shared.open).not.toHaveBeenCalled();
+    await act(async () => answers.forEach((answer) => answer(link('open'))));
+    expect(shared.open).toHaveBeenCalledTimes(1);
+    answers.length = 0;
+    await show('2027-01-07'); await act(async () => quiz.openAfterReading());
+    await show('2027-01-08');
+    await act(async () => answers.forEach((answer) => answer(link('open', null, '2027-01-07'))));
+    expect(shared.open).toHaveBeenCalledTimes(1);
+  });
+  it('says so when there is no network, and when today has no questions yet', async () => {
+    await show();
+    shared.client.getLink.mockRejectedValue(new Error('offline')); await act(async () => quiz.openDate('2027-01-02'));
+    shared.client.getLink.mockResolvedValue(link('none')); await act(async () => quiz.openDate(DAY));
+    expect(shared.alert.mock.calls.map((call) => call[1])).toEqual([expect.stringContaining('網路'), expect.stringContaining('還沒放上來')]);
   });
 });

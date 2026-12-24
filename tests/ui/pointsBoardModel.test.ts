@@ -5,7 +5,7 @@ import { boardCells, boardLine, churchBars, latestFullDay, shiftBoardMonth } fro
 const view: QuizPointsMonth = { month: '2027-01', today: '2027-01-06', group: '應許小組', myPoints: 25, groupPoints: 231,
   days: { '2027-01-01': { status: 'answered', score: 8 }, '2027-01-02': { status: 'open', score: null }, '2027-01-05': { status: 'answered', score: null } },
   church: [{ date: '2027-01-04', people: 63 }, { date: '2027-01-05', people: 126 }, { date: '2027-01-06', people: 10 }],
-  reading: { myPoints: 50, groupPoints: 412, devotions: 1, days: { '2027-01-01': { devotion: true }, '2027-01-02': { devotion: false } } } };
+  reading: { myPoints: 50, groupPoints: 412, devotions: 1, days: { '2027-01-01': { read: true, devotion: true }, '2027-01-02': { read: true, devotion: false }, '2027-01-04': { read: false, devotion: false }, '2027-01-07': { read: false, devotion: false } } } };
 const cell = (side: 'quiz' | 'reading', date: string) => boardCells('2027-01', view.today, side, view).flat().find((item) => item?.date === date);
 
 describe('積分 in one screen (光佑 2026-12-24)', () => {
@@ -28,9 +28,14 @@ describe('積分 in one screen (光佑 2026-12-24)', () => {
     expect([cell('reading', '2027-01-01')?.mark, cell('reading', '2027-01-02')?.mark]).toEqual(['leaf', 'check']);
     expect([cell('reading', '2027-01-04')?.canOpen, cell('reading', '2027-01-07')?.canOpen]).toEqual([true, false]);
   });
+  it('讀經: a 安息日 is not a missed day, and nothing is said about a month that is not read yet', () => {
+    expect(cell('reading', '2027-01-03')).toMatchObject({ state: 'idle', canOpen: false, label: '1/3 沒有讀經進度' });
+    expect(boardCells('2027-01', view.today, 'quiz', undefined).flat().find(Boolean)?.label).toContain('還在讀取');
+  });
   it('says how the month is going, and where to choose a small group', () => {
-    expect(boardLine(view, 'quiz')).toBe('這個月答了 2 天，1/1 得 8 分');
-    expect(boardLine(view, 'reading')).toBe('這個月讀了 2 天，靈修 1 天');
+    expect(boardLine(view, 'quiz')).toBe('1 月答了 2 天，1/1 得 8 分');
+    expect(boardLine(view, 'reading')).toBe('1 月讀了 2 天，靈修 1 天');
+    expect(boardLine({ ...view, today: '2027-01-01' }, 'quiz')).toBe('1 月答了 2 天，今天得 8 分');
     expect(boardLine({ ...view, group: null }, 'quiz')).toContain('選小組');
   });
   it('shows yesterday for the church, since today is still going', () => {

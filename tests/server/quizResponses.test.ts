@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDatabase } from '../../server/db';
 import { createApiHandler } from '../../server/routes';
-import { createQuizRefresh, formLinksIn, markPosted, NAME_MARK } from '../../server/quizResponses';
+import { createQuizRefresh, formLinksIn, markPosted, NAME_MARK, openFromLink, titleDate } from '../../server/quizResponses';
 
 /** 答題 2027 (光佑 2026-12-24): the church's form is the only system; answers from LINE and from the app are the same rows. */
 const databases: Array<{ close: () => void }> = [];
@@ -122,4 +122,64 @@ describe('答題 2027: the church form is opened and added up', () => {
     expect(await formLinksIn(`平安 1/6 讀經答題 https://forms.gle/abc123 ${url('Long-form-of-the-day')}viewform`, fetchPage as never)).toEqual([url('Short-form-of-the-day'), url('Long-form-of-the-day')]);
     expect(await formLinksIn('https://example.com/forms.gle/x', fetchPage as never)).toEqual([]);
   });
+
+  it('knows 豐盛 on the account is 豐盛小組 on this year’s form, in the form and in the points', async () => {
+    const { database, get, push } = setup();
+    database.db.prepare("UPDATE quiz_members SET small_group = '應許' WHERE member_id = 'me'").run();
+    await push('2027-01-06', [['王媽媽', '應許小組', 4]]); markPosted(database.db, url('F2027-01-06'), new Date());
+    expect(new URL((await get('/api/quiz/link')).url).searchParams.get('entry.2')).toBe('應許小組');
+    await push('2027-01-06', [['王媽媽', '應許小組', 4], ['光佑', '應許小組', 9]]);
+    expect(await get('/api/quiz/link')).toMatchObject({ status: 'answered', score: 9 });
+    expect((await get('/api/quiz/points?month=2027-01')).groupPoints).toBe(13);
+    expect((await get('/api/quiz/days?year=2027')).days).toEqual({ '2027-01-06': { status: 'answered', score: 9 } });
+  });
+
+  it('is not opened by one person answering ten times', async () => {
+    const { get, push } = setup();
+    await push('2027-01-06', Array.from({ length: 12 }, (_, index) => ['同一人', '晨光小組', 5, `2027-01-06T03:${10 + index}:00Z`] as Answer));
+    expect((await get('/api/quiz/link')).status).toBe('none');
+  });
+
+  it('follows the order of the LINE messages, and a link in LINE beats a draft its answers opened', async () => {
+    const { database, get, push } = setup();
+    for (const key of ['First-form-of-the-day', 'Second-form-of-the-day']) await push('2027-01-06', [], { key });
+    markPosted(database.db, url('Second-form-of-the-day'), new Date('2027-01-06T02:00:00Z')); markPosted(database.db, url('First-form-of-the-day'), new Date('2027-01-06T01:00:00Z'));
+    expect((await get('/api/quiz/link')).url).toContain('/Second-form-of-the-day/');
+    await push('2027-01-06', Array.from({ length: 10 }, (_, index) => [`人${index}`, '晨光小組', 5] as Answer), { key: 'Draft-form-of-the-day' });
+    expect((await get('/api/quiz/link')).url).toContain('/Second-form-of-the-day/');
+  });
+
+  it('opens a quiz the script cannot see, without scores, and nothing else that was posted', async () => {
+    const { database, get, push } = setup();
+    const page = (title: string, group = '小組') => { const body: unknown[] = []; body[1] = [[1, '姓名', null, 0, [[11, null, 1]]], [2, group, null, 3, [[22, GROUPS.map((name) => [name]), 1]]], [3, '第一題', null, 2, [[33, [['甲'], ['乙']], 1]]]]; body[8] = title;
+      return async () => ({ ok: true, status: 200, url: '', headers: { get: () => null }, text: async () => `<script>var FB_PUBLIC_LOAD_DATA_ = ${JSON.stringify([null, body])};</script>` }) as never; };
+    expect(markPosted(database.db, url('Private-form-of-the-day'), new Date('2027-01-06T01:00:00Z'))).toBe('waiting');
+    expect(await openFromLink(database.db, url('Private-form-of-the-day'), page('2027/1/6 讀經答題'), new Date('2027-01-06T01:00:00Z'))).toBe('2027-01-06');
+    expect((await get('/api/quiz/link')).url).toContain('/Private-form-of-the-day/');
+    expect(await openFromLink(database.db, url('Camp-form-of-the-day'), page('夏令會報名'), new Date())).toBeNull();
+    expect(await openFromLink(database.db, url('Survey-form-of-the-day'), page('2027/1/6 問卷', '年齡'), new Date())).toBeNull();
+    await push('2027-01-06', [['光佑', '應許小組', 7]], { key: 'Private-form-of-the-day' });
+    expect(await get('/api/quiz/link')).toMatchObject({ status: 'answered', score: 7 });
+    expect(['2027 01/02 讀經答題', '20270102', '夏令會 2027/1/2'].map(titleDate)).toEqual(['2027-01-02', '2027-01-02', null]);
+  });
+
+  it('answers in a moment with a whole year of 200 answers a day', async () => {
+    const { database, get } = setup('2027-12-31');
+    const form = database.db.prepare("INSERT INTO church_forms(form_id, task_date, title, public_url, prefill_url, groups_json, synced_at, posted_at, posted_by) VALUES(?,?,?,?,?,?,?,?,'line')");
+    const answer = database.db.prepare('INSERT INTO church_answers(form_id, response_id, task_date, name_key, name, small_group, group_key, score, max_score, answered_at) VALUES(?,?,?,?,?,?,?,?,?,?)');
+    database.db.exec('BEGIN');
+    for (let day = 0; day < 313; day += 1) {
+      const date = new Date(Date.UTC(2027, 0, 1 + day)).toISOString().slice(0, 10), at = `${date}T01:00:00Z`;
+      form.run(date, date, date, url(`Y${date}`), url(`Y${date}`), JSON.stringify(GROUPS), at, at);
+      for (let person = 0; person < 200; person += 1) answer.run(date, `${date}-${person}`, date, person ? `人${person}` : '光佑', person ? `人${person}` : '光佑', '應許小組', '應許', 7, 10, at);
+    }
+    database.db.exec('COMMIT');
+    const started = performance.now();
+    const month = await get('/api/quiz/points?month=2027-10'); const points = performance.now() - started;
+    await get('/api/quiz/link?date=2027-10-20'); const linkMs = performance.now() - started - points;
+    await get('/api/quiz/days?year=2027'); const days = performance.now() - started - points - linkMs;
+    console.log(`YEAR_OF_ANSWERS points=${points.toFixed(0)}ms link=${linkMs.toFixed(0)}ms days=${days.toFixed(0)}ms`);
+    expect(month.myPoints).toBe(313 * 7);
+    expect(points + linkMs + days).toBeLessThan(2_000);
+  }, 30_000);
 });

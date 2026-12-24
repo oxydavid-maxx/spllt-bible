@@ -70,7 +70,7 @@
 - 團體的數字只算讀經；靈修打勾不進任何團體數字。
 
 ### 一起答題與答題積分 (2026-12-13 答題 v2，只對有答題的人)
-來源：`src/ui/gamification/GroupAnswerCard.tsx`、`groupAnswerModel.ts`、`ScoreHistoryCard.tsx`、`server/quiz.ts` (`GET /api/points/group?metric=quiz&side=…`、`GET /api/me/score-history` 的 `quiz` 欄位)
+來源 (App 的卡片 2026-12-24 拿掉，後端留給舊版 App)：`server/quiz.ts` (`GET /api/points/group?metric=quiz&side=…`、`GET /api/me/score-history` 的 `quiz` 欄位)
 
 有答題的人 (目前是測試者名單，見 [quiz.md](quiz.md)) 的積分頁有三處不同；沒有答題的人整頁不變。
 
@@ -172,7 +172,7 @@
 - 手機、版本、最後打開 (2026-10-21 起)：來自每支手機的版本紀錄 (見 [account.md](account.md) 的「版本紀錄」)，用這個人最近打開的那支手機。手機寫 `iPhone` 或 `Android`；版本是商店版本加正在跑的 OTA 更新編號最後 6 碼，例如 `0.5.35 · 更新 bff271`，跟「全體 (管理)」同一個寫法，跑商店內建版本時只有 `0.5.35`；最後打開例如 `20261021 (三)`。手機還沒回報過 (舊版 App) 三格都留空。
 
 ### 一起走過 (社群進度，2026-10-14 起 App 不顯示)
-來源：`src/ui/gamification/CommunityProgress.tsx`、`server/communityProgress.ts`
+來源：`server/communityProgress.ts`
 
 - 2026-10-14 起積分頁改用「團體」那一塊，這張卡不再出現；後端的 `communityProgress` 留著，舊版 App 還會讀它。以下是舊版 App 的行為。
 - 團契啟用帳號數要超過 6 人才會顯示這一整塊（`MIN_MEMBERS_FOR_BOOK_SECTION = 6`，`communityProgress.ts:33`）；6 人以下完全不顯示。
@@ -318,7 +318,6 @@
 | `tests/ui/selectedDayCard.test.ts` | 當天卡：今天·、補登、回到今天、不能完成的日子只有一行說明 |
 | `tests/ui/readingCalendar.test.ts` | 讀經月曆卡：格子、選取框、月份切換、匯出與整份計畫；選取日那一行和按鈕不在月曆卡 |
 | `tests/ui/progressProfileRetry.test.ts` | 第一次讀積分超過 8 秒時自動重讀、最多三次、離開分頁就停 (iOS 00-smoke 的失敗時序) |
-| `tests/ui/progressModel.test.ts` | 舊版進度顯示模型（legacy，未接畫面） |
 
 ## 相關文件
 
@@ -327,10 +326,9 @@
 
 **現況與 v1 設計文件的差異：**
 - v1 設計文件（CL09）只寫「維護者在同一 App 設定獎品及現場兌換」，沒有提名投票、AI 估價、說明改寫；這一套後來加上，2026-10-17 已移除。同一天獎品和兌換也改放 Google 試算表，CL09 的 App 內兌獎不再適用。
-- 「一起走過」社群進度（`CommunityProgress.tsx`、`server/communityProgress.ts`）也是 v1 文件之外的後續功能。
+- 「一起走過」社群進度（`server/communityProgress.ts`）也是 v1 文件之外的後續功能。
 - `docs/design/score-profile-chart.md` 描述的是長條圖（bar chart）搭配零基線；目前實際程式碼（`ScoreProfileChart.tsx`）是累積折線圖（走勢）加上另一個月曆熱度網格（日曆），並非長條圖。
 
 ## 已知限制與待辦
 
 - `src/domain/masking.ts` 的暱稱遮蔽函式（`maskForViewer`）目前沒有任何畫面在用：好友清單與排名都是顯示完整暱稱，未套用遮蔽。是否要在某個範圍（例如全體排名）套用遮蔽，待產品決定。
-- `src/ui/progressModel.ts`、`src/ui/ProgressCard.tsx`（連同 `src/domain/points.ts`、`src/domain/gamification.ts` 的每週共同目標/舊點數帳本邏輯）目前沒有被任何現行畫面使用；積分頁改用 `ScoreProfile` 為主體後，這組舊元件與舊後端端點 `GET /api/progress`（`server/routes.ts`）只剩測試與（可能的）舊版 App 相容用途，是否要正式退役待技術決定。

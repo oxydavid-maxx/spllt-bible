@@ -166,12 +166,14 @@ function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, onOpenQuiz }: O
               const month = day.date.slice(0, 7);
               return [
                 ...(index === 0 || days[index - 1].date.slice(0, 7) !== month ? [<Text key={month} accessibilityRole="header" style={styles.month}>{`${Number(month.slice(5))} 月`}</Text>] : []),
-                <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={`讀 ${day.date} ${passages}${isToday ? ' 今天' : ''}${day.completed ? ' 已完成' : ''}`}
-                  onLayout={day.date === targetDate ? event => { targetY.current = event.nativeEvent.layout.y; scrollToToday(); } : undefined}
-                  onPress={() => { if (!closing.current) { onClose(); onSelectDate(day.date); } }} style={[styles.row, isToday && styles.today]}>
+                // Two buttons side by side: one inside the other is one button to VoiceOver.
+                <View key={day.date} onLayout={day.date === targetDate ? event => { targetY.current = event.nativeEvent.layout.y; scrollToToday(); } : undefined} style={[styles.row, isToday && styles.today]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`讀 ${day.date} ${passages}${isToday ? ' 今天' : ''}${day.completed ? ' 已完成' : ''}`}
+                  onPress={() => { if (!closing.current) { onClose(); onSelectDate(day.date); } }} style={styles.read}>
                   <Text style={[styles.date, isToday && styles.todayText]}>{formatReadingDateWithWeekday(day.date)}</Text>
                   <Text style={[styles.passages, isToday && styles.todayText]}>{passages}</Text>
-                  {quizDays?.[day.date] && onOpenQuiz ? <Pressable accessibilityRole="button" hitSlop={10} accessibilityLabel={quizDays[day.date].status === 'answered' ? `${formatReadingDateLabel(day.date)} 答過了` : `${formatReadingDateLabel(day.date)} 去答題`}
+                </Pressable>
+                  {quizDays?.[day.date] && onOpenQuiz ? <Pressable accessibilityRole="button" hitSlop={10} accessibilityLabel={quizDays[day.date].status === 'answered' ? `${formatReadingDateLabel(day.date)} 答過了${quizDays[day.date].score === null ? '' : `，${quizDays[day.date].score}分`}` : `${formatReadingDateLabel(day.date)} 去答題`}
                     onPress={() => { if (!closing.current) { onClose(); onOpenQuiz(day.date); } }} style={[styles.quiz, quizDays[day.date].status === 'answered' && styles.quizDone]}>
                     <Text style={[styles.quizText, quizDays[day.date].status === 'answered' && styles.quizTextDone]}>{quizDays[day.date].status !== 'answered' ? '答題' : quizDays[day.date].score === null ? '✓' : `${quizDays[day.date].score}分`}</Text>
                   </Pressable> : null}
@@ -179,7 +181,7 @@ function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, onOpenQuiz }: O
                     {isToday ? <Text style={styles.todayTag}>今天</Text> : null}
                     {day.completed ? <Text style={styles.tick}>✓</Text> : null}
                   </View>
-                </Pressable>,
+                </View>,
               ];
             })}
           </ScrollView>
@@ -207,6 +209,7 @@ const styles = StyleSheet.create({
   list: { flex: 1, minHeight: 0, borderTopWidth: theme.control.hairline, borderTopColor: theme.colors.border },
   month: { color: theme.colors.muted, backgroundColor: theme.colors.surfaceMuted, fontSize: theme.type.caption.size, fontWeight: '700', paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs },
   row: { minHeight: theme.control.tap, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
+  read: { flex: 1, minHeight: theme.control.tap, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
   date: { width: 98, color: theme.colors.muted, fontSize: theme.type.label.size },
   passages: { flex: 1, color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   status: { minWidth: 44, alignItems: 'flex-end', gap: theme.spacing.xxs },

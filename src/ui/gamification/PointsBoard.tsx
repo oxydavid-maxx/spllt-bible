@@ -16,30 +16,34 @@ export interface PointsBoardProps {
   client: Pick<QuizClient, 'getPoints'> | null;
   today: string;
   active: boolean;
+  /** Goes up when a form just answered was looked for (useDayQuiz): read again. */
+  checked?: number;
   onOpenQuiz: (date: string) => void;
   onOpenReading: (date: string) => void;
   onFriends: () => void;
 }
 
-export function PointsBoard({ client, today, active, onOpenQuiz, onOpenReading, onFriends }: PointsBoardProps) {
+const NOTHING: Record<string, QuizPointsMonth> = {};
+
+export function PointsBoard({ client, today, active, checked = 0, onOpenQuiz, onOpenReading, onFriends }: PointsBoardProps) {
   const [side, setSide] = useState<BoardSide>('quiz');
   const [month, setMonth] = useState(today.slice(0, 7));
-  const [views, setViews] = useState<Record<string, QuizPointsMonth>>({});
+  const [kept, setKept] = useState<{ client: PointsBoardProps['client']; months: Record<string, QuizPointsMonth> }>({ client, months: {} });
+  // The next member who signs in never sees the last one's.
+  const views = kept.client === client ? kept.months : NOTHING;
   const [failed, setFailed] = useState(false);
   const read = useCallback(() => {
     if (!client) return () => undefined;
     let current = true;
-    client.getPoints(month).then((view) => { if (current) { setViews((seen) => ({ ...seen, [month]: view })); setFailed(false); } }, () => { if (current) setFailed(true); });
+    client.getPoints(month).then((view) => { if (current) { setKept((seen) => ({ client, months: { ...(seen.client === client ? seen.months : NOTHING), [month]: view } })); setFailed(false); } }, () => { if (current) setFailed(true); });
     return () => { current = false; };
   }, [client, month]);
   useEffect(() => {
     if (!active) return;
     let stop = read();
-    // Back from the form: once at once, and once more when the server has had it read.
-    let later: ReturnType<typeof setTimeout> | null = null;
-    const unsubscribe = subscribeAppActive(() => { stop(); stop = read(); if (later) clearTimeout(later); later = setTimeout(() => { stop(); stop = read(); }, 75_000); });
-    return () => { stop(); unsubscribe(); if (later) clearTimeout(later); };
-  }, [active, read]);
+    const unsubscribe = subscribeAppActive(() => { stop(); stop = read(); });
+    return () => { stop(); unsubscribe(); };
+  }, [active, read, checked]);
   const view = views[month];
   const latest = views[today.slice(0, 7)] ?? view;
   if (!latest) return <View style={styles.page}><Text style={styles.note}>{failed ? '沒有讀到積分，請檢查網路。' : '正在載入積分…'}</Text>
@@ -94,24 +98,24 @@ const Step = ({ label, icon, disabled = false, onPress }: { label: string; icon:
 
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: theme.colors.background },
-  page: { padding: theme.spacing.md, gap: theme.spacing.sm },
+  page: { paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.md, gap: theme.spacing.sm },
   note: { color: theme.colors.muted, fontSize: 16, textAlign: 'center', padding: theme.spacing.lg },
   retry: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: theme.spacing.xl, borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
   retryText: { color: theme.colors.white, fontSize: 16, fontWeight: '800' },
-  switch: { flexDirection: 'row', backgroundColor: theme.colors.surface, borderRadius: 14, borderWidth: 1, borderColor: theme.colors.border, padding: 3 },
-  side: { flex: 1, minHeight: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, sideOn: { backgroundColor: theme.colors.primary },
+  switch: { flexDirection: 'row', backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, borderWidth: 1, borderColor: theme.colors.border, padding: 3 },
+  side: { flex: 1, minHeight: theme.control.tap, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, sideOn: { backgroundColor: theme.colors.primary },
   sideText: { color: theme.colors.muted, fontSize: 16, fontWeight: '800' }, sideTextOn: { color: theme.colors.white },
-  hero: { backgroundColor: theme.colors.primary, borderRadius: 20, paddingVertical: theme.spacing.md, paddingHorizontal: theme.spacing.xl, gap: theme.spacing.sm },
+  hero: { backgroundColor: theme.colors.primary, borderRadius: theme.radius.card, paddingVertical: theme.spacing.md, paddingHorizontal: theme.spacing.xl, gap: theme.spacing.sm },
   scores: { flexDirection: 'row', gap: theme.spacing.lg }, score: { flex: 1 }, heroRule: { width: 1, backgroundColor: theme.colors.white, opacity: 0.35 },
   scoreLabel: { color: theme.colors.white, fontSize: 14, opacity: 0.9 }, scoreValue: { color: theme.colors.white, fontSize: 36, lineHeight: 42, fontWeight: '800' }, scoreUnit: { fontSize: 15, fontWeight: '600' },
   heroLine: { color: theme.colors.white, fontSize: 14, lineHeight: 20 },
-  card: { backgroundColor: theme.colors.surface, borderRadius: 18, paddingVertical: theme.spacing.sm, paddingHorizontal: theme.spacing.md },
+  card: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, paddingVertical: theme.spacing.sm, paddingHorizontal: theme.spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  month: { color: theme.colors.primary, fontSize: 18, fontWeight: '800' }, steps: { flexDirection: 'row', gap: theme.spacing.sm }, step: { width: 40, height: 36, alignItems: 'center', justifyContent: 'center' }, stepOff: { opacity: 0.3 },
+  month: { color: theme.colors.primary, fontSize: 18, fontWeight: '800' }, steps: { flexDirection: 'row', gap: theme.spacing.sm }, step: { width: 48, height: 36, alignItems: 'center', justifyContent: 'center' }, stepOff: { opacity: 0.3 },
   week: { flexDirection: 'row', gap: 4, marginBottom: 4 }, weekday: { flex: 1, textAlign: 'center', color: theme.colors.muted, fontSize: 12 }, blank: { flex: 1 },
-  cell: { flex: 1, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
+  cell: { flex: 1, height: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
   done: { backgroundColor: theme.colors.primary }, open: { backgroundColor: theme.colors.white, borderColor: theme.colors.border }, idle: { backgroundColor: theme.colors.surfaceMuted }, today: { borderColor: theme.colors.ink },
-  smallDay: { color: theme.colors.white, fontSize: 10, lineHeight: 12, opacity: 0.85 }, day: { color: theme.colors.ink, fontSize: 14, fontWeight: '700' }, idleDay: { color: theme.colors.borderStrong, fontWeight: '400' }, mark: { color: theme.colors.white, fontSize: 16, lineHeight: 18, fontWeight: '800' },
+  smallDay: { color: theme.colors.white, fontSize: 12, lineHeight: 14, opacity: 0.9 }, day: { color: theme.colors.ink, fontSize: 14, fontWeight: '700' }, idleDay: { color: theme.colors.muted, fontWeight: '400' }, mark: { color: theme.colors.white, fontSize: 16, lineHeight: 18, fontWeight: '800' },
   legend: { color: theme.colors.muted, fontSize: 13, lineHeight: 18, paddingTop: 2 },
   churchLabel: { color: theme.colors.muted, fontSize: 14 }, church: { color: theme.colors.primary, fontSize: 26, lineHeight: 32, fontWeight: '800' }, unit: { fontSize: 14, fontWeight: '600' },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 5, height: 40 }, bar: { width: 12, borderRadius: 4, backgroundColor: theme.colors.primary },

@@ -61,6 +61,11 @@ export function quizOpenedByAnswersText(date: string): { title: string; body: st
   return { title: `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))} 的答題自動放上去了`, body: '機器人沒收到公布欄的連結，但已經有 10 個人以上作答。' };
 }
 
+/** 答題 2027: the link posted in LINE is not a form the owner's account can read. Members can answer; no score can be read. */
+export function quizWithoutScoresText(date: string): { title: string; body: string } {
+  return { title: `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))} 的答題讀不到分數`, body: '公布欄貼的表單不在公用碟。大家可以照常答，請出題的人把表單移到公用碟。' };
+}
+
 /** Monday to Saturday, the day's 靈修 is expected by 08:00 Taipei; Sunday has none. */
 export function devotionalMissingText(date: string): { title: string; body: string } {
   return { title: `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))} 靈修 08:00 還沒進 App`, body: '公布欄群組今天還沒收到靈修貼文，或 LINE 沒有送到後台。' };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Alert, Linking, Platform, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { YouVersionReader } from '../../src/ui/YouVersionReader';
@@ -15,7 +15,7 @@ import { createNativeReaderPreferencesStore } from '../../src/services/nativeRea
 import { createReaderAutoplayPreferencesStore } from '../../src/services/readerAutoplayPreferences';
 import type { ReaderPreferencesPatch } from '../../src/services/readerPreferences';
 import { useReaderPreferences } from '../../src/ui/useReaderPreferences';
-import { getReadingPlanMonths, setSelectedReadingDate, useReadingDateRollover, useReadingSession } from '../../src/ui/readingSession';
+import { setSelectedReadingDate, useReadingDateRollover, useReadingSession } from '../../src/ui/readingSession';
 import { useAuthSnapshot } from '../../src/services/authSession';
 import * as SecureStore from 'expo-secure-store';
 import { isWithinCompletionWindow, taipeiDate } from '../../src/domain/gamificationV1';
@@ -327,8 +327,7 @@ export default function ReaderScreen() {
   const completionLabel = !memberId ? '登入後完成' : !day ? '無排定讀經' : !withinCompletionWindow ? '超過補登期限' : '完成讀經';
   const completionDisabled = completionPending || (!completed && !completionFailed && (!memberId || !day || !withinCompletionWindow));
   const quiz = useDayQuiz(selectedDate, chrome.focused);
-  const quizMonths = useMemo(() => { const now = taipeiDate().slice(0, 7); return getReadingPlanMonths().filter(month => month <= now).slice(-12); }, [planOpen]);
-  const quizDays = useQuizDays(planOpen && chrome.focused, quizMonths);
+  const quizDays = useQuizDays(planOpen && chrome.focused, taipeiDate().slice(0, 4));
   // Listened to the end: the form waits for the 靈修 and its song to finish, and for the reader to be on screen.
   const [listenedQuiz, setListenedQuiz] = useState<string | null>(null);
   const quiet = audio.state !== 'playing' && !readerDevotion.narrationActive;
@@ -437,7 +436,7 @@ export default function ReaderScreen() {
           completionFailed={completionFailed}
           completionLabel={completionLabel}
           onComplete={() => { const again = completionFailed; onComplete(); if (!again) quiz.openAfterReading(); }}
-          quiz={quiz.view ? { status: quiz.view.status, score: quiz.view.score, onPress: quiz.open } : null}
+          quiz={quiz.view && (quiz.view.status !== 'none' || (day && selectedDate === taipeiDate())) ? { status: quiz.view.status, score: quiz.view.score, onPress: quiz.open } : null}
           readReferences={references.map(reference => completed || (memberId !== null && listenedChapters.dayListened(memberId, selectedDate, [reference])))}
           onUndo={requestUndo}
           noPlanMessage={!day ? `這一天沒有排定讀經。${formatReadingDateLabel(selectedDate)}仍可自由閱讀。` : undefined}

@@ -13,7 +13,7 @@ import { createSessionToken } from './session';
 import { parseCapabilityQuery } from './contentCapabilities';
 import { createChapterAudioResolver, prewarmChapterAudio } from './genericChapterAudio';
 import { getMemberGroupProfile } from './groups';
-import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, markPosted, quizLinkView, quizPointsMonth, quizStats, readQuizFormPush } from './quizResponses';
+import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, markPosted, quizDays, quizLinkView, quizPointsMonth, quizStats, readQuizFormPush } from './quizResponses';
 import { ensureEventRegistrationSchema, formRegistrationKeyMatches, formSyncIdentityMatches, getEventRegistrationView, readFormRegistrationPush, replaceEventRegistrations, type FormSyncIdentity } from './eventRegistrations';
 import { getCommunityProgress } from './communityProgress';
 import { readReminderPreferences, saveReminderPreferences, registerDeviceDeliveryToken, revokeDeviceDeliveryToken } from './reminderPreferences';
@@ -756,6 +756,11 @@ export function createApiHandler(options: ApiHandlerOptions) {
           if (!isQuizDate(date)) return gamificationError({ status: 400, code: 'INVALID_DATE' });
           await refreshQuizForm(date);
           return gamificationJson(200, quizLinkView(options.db.db, quizIdentity(options.db.db, auth.memberId), date, today) as unknown as Record<string, unknown>);
+        }
+        // The plan list's marks for one year: the days alone.
+        if (url.pathname === '/api/quiz/days' && request.method === 'GET') {
+          const year = url.searchParams.get('year') ?? '';
+          return /^20\d\d$/.test(year) ? gamificationJson(200, { days: quizDays(options.db.db, quizIdentity(options.db.db, auth.memberId), `${year}-01-01`, `${year}-12-31` < today ? `${year}-12-31` : today) }) : gamificationError({ status: 400, code: 'INVALID_YEAR' });
         }
         if (url.pathname === '/api/quiz/points' && request.method === 'GET') {
           const month = quizPointsMonth(options.db.db, auth.memberId, quizIdentity(options.db.db, auth.memberId), url.searchParams.get('month') ?? today.slice(0, 7), today);

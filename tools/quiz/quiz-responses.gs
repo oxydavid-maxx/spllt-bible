@@ -7,7 +7,7 @@
  *
  * 指令碼屬性：QUIZ_FOLDERS = 資料夾 ID，多個用逗號隔開 (不寫在公開的程式碼裡)。
  * QUIZ_TRIAL = 試用的表單和日期 (選填)。
- * 第一次執行 installQuiz()：每分鐘讀今天的表單有沒有新回覆 (早上 6 點到半夜)，每 5 分鐘讀昨天的，每天凌晨 3 點把今年的整份重讀一次。
+ * 第一次執行 installQuiz()：每分鐘讀今天的表單有沒有新回覆 (早上 6 點到半夜)，每 5 分鐘讀昨天的，每天凌晨 3 點整份重讀 (補上漏的、拿掉刪除的)。
  */
 const QUIZ_ENDPOINT = 'https://api.luminexhealthbiohack.com/api/integrations/quiz-form';
 const QUIZ_NAME_MARK = '__NAME__';
@@ -35,7 +35,21 @@ function syncQuizRecent() {
   if (!kept) cache.put('quizForms', JSON.stringify(forms), 900);
   forms.filter((form) => form.date >= from && form.date <= taipeiDay(minute % 5 === 0 ? 1 : 0)).forEach((form) => sendQuizForm(form, false));
 }
-function syncQuizAll() { quizForms().filter((form) => form.date <= taipeiDay(1)).forEach((form) => sendQuizForm(form, true)); }
+/**
+ * 每晚整份重讀：最近兩週每晚都讀，更早的從上次停的地方接著讀。Google 一次最多跑 6 分鐘，所以 4 分鐘就停，隔晚再接。
+ */
+function syncQuizAll() {
+  const started = Date.now(), store = PropertiesService.getScriptProperties(), recent = taipeiDay(-14);
+  const forms = quizForms().filter((form) => form.date <= taipeiDay(1)).sort((a, b) => a.date.localeCompare(b.date));
+  forms.filter((form) => form.date >= recent).forEach((form) => sendQuizForm(form, true));
+  const older = forms.filter((form) => form.date < recent), next = store.getProperty('quizNightlyFrom') || '';
+  const turn = older.filter((form) => form.date >= next).concat(older.filter((form) => form.date < next));
+  for (const form of turn) {
+    if (Date.now() - started > 240000) { store.setProperty('quizNightlyFrom', form.date); return; }
+    sendQuizForm(form, true);
+  }
+  store.deleteProperty('quizNightlyFrom');
+}
 
 /** 標題開頭的日期：「2027 01/02 …」「2027/1/2 …」「20270102 …」。認不出日期的不讀。 */
 function quizTitleDate(title) {
@@ -62,12 +76,11 @@ function quizForms() {
   return found;
 }
 
-/** 一份回覆的分數和滿分；表單沒有設成測驗時兩個都是 null。 */
-function quizScore(response, maxScore) {
-  const items = response.getGradableItemResponses();
-  let score = 0, graded = false;
-  items.forEach((item) => { const value = item.getScore(); if (typeof value === 'number') { score += value; graded = true; } });
-  return { score: graded ? score : null, maxScore: graded ? maxScore : null };
+/** 一份回覆的分數和滿分。有配分的題目還沒批完，就先不送分數，不寫成比較低的分數。 */
+function quizScore(response, points, maxScore) {
+  const graded = response.getGradableItemResponses().filter((answer) => points[answer.getItem().getId()] > 0).map((answer) => answer.getScore());
+  const done = graded.length > 0 && graded.every((score) => typeof score === 'number');
+  return { score: done ? graded.reduce((sum, score) => sum + score, 0) : null, maxScore: done ? maxScore : null };
 }
 function itemPoints(item) {
   const type = item.getType(), T = FormApp.ItemType;
@@ -98,13 +111,14 @@ function sendQuizForm(entry, complete) {
     const since = complete ? null : store.getProperty(key);
     const responses = since ? form.getResponses(new Date(Number(since))) : form.getResponses();
     if (since && responses.length === 0) return;
-    const maxScore = items.reduce((sum, item) => sum + safePoints(item), 0);
+    const points = Object.fromEntries(items.map((item) => [item.getId(), safePoints(item)]));
+    const maxScore = Object.values(points).reduce((sum, value) => sum + value, 0);
     let latest = Number(since) || 0;
     const rows = responses.flatMap((response) => {
       latest = Math.max(latest, response.getTimestamp().getTime());
       const name = response.getResponseForItem(nameItem), group = response.getResponseForItem(groupItem);
       if (!name || !String(name.getResponse()).trim()) return [];
-      return [{ id: response.getId(), name: String(name.getResponse()), group: group ? String(group.getResponse()) : '', at: response.getTimestamp().toISOString(), ...quizScore(response, maxScore) }];
+      return [{ id: response.getId(), name: String(name.getResponse()), group: group ? String(group.getResponse()) : '', at: response.getTimestamp().toISOString(), ...quizScore(response, points, maxScore) }];
     });
     const groupAnswer = groupItem.getType() === FormApp.ItemType.LIST ? groupItem.asListItem().createResponse(groups[0]) : groupItem.asMultipleChoiceItem().createResponse(groups[0]);
     const prefillUrl = form.createResponse().withItemResponse(nameItem.asTextItem().createResponse(QUIZ_NAME_MARK)).withItemResponse(groupAnswer).toPrefilledUrl();

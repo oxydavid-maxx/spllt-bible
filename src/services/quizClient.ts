@@ -1,6 +1,6 @@
 import { notifyAuthExpired } from './authState';
 import { withClientHeaders } from './clientInfo';
-import { readGroupAnswering, readMemberAccess, readQuizDay, readQuizLinkView, readQuizPointsMonth, type QuizLinkView, type QuizPointsMonth, readQuizGroupMismatches, readQuizIdentitySetting, type GroupAnsweringView, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting } from '../domain/quiz';
+import { readGroupAnswering, readMemberAccess, readQuizDay, readQuizDays, readQuizLinkView, readQuizPointsMonth, type QuizDays, type QuizLinkView, type QuizPointsMonth, readQuizGroupMismatches, readQuizIdentitySetting, type GroupAnsweringView, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting } from '../domain/quiz';
 
 /**
  * 答題, the 加入 screen and the invitation code (光佑 2026-12-12): the app's side of server/quiz.ts. The app never
@@ -68,6 +68,7 @@ export function createQuizClient(options: QuizClientOptions) {
     async getLink(date: string): Promise<QuizLinkView> { const view = readQuizLinkView(await request(`/api/quiz/link?date=${date}`, { timeoutMs: 10_000 })); if (!view) throw invalid(); return view; },
     /** Back from the form: the server has it read now, then answers the same way. */
     async checkLink(date: string): Promise<QuizLinkView> { const view = readQuizLinkView(await request('/api/quiz/link', { method: 'POST', body: { date }, timeoutMs: 30_000 })); if (!view) throw invalid(); return view; },
+    async getDays(year: string): Promise<QuizDays> { const days = readQuizDays(object(await request(`/api/quiz/days?year=${year}`, { timeoutMs: 10_000 }))?.days); if (!days) throw invalid(); return days; },
     async getPoints(month: string): Promise<QuizPointsMonth> { const view = readQuizPointsMonth(await request(`/api/quiz/points?month=${month}`)); if (!view) throw invalid(); return view; },
     /** 我的小組, as 我的帳戶 shows it: the saved group, the list to choose from, and whether to choose again. */
     async getIdentity(): Promise<QuizIdentitySetting> { return identity(await request('/api/me/quiz-identity', { timeoutMs: 10_000 })); },

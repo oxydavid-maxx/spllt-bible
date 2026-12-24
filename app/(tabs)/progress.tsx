@@ -55,10 +55,11 @@ type Sheet = 'menu' | 'qr' | 'scan' | 'rewards' | 'redemptions' | null;
 export default function ProgressScreen() {
   const quizOn = useAccessSnapshot().access.quiz;
   const [lists, setLists] = useState(false);
+  const openLists = useCallback(() => setLists(true), []);
   // Every visit starts on the one screen again, unless a list was asked for on the way here.
   useFocusEffect(useCallback(() => () => setLists(false), []));
   if (!quizOn) return <FullProgress />;
-  return lists ? <FullProgress onMine={() => setLists(false)} /> : <MyPoints onLists={() => setLists(true)} />;
+  return lists ? <FullProgress onMine={() => setLists(false)} /> : <MyPoints onLists={openLists} />;
 }
 
 function MyPoints({ onLists }: { onLists: () => void }) {
@@ -67,14 +68,18 @@ function MyPoints({ onLists }: { onLists: () => void }) {
   // 好友 here, 「全體 (管理)」 on 我的帳戶 and a friend's notification leave a request; the full page answers it.
   useFocusEffect(useCallback(() => {
     setFocused(true);
-    if (consumeOpenFriendsList()) requestOpenFriendsList();
-    if (consumeOpenAllScores()) requestOpenAllScores();
+    if (consumeOpenFriendsList()) { requestOpenFriendsList(); onLists(); }
+    if (consumeOpenAllScores()) { requestOpenAllScores(); onLists(); }
     return () => setFocused(false);
-  }, []));
+  }, [onLists]));
   useEffect(() => { const stops = [subscribeOpenFriendsList(onLists), subscribeOpenAllScores(onLists)]; return () => stops.forEach((stop) => stop()); }, [onLists]);
-  const { openDate } = useDayQuiz(today, false);
-  return <PointsBoard client={useQuizClient()} today={today} active={focused} onOpenQuiz={openDate} onFriends={requestOpenFriendsList}
-    onOpenReading={(date) => { setSelectedReadingDate(date); router.navigate('/reader'); }} />;
+  const { openDate, checked } = useDayQuiz(today, false);
+  // Covered in the app switcher, as the full page is.
+  const [front, setFront] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
+  useEffect(() => { const listener = AppState.addEventListener('change', (state) => setFront(state === 'active')); return () => listener.remove(); }, []);
+  return <View style={styles.screen} accessibilityElementsHidden={!front} importantForAccessibility={front ? 'auto' : 'no-hide-descendants'}><PointsBoard client={useQuizClient()} today={today} active={focused} checked={checked} onOpenQuiz={openDate} onFriends={requestOpenFriendsList}
+    onOpenReading={(date) => { setSelectedReadingDate(date); router.navigate('/reader'); }} />
+    {!front ? <View pointerEvents="auto" style={styles.inactiveCover} /> : null}</View>;
 }
 
 /** `onMine`: opened from the one-screen page for a list; 自己 goes back to it, and the old 自己 is never drawn. */
@@ -809,7 +814,7 @@ function FullProgress({ onMine }: { onMine?: () => void }) {
     <CompletionAwardFeedback event={completionAward} onFinished={(operationId) => setCompletionAward((current) => current?.operationId === operationId ? null : current)} />
     <ReadingCardExportSheet visible={exportOpen} today={today} busy={exportBusy} error={exportError} onExport={period => { void exportReadingCard(period); }} onClose={closeExport} />
     <ReadingPlanSheet visible={planOpen} onClose={() => setPlanOpen(false)} onSelectDate={date => { setSelectedReadingDate(date); router.replace('/reader'); }} />
-    <ActionSheet visible={sheet === 'menu'} title="積分操作" dismissOnOutsideTap onClose={() => setSheet(null)} actions={[{ label: '我的好友 QR', onPress: openQrSheet }, { label: '掃描好友 QR', onPress: () => setSheet('scan') }, { label: '我的領取紀錄', onPress: () => { void loadRedemptions(); } }, ...(scope === 'friends' && selected ? [{ label: '移除好友', destructive: true, onPress: () => { void removeSelectedFriend(); } }] : [])]} />
+    <ActionSheet visible={sheet === 'menu'} title="積分操作" dismissOnOutsideTap onClose={() => setSheet(null)} actions={[{ label: '我的好友 QR', onPress: openQrSheet }, { label: '掃描好友 QR', onPress: () => setSheet('scan') }, ...(onMine ? [] : [{ label: '我的領取紀錄', onPress: () => { void loadRedemptions(); } }]), ...(scope === 'friends' && selected ? [{ label: '移除好友', destructive: true, onPress: () => { void removeSelectedFriend(); } }] : [])]} />
     <ActionSheet visible={sheet === 'qr'} title="我的好友 QR" dismissOnOutsideTap onClose={closeQrSheet}>
       {friendNotice ? <View accessible accessibilityLabel={`✓ ${friendNotice} 已加你為好友`} accessibilityLiveRegion="polite" style={styles.friendNotice}>
         <View style={styles.friendTick}><Text style={styles.friendTickText}>✓</Text></View>
