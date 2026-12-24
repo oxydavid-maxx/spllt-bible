@@ -1,5 +1,5 @@
 import art from './watercolorArt.json';
-import { disc, fruitPath, kindAt, leafPath, OVER, PLAIN_KIND, SHINES, STEMS, type TreeKind } from './treeKinds';
+import { disc, fruitPath, kindAt, leafPath, LARGER, OVER, PLAIN_KIND, RISE, SHINES, STEMS, type TreeKind } from './treeKinds';
 
 /**
  * 我＝枝子和果子，小組＝樹，全教會＝森林 (光佑 2026-12-24, 第十七版), each in the small group's own kind of tree (treeKinds.ts).
@@ -40,9 +40,10 @@ const joined = <T,>(items: readonly T[], colours: readonly string[], colourOf: (
   return path ? [{ d: path, fill, opacity }] : [];
 });
 /** Fruit or flowers of a kind: a short stem, the body, what lies over it, a shade low on it and a light on it. */
-function fruit(kind: TreeKind, items: ReadonlyArray<{ x: number; y: number; r: number; colour: number }>): Stroke[] {
-  if (items.length === 0) return [];
-  const shape = kind.fruit, over = OVER[shape];
+function fruit(kind: TreeKind, places: ReadonlyArray<{ x: number; y: number; r: number; colour: number }>): Stroke[] {
+  if (places.length === 0) return [];
+  const shape = kind.fruit, over = OVER[shape], rise = RISE[shape] ?? 0, larger = LARGER[shape] ?? 1;
+  const items = places.map((place) => ({ ...place, y: place.y - rise, r: place.r * larger }));
   return [
     ...(STEMS.has(shape) ? [{ d: items.map(({ x, y, r }) => `M${n1(x - 0.5)} ${n1(y - r - 3)}h1v3.5h-1Z`).join(''), fill: data.bark, opacity: 1 }] : []),
     ...joined(items, kind.fruits, (item) => item.colour, ({ x, y, r }) => fruitPath(shape, x, y, r), 0.95),
