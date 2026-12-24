@@ -1,6 +1,6 @@
 {
   "week": "2026-12-20",
-  "generatedAt": "2026-12-24T01:38:30.299Z",
+  "generatedAt": "2026-12-24T01:45:20.767Z",
   "sermon": {
     "label": "第一堂",
     "title": "聖誕節交換party",
@@ -280,7 +280,7 @@
           "passage": "創12-15",
           "audio": "https://drive.google.com/file/d/1LT4x4HSo6we6alQGjWqWFJdEpGeio4sN/view",
           "slides": "https://drive.google.com/file/d/1FdnHTs9OQALH2BDZv1ujeV9xPowKWEk1/view",
-          "sermonSlides": null,
+          "sermonSlides": "https://drive.google.com/file/d/1fuZlfUDJq8S3LvIJDcc22lYAd451qlJP/view",
           "transcript": "https://drive.google.com/file/d/1HJS833jqGxyla0Mr7FLXJymF8NFx4POa/view",
           "youtube": null,
           "materials": [
@@ -301,7 +301,7 @@
             },
             {
               "name": "淑君 青年館1115.pdf",
-              "role": "sermonDoc",
+              "role": "sermonSlides",
               "url": "https://drive.google.com/file/d/1fuZlfUDJq8S3LvIJDcc22lYAd451qlJP/view"
             }
           ]
@@ -320,7 +320,8 @@
       ],
       "audio": "https://drive.google.com/file/d/1LT4x4HSo6we6alQGjWqWFJdEpGeio4sN/view",
       "slides": "https://drive.google.com/file/d/1FdnHTs9OQALH2BDZv1ujeV9xPowKWEk1/view",
-      "transcript": "https://drive.google.com/file/d/1HJS833jqGxyla0Mr7FLXJymF8NFx4POa/view"
+      "transcript": "https://drive.google.com/file/d/1HJS833jqGxyla0Mr7FLXJymF8NFx4POa/view",
+      "sermonSlides": "https://drive.google.com/file/d/1fuZlfUDJq8S3LvIJDcc22lYAd451qlJP/view"
     },
     {
       "week": "2026-11-08",
