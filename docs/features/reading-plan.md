@@ -44,6 +44,7 @@ App 每天顯示當天該讀的經文段落，讀完按一下就完成打卡並�
 
 - 9 月的內容是既有資料（`data/september-2026.json`），10 月起讀教會 Excel 表（`data/source/2026-reading-plan-cells.json`），1 月到 8 月不含在計畫內，因為 App 上線前就已經讀過（`buildReadingPlan2026`，`readingPlanImport.ts:82-107`）。
 - 每天的內容是「溫故」「知新」與詩篇三行合併成的一份經文清單；「安息」與空白格不會排進計畫，所以安息日這天沒有排定讀經（`planDaysFromCells`，`readingPlanImport.ts:62-67`）。
+- 2027 全年接在後面（`data/source/2027-reading-plan-cells.json`，光佑 2026-12-24 給的表），週一到週六每天一段，共 313 天。「整份讀經計畫」只列今年，12 月時多列明年 1 月；「一起讀完一卷書」每年重新算。
 - 詩篇 119 篇照教會原表格：10/15 讀 89-176 節，10/16 讀 1-88 節，跟傳道當天靈修的「讀經」一致。這兩天的修訂版本是 3（`REVISED_DAYS`，`readingPlanImport.ts`）：後端只用版本更高的資料取代已存的那天，所以存著 9/29 更正 (版本 2) 的後端重啟後會換回表格的順序。不顯示任何更正說明。
 - 計畫的 planId 固定是 `church-2026-09`：完成記錄、積分都用這個 id 記帳，即使實際內容已經是 10 月以後的表（`readingPlanImport.ts:83-86`）。
 

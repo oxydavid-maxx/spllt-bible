@@ -21,6 +21,10 @@ interface Props {
   onSelectDate: (date: string) => void;
 }
 
+/** This year's plan, and in December January's too: the whole of the next year would be a very long list (光佑 2026-12-24). */
+export const planMonthShown = (today: string) => (month: string): boolean =>
+  month.slice(0, 4) === today.slice(0, 4) || (today.slice(5, 7) === '12' && month === `${Number(today.slice(0, 4)) + 1}-01`);
+
 /** Both entry points mount this same sheet only while open: no idle reads or polling. */
 export function ReadingPlanSheet({ visible, ...props }: Props) {
   return visible ? <OpenReadingPlanSheet {...props} /> : null;
@@ -31,7 +35,7 @@ function OpenReadingPlanSheet({ onClose, onSelectDate }: Omit<Props, 'visible'>)
   const session = auth.status === 'signed-in' ? auth.session : null;
   const ownerKey = JSON.stringify([session?.memberId, session?.sessionToken, auth.epoch]);
   useReadingSession();
-  const months = getReadingPlanMonths();
+  const months = getReadingPlanMonths().filter(planMonthShown(taipeiDate()));
   const monthsKey = months.join('|');
   const [sourcePlan] = useState(getReadingPlan);
   const [plan, setPlan] = useState(sourcePlan);
@@ -128,7 +132,8 @@ function OpenReadingPlanSheet({ onClose, onSelectDate }: Omit<Props, 'visible'>)
   }, [monthsKey, ownerKey, refreshSignal]);
 
   const visible = completion.owner === ownerKey ? completion : { remote: new Map<string, ReadingDaySnapshot>(), local: new Map<string, CompletionRecord>(), loading: Boolean(session), offline: false };
-  const days = plan.days.map(day => {
+  const shown = planMonthShown(today);
+  const days = plan.days.filter(day => shown(day.date.slice(0, 7))).map(day => {
     const remote = visible.remote.get(day.date);
     const local = visible.local.get(day.date);
     const useLocal = local && (!remote || local.syncStatus !== 'CONFIRMED' || local.revision > remote.revision);
