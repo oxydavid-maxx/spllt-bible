@@ -3,6 +3,7 @@ import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensi
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { theme } from '../Theme';
+import { useAutoUpdateHold } from '../useAutoUpdateHold';
 import { backgroundFor } from './backgrounds';
 import { kindAt } from './treeKinds';
 import { branchPicture, forestTrees, treePicture, type Stroke } from './watercolorModel';
@@ -17,6 +18,7 @@ const Painting = ({ kind, height, children }: { kind: Kind; height: number; chil
 /** Tapped: the same drawing about twice as large, to slide sideways (光佑 2026-12-24「圖要可以點下去然後放大」). Drawn only while it is open. */
 function Frame({ kind, height, label, children }: { kind: Kind; height: number; label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  useAutoUpdateHold(open, '圖放大著');
   return <>
     <Pressable accessibilityRole="imagebutton" accessibilityLabel={label} accessibilityHint="放大" onPress={() => setOpen(true)} style={[styles.frame, { aspectRatio: 336 / height }]}><Painting kind={kind} height={height}>{children}</Painting></Pressable>
     {open ? <Large kind={kind} height={height} label={label} onClose={() => setOpen(false)}>{children}</Large> : null}

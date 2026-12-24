@@ -7,6 +7,7 @@ vi.mock('react-native', () => ({ Image: 'Image', Modal: 'Modal', Pressable: 'Pre
   ScrollView: forwardRef((props: object, ref) => { useImperativeHandle(ref, () => ({ scrollTo: slid })); return createElement('ScrollView', props); }) }));
 vi.mock('react-native-svg', () => ({ default: 'Svg', G: 'G', Path: 'Path', Rect: 'Rect', Text: 'SvgText' }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: 'SafeAreaProvider', SafeAreaView: 'SafeAreaView' }));
+vi.mock('../../src/ui/useAutoUpdateHold', () => ({ useAutoUpdateHold: () => undefined }));
 vi.mock('../../src/ui/watercolor/backgrounds', () => ({ backgroundFor: () => 1 }));
 import { BranchArt } from '../../src/ui/watercolor/Watercolor';
 
