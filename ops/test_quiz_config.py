@@ -26,6 +26,12 @@ class QuizConfigurationTest(unittest.TestCase):
         env, _ = self.read({'launched': True})
         self.assertEqual(env, {'QINGMU_QUIZ_LAUNCHED': 'true'})
 
+    def test_open_trial_is_explicit_and_launches_nothing(self):
+        env, status = self.read({'openTrial': True})
+        self.assertEqual(env, {'QINGMU_QUIZ_OPEN_TRIAL': 'true'})
+        self.assertIn('launched=no openTrial=yes', status)
+        self.assertEqual(self.read({'openTrial': 'yes'}), ({}, 'INVALID_OPTIONAL_CONFIG'))
+
     def test_practice_forms_are_answer_links_only(self):
         env, status = self.read({'practiceForms': ['https://docs.google.com/forms/d/e/abc/viewform']})
         self.assertEqual(env, {'QINGMU_QUIZ_PRACTICE_FORMS': 'https://docs.google.com/forms/d/e/abc/viewform'})

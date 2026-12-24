@@ -357,6 +357,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
   // Private settings only: who tests first, whether it is launched, and the church's invitation code.
   const quizSettings: QuizSettings = {
     testerMemberIds: options.quiz?.testerMemberIds ?? envList(process.env.QINGMU_QUIZ_TESTER_MEMBER_IDS),
+    openTrial: options.quiz?.openTrial ?? process.env.QINGMU_QUIZ_OPEN_TRIAL === 'true',
     launched: options.quiz?.launched ?? process.env.QINGMU_QUIZ_LAUNCHED === 'true',
     inviteCode: options.quiz?.inviteCode ?? process.env.QINGMU_INVITE_CODE,
     sundayRest: options.quiz?.sundayRest ?? true,
@@ -693,11 +694,13 @@ export function createApiHandler(options: ApiHandlerOptions) {
     try {
       // 答題、邀請碼、測試者名單 (光佑 2026-12-12, server/quiz.ts). Off for a member unless they are on the testers'
       // list or the maintainer has launched it; an older app never asks for any of these.
-      const access = () => memberAccess(options.db.db, auth.memberId, quizSettings, resolvedAdminMemberIds().includes(auth.memberId));
+      const openTrial = quizSettings.openTrial === true && !quizSettings.launched && taipeiDate(now()) < '2027-01-01';
+      const testerIds = openTrial && request.headers[QUIZ_2027_HEADER] === '1' ? [...quizSettings.testerMemberIds, auth.memberId] : quizSettings.testerMemberIds;
+      const access = () => memberAccess(options.db.db, auth.memberId, { ...quizSettings, testerMemberIds: testerIds }, resolvedAdminMemberIds().includes(auth.memberId));
       const accessJson = () => gamificationJson(200, { access: access() as unknown as Record<string, unknown> });
       // 週日試答 (光佑 2026-12-13, 暫時；2027-01-01 前拿掉): a tester may answer a test form on a Sunday. For everyone else,
       // and in every number, Sunday stays a day without questions (server/quiz.ts notSunday).
-      const memberSundayRest = sundayRest && !quizSettings.testerMemberIds.includes(auth.memberId);
+      const memberSundayRest = sundayRest && !testerIds.includes(auth.memberId);
       // A member reading without the code is given the reader and their own leaves (第十七版 d13), nothing else.
       if (access().tabs.length === 1 && url.pathname !== '/api/quiz/points' && (url.pathname.startsWith('/api/quiz/') || url.pathname.startsWith('/api/bulletins') || url.pathname === '/api/points/group' || url.pathname === '/api/points/community' || url.pathname === '/api/points/people' || url.pathname.startsWith('/api/friends/') || url.pathname === '/api/me/quiz-summary')) {
         return gamificationError({ status: 403, code: 'INVITE_REQUIRED' });
@@ -745,7 +748,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
         applyDueGroupRenames(options.db.db, today, now().toISOString());
         dropPracticeAfterLaunch(options.db.db, quizSettings, today);
         // 練習表單、再答一次 (光佑 2026-12-14, 測試者才有；2027-01-01 前拿掉): server/quiz.ts fillPracticeForm, clearOwnAnswer.
-        const tester = quizSettings.testerMemberIds.includes(auth.memberId);
+        const tester = testerIds.includes(auth.memberId);
         const dayJson = async () => {
           const view = await quizDay(options.db.db, quizFetch, auth.memberId, today, now(), memberSundayRest);
           return gamificationJson(200, { ...view, canRetake: tester && view.state === 'done' && retakeAllowed(options.db.db, quizSettings, today) } as unknown as Record<string, unknown>);
@@ -1174,7 +1177,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
         return gamificationJson(200, {
           // What this member sees (server/quiz.ts); an older app ignores it.
           // A tester who went back to the version everybody has sees what everybody sees, and keeps the switch.
-          access: access().tester && !quizSettings.launched && request.headers[QUIZ_2027_HEADER] !== '1' ? { ...LEGACY_ACCESS, previewUpdates: true } : access(),
+          access: (access().tester || openTrial) && !quizSettings.launched && request.headers[QUIZ_2027_HEADER] !== '1' ? { ...LEGACY_ACCESS, previewUpdates: true } : access(),
           memberId: member.id,
           displayName: member.display_name,
           avatarUrl: null,
