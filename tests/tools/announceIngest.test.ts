@@ -323,8 +323,11 @@ describe('content-based session assignment', () => {
     const log = vi.fn();
     const classifyWeek = vi.fn(async () => { throw new Error('offline'); });
     const result = await buildAnnouncement({ today: '2026-10-13', classifyWeek, log } as Parameters<typeof buildAnnouncement>[0]);
-    expect(result.announcement?.sermon?.slides).toContain(entry.id);
+    // The name says 讀書會: even without the classifier it is the second session's deck, never the first session's 報告.
+    expect(result.announcement?.sermon?.slides).toBeNull();
+    expect(result.announcement?.sessions?.[1]?.sermonSlides).toContain(entry.id);
     expect(log).toHaveBeenCalledWith(`CLASSIFY FALLBACK ${entry.name}`);
+    expect(log).toHaveBeenCalledWith('CLASSIFIER DOWN 2026-10-11: offline');
   });
 });
 

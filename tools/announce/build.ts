@@ -5,7 +5,7 @@ import { SUNDAY_SLOTS } from '../../src/ui/announcementModel';
 import { addWebDeck, CORRECTIONS, correctRoles, correctSessions } from './corrections';
 import { pptxSlideText, xlsxSheetRows } from './office';
 import {
-  classifyFile, findSignupUrl, formDates, isGoogleNative, listWeekFolders, nextAfter, nextBlankDate, parseFolderListing,
+  classifyFile, type FileKind, findSignupUrl, formDates, isGoogleNative, listWeekFolders, nextAfter, nextBlankDate, parseFolderListing,
   excelSerialToDate, headline, pickWeekFolder, readPlanRows, rowFor, sermonTitleFromName, shortDate, viewUrl,
   type DriveEntry, type PlanRow,
 } from './parse';
@@ -92,7 +92,17 @@ function weekEntries(html: string, log: (line: string) => void = () => undefined
   });
 }
 
-const isServiceDeck = (name: string) => /[（(]全[)）]/.test(name);
+const isServiceDeck = (name: string) => /[（(]全[)）]|報告/.test(name);
+/** Shown on a Sunday beside the sermon, never the sermon itself. */
+const isSideDeck = (name: string) => /聖餐|短宣|十字路口|backup|備份/i.test(name);
+/** Files of the second session say so, or belong to its reading group. */
+const isSecondSessionFile = (name: string) => /第二堂|讀書會/.test(name);
+
+/** The kind by name; a PDF carrying the speaker's name is that speaker's deck (淑君 青年館1115.pdf). */
+function kindFor(entry: DriveEntry, speaker?: string | null): FileKind {
+  const kind = classifyFile(entry.name, entry.mimeType);
+  return kind === 'poster' && speaker && entry.name.includes(speaker) ? 'sermonSlides' : kind;
+}
 
 /** Whether a file name starts with the week's date the way people write it: 20260906, 260906, 0906 or 906. */
 function namedForWeek(name: string, week: string): boolean {
@@ -110,7 +120,7 @@ function namedForWeek(name: string, week: string): boolean {
  * date — 260906 亞當與夏娃.pptx, 913健身是什麼？.pptx — while an undated one such as 岩手短宣.pptx
  * is something else shown that Sunday.
  */
-export function readWeekFiles(entries: DriveEntry[], week?: string): Omit<SermonBlock, 'speaker' | 'passage' | 'youtube'> & { deck: DriveEntry | null } {
+export function readWeekFiles(entries: DriveEntry[], week?: string, speaker?: string | null): Omit<SermonBlock, 'speaker' | 'passage' | 'youtube'> & { deck: DriveEntry | null } {
   let audio: string | null = null;
   let sermonSlides: string | null = null;
   let transcript: string | null = null;
@@ -118,7 +128,7 @@ export function readWeekFiles(entries: DriveEntry[], week?: string): Omit<Sermon
   const decks: DriveEntry[] = [];
 
   for (const entry of entries) {
-    const kind = classifyFile(entry.name, entry.mimeType);
+    const kind = kindFor(entry, speaker);
     if (kind === 'audio' && !audio) audio = viewUrl(entry, kind);
     if (kind === 'slides') decks.push(entry);
     if (kind === 'sermonSlides' && !sermonSlides) sermonSlides = viewUrl(entry, kind);
@@ -127,7 +137,9 @@ export function readWeekFiles(entries: DriveEntry[], week?: string): Omit<Sermon
   }
   const deck = decks.find((entry) => isServiceDeck(entry.name)) ?? decks[0] ?? null;
   if (!sermonSlides && week && deck && isServiceDeck(deck.name)) {
-    const dated = decks.find((entry) => entry !== deck && namedForWeek(entry.name, week));
+    const others = decks.filter((entry) => entry !== deck && !isServiceDeck(entry.name) && !isSideDeck(entry.name));
+    // One other deck beside the 報告 one is the sermon's even without a date (你的兄弟在哪裡_V3.pptx).
+    const dated = others.find((entry) => namedForWeek(entry.name, week)) ?? (others.length === 1 ? others[0] : undefined);
     if (dated) sermonSlides = viewUrl(dated, 'sermonSlides');
   }
   return { title, audio, slides: deck ? viewUrl(deck, 'slides') : null, sermonSlides, transcript, deck };
@@ -263,7 +275,8 @@ async function sessionFiles(entries: DriveEntry[], program: Buffer, week: string
   const sessions = contexts.map((item, index) => emptySession(item.label, item.title || null,
     index === 0 ? speaker ?? item.owner : null, index === 0 ? firstRow?.note || null : null));
   if (!entries.length) return firstRow ? sessions : [];
-  const fallback = readWeekFiles(entries, week);
+  const second = sessions.length > 1 ? entries.filter((entry) => isSecondSessionFile(entry.name)) : [];
+  const fallback = readWeekFiles(entries.filter((entry) => !second.includes(entry)), week, speaker);
   const log = options.log ?? ((line: string) => process.stdout.write(`${line}\n`));
   let decisions: Classification | null = null;
   try {
@@ -273,20 +286,31 @@ async function sessionFiles(entries: DriveEntry[], program: Buffer, week: string
     decisions = await (options.classifyWeek ?? classifyWeek)(input);
     // Injectable classifiers obey the same public response boundary as the real provider.
     decisions = parseClassification(JSON.stringify(decisions), input);
-  } catch { /* Filename rules remain the last-good behavior, never a publication gate. */ }
+  } catch (error) {
+    // Filename rules remain the last-good behavior, never a publication gate; the reason is said once per week.
+    log(`CLASSIFIER DOWN ${week}: ${error instanceof Error ? error.message.split('\n')[0].slice(0, 160) : 'unknown'}`);
+  }
   const fallbacks = new Set(entries.filter(entry => !decisions?.files.find(item => item.id === entry.id && item.session !== null)).map(entry => entry.id));
   if (fallbacks.size === entries.length) {
     for (const entry of entries) log(`CLASSIFY FALLBACK ${entry.name}`);
     Object.assign(sessions[0], { title: fallback.title ?? sessions[0].title, audio: fallback.audio, slides: fallback.slides, sermonSlides: fallback.sermonSlides ?? null, transcript: fallback.transcript });
+    if (second.length) {
+      const files = readWeekFiles(second, week);
+      Object.assign(sessions[1], { audio: files.audio, sermonSlides: files.sermonSlides ?? files.slides, transcript: files.transcript });
+    }
     return sessions;
   }
-  for (const entry of entries) {
+  // The 報告 deck leads the week's slides, and a copy kept as 備份 is not offered beside its original (11/22 had four).
+  const ordered = [...entries].filter((entry) => !/備份|backup/i.test(entry.name)).sort((a, b) => Number(isServiceDeck(b.name)) - Number(isServiceDeck(a.name)));
+  for (const entry of ordered) {
     let decision = decisions!.files.find(item => item.id === entry.id)!;
     if (fallbacks.has(entry.id)) {
       log(`CLASSIFY FALLBACK ${entry.name}`);
-      const kind = classifyFile(entry.name, entry.mimeType);
+      const kind = kindFor(entry, speaker);
       decision = { id: entry.id, session: 1, role: ['poster', 'video', 'other'].includes(kind) ? 'other' : kind as MaterialRole };
     }
+    // A deck named 信息, 講章 or 講道 is the first session's sermon whatever the model says (11/29 青崇感恩節信息 went to the second).
+    if (decision.session === 2 && classifyFile(entry.name, entry.mimeType) === 'sermonSlides' && !isSecondSessionFile(entry.name)) decision = { ...decision, session: 1, role: 'sermonSlides' };
     if (decision.role === 'other' || decision.session === null) continue;
     const session = sessions[decision.session - 1];
     if (decision.role !== 'slides' && decision.title) session.title = decision.title;
