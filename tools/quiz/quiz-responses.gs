@@ -6,6 +6,7 @@
  * 每份回覆送：姓名、所屬小組、分數、滿分、時間。每一題選了什麼不送。
  *
  * 指令碼屬性：QUIZ_FOLDERS = 資料夾 ID，多個用逗號隔開 (不寫在公開的程式碼裡)。
+ * QUIZ_TRIAL = 試用的表單和日期 (選填)。
  * 第一次執行 installQuiz()：每 5 分鐘讀最近兩天有新回覆的表單，每天凌晨 3 點把今年的整份重讀一次。
  */
 const QUIZ_ENDPOINT = 'https://api.luminexhealthbiohack.com/api/integrations/quiz-form';
@@ -53,6 +54,9 @@ function quizForms() {
   };
   (PropertiesService.getScriptProperties().getProperty('QUIZ_FOLDERS') || '').split(',').map((id) => id.trim()).filter(Boolean)
     .forEach((id) => walk(DriveApp.getFolderById(id), 0));
+  // 試用：QUIZ_TRIAL = 表單ID=日期,表單ID=日期。1/1 前拿掉。
+  (PropertiesService.getScriptProperties().getProperty('QUIZ_TRIAL') || '').split(',').filter(Boolean)
+    .forEach((pair) => { const [id, date] = pair.trim().split('='); found.push({ id, date, title: `試用 ${date}` }); });
   return found;
 }
 

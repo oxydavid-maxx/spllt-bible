@@ -29,7 +29,7 @@ class QuizConfigurationTest(unittest.TestCase):
     def test_practice_forms_are_answer_links_only(self):
         env, status = self.read({'practiceForms': ['https://docs.google.com/forms/d/e/abc/viewform']})
         self.assertEqual(env, {'QINGMU_QUIZ_PRACTICE_FORMS': 'https://docs.google.com/forms/d/e/abc/viewform'})
-        self.assertIn('practice=1', status)
+        self.assertIn('practice=1 refresh=no', status)
         self.assertEqual(self.read({'practiceForms': ['https://example.com/x']}), ({}, 'INVALID_OPTIONAL_CONFIG'))
 
     def test_a_broken_file_turns_nothing_on(self):
@@ -39,3 +39,14 @@ class QuizConfigurationTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def test_refresh_url_is_the_owner_script_only(tmp_path):
+    import json
+    from quiz_config import read_quiz_environment
+    path = tmp_path / 'quiz.json'
+    path.write_text(json.dumps({'refreshUrl': 'https://script.google.com/macros/s/abc/exec'}), encoding='utf-8')
+    env, status = read_quiz_environment(path)
+    assert env == {'QINGMU_QUIZ_REFRESH_URL': 'https://script.google.com/macros/s/abc/exec'} and status.endswith('refresh=yes')
+    path.write_text(json.dumps({'refreshUrl': 'https://example.com/x'}), encoding='utf-8')
+    assert read_quiz_environment(path) == ({}, 'INVALID_OPTIONAL_CONFIG')
