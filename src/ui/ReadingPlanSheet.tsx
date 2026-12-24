@@ -178,7 +178,7 @@ function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, since = '', sta
               const passages = formatReferenceListZhTw(day.references);
               const month = day.date.slice(0, 7);
               const quiz = quizDays?.[day.date];
-              const missing = !quizOn || !onlyLeft ? '' : !day.completed && quiz?.status === 'open' ? '都還沒' : !day.completed ? '還沒按完成' : '還沒答';
+              const missing = !quizOn || !onlyLeft ? '' : !day.completed && quiz?.status === 'open' ? '都還沒' : !day.completed ? '還沒按完成' : '還沒答題';
               const spoken = `${day.date} ${passages}${isToday ? ' 今天' : ''}${day.completed ? ' 已完成' : ''}${quiz?.status === 'answered' ? ` 答題${quiz.score === null ? '答過了' : ` ${quiz.score} 分`}` : quiz ? ' 還沒答題' : ''}`;
               return [
                 ...(index === 0 || listed[index - 1].date.slice(0, 7) !== month ? [<Text key={month} accessibilityRole="header" style={styles.month}>{`${Number(month.slice(5))} 月`}</Text>] : []),

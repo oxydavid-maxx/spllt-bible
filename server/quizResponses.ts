@@ -335,7 +335,7 @@ export function quizPointsMonth(db: DatabaseSync, memberId: string, me: Me, mont
 /** A member without the invitation code: the days they read, and every other number empty. */
 export function ownLeaves(db: DatabaseSync, memberId: string, today: string): QuizPointsMonth | null {
   const all = quizPointsMonth(db, memberId, { name: '', group: null }, today.slice(0, 7), today);
-  return all && { ...all, days: {}, church: [], people: { total: 0, trend: [], months: [] }, forest: { points: [], mine: null }, reading: { myPoints: 0, groupPoints: null, days: {}, devotions: 0 } as unknown as QuizPointsMonth['reading'] };
+  return all && { ...all, days: {}, church: [], people: { total: 0, trend: [], months: [] }, forest: { points: [], mine: null, kinds: [] }, reading: { myPoints: 0, groupPoints: null, days: {}, devotions: 0 } as unknown as QuizPointsMonth['reading'] };
 }
 
 /** 好友: each friend's points since 1 January and the line they make, never a day's own score to look at. */
@@ -367,13 +367,31 @@ function forestSalt(db: DatabaseSync): string {
   db.prepare('INSERT OR IGNORE INTO church_facts(name, value) VALUES(?, ?)').run('forest', randomBytes(16).toString('hex'));
   return (db.prepare('SELECT value FROM church_facts WHERE name = ?').get('forest') as { value: string }).value;
 }
+/**
+ * One kind of tree for each group (src/ui/watercolor/treeKinds.ts), drawn by lot (光佑 2026-12-24 「抽籤」): the secret order
+ * above is the draw. A group keeps the kind it drew when the form's list changes; a new group takes one nobody has.
+ */
+const TREE_KIND_COUNT = 27;
+function treeKinds(db: DatabaseSync, keys: readonly string[]): number[] {
+  const kept = new Map((db.prepare("SELECT substr(name, 6) AS key, value FROM church_facts WHERE name LIKE 'tree:%'").all() as Array<{ key: string; value: string }>).map((row) => [row.key, Number(row.value)]));
+  const taken = new Set(kept.values());
+  return keys.map((key, index) => {
+    const own = kept.get(key);
+    if (own !== undefined) return own;
+    let kind = index % TREE_KIND_COUNT;
+    for (let tried = 0; taken.has(kind) && tried < TREE_KIND_COUNT; tried += 1) kind = (kind + 1) % TREE_KIND_COUNT;
+    taken.add(kind);
+    db.prepare('INSERT OR IGNORE INTO church_facts(name, value) VALUES(?, ?)').run(`tree:${key}`, String(kind));
+    return kind;
+  });
+}
 function forestOf(db: DatabaseSync, group: string | null, groups: WholeYear['groups'], today: string): QuizPointsMonth['forest'] {
   const newest = db.prepare("SELECT groups_json FROM church_forms WHERE task_date <= ? AND posted_at IS NOT NULL AND groups_json <> '[]' ORDER BY task_date DESC LIMIT 1").get(today) as { groups_json: string } | undefined;
   const keys = [...new Set((newest ? JSON.parse(newest.groups_json) as string[] : []).map(groupKey))].filter((key) => key && !key.startsWith(NO_GROUP) && key !== YOUTH_GROUP)
     .map((key) => ({ key, place: createHmac('sha256', forestSalt(db)).update(key).digest('hex') })).sort((one, two) => one.place < two.place ? -1 : 1).map(({ key }) => key);
   if (newest) keys.push(YOUTH_GROUP);
   const mine = group === null ? -1 : keys.indexOf(groupKey(group));
-  return { points: keys.map((key) => sum(groups.get(key) ?? [])), mine: mine < 0 ? null : mine };
+  return { points: keys.map((key) => sum(groups.get(key) ?? [])), mine: mine < 0 ? null : mine, kinds: treeKinds(db, keys) };
 }
 
 /** 舊版相容: 讀經積分 as the 2026-12-24 preview build reads it. */

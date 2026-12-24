@@ -39,6 +39,12 @@ export interface MemberAccess {
  */
 export const JOIN_SCREEN_HEADER = 'x-qingmu-join-screen';
 
+/**
+ * Sent by an app with the 2027 答題 (光佑 2026-12-24: 「要回到大家使用的版本，不是我的測試版」). Before the launch, a tester
+ * whose app does not send it is running the version everybody has, and is shown what everybody sees.
+ */
+export const QUIZ_2027_HEADER = 'x-qingmu-quiz-2027';
+
 export const LEGACY_ACCESS: MemberAccess = Object.freeze({ joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: false, previewUpdates: false, tester: false }) as MemberAccess;
 
 const TABS: readonly AppTab[] = ['announcements', 'reader', 'quiz', 'progress'];
@@ -256,7 +262,7 @@ export interface QuizPointsMonth {
   /** Days read since 1 January. */
   leaves: { mine: number; group: number };
   /** Every small group's points, without names, always in the same order; `mine` is the viewer's own place. */
-  forest: { points: number[]; mine: number | null };
+  forest: { points: number[]; mine: number | null; /** Each one's kind of tree, drawn by lot once and kept. Empty from an older server. */ kinds: number[] };
   /** 讀經積分 earned up to the end of 2026: what the paper exchange still counts. Null from an older server. */
   points2026: number | null;
   /** 舊版相容: read by the 2026-12-24 preview build. */
@@ -301,7 +307,7 @@ export function readQuizPointsMonth(value: unknown): QuizPointsMonth | null {
       months: listOf(people?.months, (one) => { const count = amount(one.people); return typeof one.month === 'string' && count !== null ? { month: one.month, people: count } : null; }) },
     leaves: { mine: amount(leaves?.mine) ?? 0, group: amount(leaves?.group) ?? 0 },
     points2026: amount(item.points2026),
-    forest: { points, mine: mine !== null && mine >= 0 && mine < points.length ? mine : null },
+    forest: { points, mine: mine !== null && mine >= 0 && mine < points.length ? mine : null, kinds: Array.isArray(forest?.kinds) ? forest.kinds.map((one) => amount(one) ?? 0) : [] },
     reading: { myPoints: amount(reading.myPoints) ?? 0, groupPoints: amount(reading.groupPoints), devotions: amount(reading.devotions) ?? 0,
       days: Object.fromEntries(Object.entries(readingDays).map(([date, day]) => [date, { read: record(day)?.read === true, devotion: record(day)?.devotion === true }])) },
   };

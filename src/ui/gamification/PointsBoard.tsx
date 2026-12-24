@@ -108,15 +108,17 @@ const Month = memo(function Month({ month, today, who, view, failed, onMonth, on
 
 const Grown = memo(function Grown({ view, who, onExport }: { view: QuizPointsMonth; who: BoardWho; onExport: () => void }) {
   const mine = useMemo(() => fruitSizes(view.trend.mine), [view.trend.mine]), ours = useMemo(() => fruitSizes(view.trend.group, 40), [view.trend.group]);
+  // The group's own kind of tree on all three; an older server sends none, and its order was drawn by lot too.
+  const kind = view.forest.mine === null ? undefined : view.forest.kinds[view.forest.mine] ?? view.forest.mine;
   const title = who === 'me' ? '我的枝子' : who === 'group' ? `${view.group?.replace(/小組$/, '')}的樹` : '全教會的森林';
   return <View style={styles.card}>
     <View style={styles.row}>
       <Text accessibilityRole="header" style={styles.title}>{title}</Text>
       {who === 'me' ? <Pressable accessibilityRole="button" accessibilityLabel="匯出讀經卡" hitSlop={8} onPress={onExport} style={styles.link}><Text style={styles.linkText}>匯出讀經卡 ›</Text></Pressable> : <Text style={styles.legend}>{view.today.slice(0, 4)}</Text>}
     </View>
-    {who === 'me' ? <BranchArt daysRead={view.leaves.mine} scores={mine} /> : <View style={styles.art}>{ who === 'group' ? <TreeArt name={view.group ?? ''} points={view.groupPoints ?? 0} daysRead={view.leaves.group} scores={ours} />
-      : <ForestArt points={view.forest.points} mine={view.forest.mine} name={view.group} />}</View>}
-    <Text style={[styles.legend, who !== 'me' && styles.under]}>{who === 'me' ? `葉子：讀經 ${view.leaves.mine} 天　果子：答題 ${mine.length} 天，越高分越大` : who === 'group' ? '樹：小組一共幾分　葉子：大家讀經\n果子：一天一顆，那天分數越高越大' : '一棵是一個小組，分數越高，樹越高'}</Text>
+    {who === 'me' ? <BranchArt daysRead={view.leaves.mine} scores={mine} kind={kind} /> : <View style={styles.art}>{ who === 'group' ? <TreeArt name={view.group ?? ''} points={view.groupPoints ?? 0} daysRead={view.leaves.group} myDays={view.leaves.mine} scores={ours} kind={kind} />
+      : <ForestArt points={view.forest.points} mine={view.forest.mine} kinds={view.forest.kinds} name={view.group} />}</View>}
+    <Text style={[styles.legend, who !== 'me' && styles.under]}>{who === 'me' ? `葉子：讀經 ${view.leaves.mine} 天　果子：答題 ${mine.length} 天，越高分越大` : who === 'group' ? '樹：小組一共幾分　葉子：大家讀經\n果子：一天一顆，那天分數越高越大' : '一棵是一個小組，分數越高，葉子和果子越多'}</Text>
   </View>;
 });
 

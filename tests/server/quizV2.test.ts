@@ -37,7 +37,7 @@ function setup(options: { testers?: string[]; now?: string } = {}) {
   let clock = new Date(options.now ?? '2026-12-08T02:00:00Z');
   const api = createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: ['admin'], now: () => clock, quizFetch,
     quiz: { testerMemberIds: options.testers ?? MEMBERS, launched: false } });
-  const call = (memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const call = (memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'x-qingmu-quiz-2027': '1', 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const at = (iso: string) => { clock = new Date(iso); };
   const today = () => new Date(clock.getTime() + 8 * 3_600_000).toISOString().slice(0, 10);
   const setForm = (date = today()) => call('admin', 'PUT', `/api/admin/quiz-forms/${date}`, { url: `${FORM}viewform` });

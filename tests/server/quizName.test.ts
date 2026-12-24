@@ -11,7 +11,7 @@ function setup() {
   databases.push(db);
   let clock = new Date('2026-12-14T02:00:00Z');
   const api = createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: [], now: () => clock, quiz: { testerMemberIds: ['tester'], launched: false } });
-  const call = (memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const call = (memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'x-qingmu-quiz-2027': '1', 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   return { db, call, at: (iso: string) => { clock = new Date(iso); } };
 }
 type Setting = { identity: { name: string }; nameChangeFrom: string | null };

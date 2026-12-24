@@ -31,7 +31,7 @@ function setup() {
   };
   const api = createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: ['admin'], now: () => new Date('2026-12-08T02:00:00Z'), quizFetch,
     quiz: { testerMemberIds: ['tester', 'admin'], launched: false, inviteCode: 'test-only-code' } });
-  const call = (memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const call = (memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'x-qingmu-quiz-2027': '1', 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   return { call, setForm: (html: string) => { formHtml = html; return call('admin', 'PUT', '/api/admin/quiz-forms/2026-12-08', { url: `${FORM}viewform?usp=sf_link` }); } };
 }
 
