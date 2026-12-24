@@ -42,8 +42,10 @@ it('seeks to the assigned first verse before play, resumes pause, stops at the l
   await mount(); await press();
   expect(native.player.calls.slice(-2)).toEqual(['seek:8', 'play']);
   expect(native.player.seekTo).toHaveBeenCalledWith(8, 0, 0);
+  // The speaker is woken in silence first, then the verse is read from its start (speakerWake.ts).
+  await tick(8.4); expect(native.player.seekTo).toHaveBeenCalledTimes(2); expect(native.player.volume).toBe(1);
   await tick(12); await press(); await tick(12); await press();
-  expect(native.player.currentTime).toBe(12); expect(native.player.seekTo).toHaveBeenCalledTimes(1);
+  expect(native.player.currentTime).toBe(12); expect(native.player.seekTo).toHaveBeenCalledTimes(2);
   await tick(19.99); expect(native.player.playing).toBe(true); expect(context.onPlaybackEnded).not.toHaveBeenCalled();
   await tick(20); expect(native.player.playing).toBe(false);
   await tick(20.4, { didJustFinish: true });

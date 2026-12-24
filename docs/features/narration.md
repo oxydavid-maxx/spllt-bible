@@ -39,6 +39,8 @@
 - 播放鍵一律操作同一顆播放器，換章只是換音源，不會整顆重建，所以「播 A → 播 B → 回頭播 A」不會壞掉（`src/services/expoAudioPlayback.ts` 的 ownership 設計，見 `tests/services/chapterAudioOwnership.test.ts`）。
 - 切換章節、切換譯本、登出、帳號過期都會捨棄還在進行中的舊查詢結果，不會把舊章節的答案套用到新章節上（`ChapterAudioControls.tsx` 的 selection key/auth epoch 比對）。
 
+- 第一個字 (2026-12-24)：和合本的錄音 0.15 秒就開口，手機喇叭或耳機醒來要零點幾秒，「啟示錄」的「啟」會聽不到。自己按 ▶ 從章首開始時，先無聲播 0.3 秒叫醒喇叭，再從頭念 (`src/services/speakerWake.ts`)。接著念的下一章喇叭已經醒著，不做。不管怎麼結束，音量一定會回來。
+
 ### 連讀（連續播放到下一章）
 
 來源：`src/services/readerAutoplayController.ts`、`src/services/readerAutoplayPreferences.ts`、`src/ui/YouVersionReader.tsx`
