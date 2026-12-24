@@ -1,4 +1,4 @@
-import { AppState, Pressable, StyleSheet, Text, View, type ScrollView } from 'react-native';
+import { Alert, AppState, Pressable, StyleSheet, Text, View, type ScrollView } from 'react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { runtimeConfig } from '../../src/config/runtime';
@@ -11,15 +11,18 @@ import { ActionSheet } from '../../src/ui/gamification/ActionSheet';
 import { FriendQrPanel } from '../../src/ui/gamification/FriendQrPanel';
 import { PeopleList } from '../../src/ui/gamification/PeopleList';
 import { RedemptionList } from '../../src/ui/gamification/RedemptionList';
-import { GroupPrizeCard, GroupReadingCard } from '../../src/ui/gamification/GroupReadingCard';
-import { GroupAnswerSection } from '../../src/ui/gamification/GroupAnswerCard';
+import { GroupReadingCard } from '../../src/ui/gamification/GroupReadingCard';
 import { useAccessSnapshot, useQuizClient } from '../../src/ui/quiz/accessStore';
 import { PointsBoard } from '../../src/ui/gamification/PointsBoard';
+import { FriendScore } from '../../src/ui/gamification/FriendScore';
+import { useReadingCardExport } from '../../src/ui/gamification/useReadingCardExport';
+import type { QuizFriend } from '../../src/domain/quiz';
+import { QuizGroupAsk } from '../../src/ui/quiz/QuizGroupAsk';
 import { useDayQuiz } from '../../src/ui/quiz/useDayQuiz';
 import { ScoreHistoryCard } from '../../src/ui/gamification/ScoreHistoryCard';
 import { DevotionTodayButton } from '../../src/ui/gamification/DevotionTodayButton';
 import { createDevotionClient, type Congregation, type GroupReading, type ScoreHistory } from '../../src/services/devotionClient';
-import { consumeOpenAllScores, subscribeOpenAllScores } from '../../src/services/allScoresRequest';
+import { consumeOpenAllScores, requestOpenAllScores, subscribeOpenAllScores } from '../../src/services/allScoresRequest';
 import { ScoreProfile } from '../../src/ui/gamification/ScoreProfile';
 import { RewardPicker } from '../../src/ui/gamification/RewardPicker';
 import { useCongregation } from '../../src/ui/congregation/congregationStore';
@@ -44,12 +47,50 @@ import { buildReadingCardHtml, readingCardFileName, type ReadingCardScope } from
 import { loadReadingCardSnapshot } from '../../src/services/readingCardSnapshot';
 import { shareReadingCard } from '../../src/ui/readingCardShare';
 import { dayState, defaultSelectedDate, monthCells, readingDaysRange, shiftMonth, type CalendarDay } from '../../src/ui/gamification/readingCalendarModel';
-import { consumeOpenFriendsList, subscribeFriendAdded, subscribeOpenFriendsList, type FriendAddedEvent } from '../../src/services/friendPush';
+import { consumeOpenFriendsList, requestOpenFriendsList, subscribeFriendAdded, subscribeOpenFriendsList, type FriendAddedEvent } from '../../src/services/friendPush';
 
 // Prizes and redemptions are kept in the Google Sheet (維護者 2026-10-17): no 管理獎品 or 現場兌換 here.
 type Sheet = 'menu' | 'qr' | 'scan' | 'rewards' | 'redemptions' | null;
 
+/**
+ * 積分. A member with 答題 (光佑 2026-12-24) has one screen that asks the server one question; 好友 opens the full page's
+ * list and 自己 there comes back. Everyone else has the page as it was, until 答題 is for everyone.
+ */
 export default function ProgressScreen() {
+  const quizOn = useAccessSnapshot().access.quiz;
+  const [lists, setLists] = useState(false);
+  const openLists = useCallback(() => setLists(true), []);
+  // Every visit starts on the one screen again, unless a list was asked for on the way here.
+  useFocusEffect(useCallback(() => () => setLists(false), []));
+  if (!quizOn) return <FullProgress />;
+  return lists ? <FullProgress onMine={() => setLists(false)} /> : <MyPoints onLists={openLists} />;
+}
+
+function MyPoints({ onLists }: { onLists: () => void }) {
+  const today = taipeiDate();
+  const [focused, setFocused] = useState(false);
+  // 好友 here, 「全體 (管理)」 on 我的帳戶 and a friend's notification leave a request; the full page answers it.
+  useFocusEffect(useCallback(() => {
+    setFocused(true);
+    if (consumeOpenFriendsList()) { requestOpenFriendsList(); onLists(); }
+    if (consumeOpenAllScores()) { requestOpenAllScores(); onLists(); }
+    return () => setFocused(false);
+  }, [onLists]));
+  useEffect(() => { const stops = [subscribeOpenFriendsList(onLists), subscribeOpenAllScores(onLists)]; return () => stops.forEach((stop) => stop()); }, [onLists]);
+  const quiz = useDayQuiz(today, false);
+  const card = useReadingCardExport(today);
+  // Covered in the app switcher, as the full page is.
+  const [front, setFront] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
+  useEffect(() => { const listener = AppState.addEventListener('change', (state) => setFront(state === 'active')); return () => listener.remove(); }, []);
+  return <View style={styles.screen} accessibilityElementsHidden={!front} importantForAccessibility={front ? 'auto' : 'no-hide-descendants'}><PointsBoard client={useQuizClient()} today={today} active={focused} checked={quiz.checked} onExport={card.open}
+    onOpenDay={(date) => { setSelectedReadingDate(date); router.navigate('/reader'); }} />
+    {card.sheet}
+    <QuizGroupAsk quiz={quiz} />
+    {!front ? <View pointerEvents="auto" style={styles.inactiveCover} /> : null}</View>;
+}
+
+/** `onMine`: opened from the one-screen page for a list; 自己 goes back to it, and the old 自己 is never drawn. */
+function FullProgress({ onMine }: { onMine?: () => void }) {
   const congregation = useCongregation();
   // Where the member counts (青年/主堂). The 團體 card and the prize picker can look at the other side; each
   // opening starts on this one (維護者 2026-10-20). Null while unknown: the first-run choice is then on screen.
@@ -219,7 +260,7 @@ export default function ProgressScreen() {
     setSheet(preserveScanner ? 'scan' : null);
     if (!preserveView) {
       setProfileStale(Boolean(ownProfile)); setRewards(null); setRedemptions([]); setPrimaryReady(Boolean(ownProfile));
-      setShelfRewards(null); setGroupReading(null); setGroupPrizes(null); groupCache.current.clear(); otherRewardsCache.current.clear(); setGroupTapped(null); setGroupMonthFrom(null); setGroupMonthFailed(null); setScoreHistory(null);
+      setShelfRewards(null); setGroupReading(null); groupCache.current.clear(); otherRewardsCache.current.clear(); setGroupTapped(null); setGroupMonthFrom(null); setGroupMonthFailed(null); setScoreHistory(null);
     }
     if (!preserveScanner) { scannerActivityRequest.current = null; resumeScannerAfterActivity.current = false; }
   }, [client, session, stopPrefetch]);
@@ -369,6 +410,7 @@ export default function ProgressScreen() {
   }, [client, session, focused, primaryReady, secondaryRefresh, isViewLive]);
 
   const chooseScope = async (nextScope: ScoreScope) => {
+    if (nextScope === 'me' && onMine) { onMine(); return; }
     if (!client || !session || !focusedRef.current || !appActive.current || (nextScope === scope && !(nextScope !== 'me' && selected))) return;
     if (nextScope === 'all') {
       if (!capabilities?.canViewAllScores) { setError('此功能僅限管理者。'); return; }
@@ -444,11 +486,19 @@ export default function ProgressScreen() {
   const scanClaimed = (memberId: string) => {
     // Captured by the scanner that initiated the claim, not re-read when its response arrives.
     if (activeSheet.current !== 'scan' || sheetVersion.current !== scannerSheetVersion || !isViewLive(scannerViewGeneration)) return;
+    if (onMine) {
+      // Back to the list, with the new friend in it (光佑 2026-12-24).
+      requestGeneration.current += 1; stopPrefetch(); activeScope.current = 'friends'; activeMember.current = null;
+      setSheet(null); setScope('friends'); setSelected(null); setProfile(null); setAdded(true); void refreshFriends();
+      return;
+    }
     requestGeneration.current += 1; stopPrefetch(); activeScope.current = 'friends'; activeMember.current = memberId;
     setSheet(null); setScope('friends'); setSelected({ memberId, displayName: '好友', earnedTotal: 0 }); setProfile(null); void loadProfile(memberId, 'friends');
     // The list behind "返回清單" was never loaded on this path; read it now so the new friend is there.
     void refreshFriends();
   };
+  const [added, setAdded] = useState(false);
+  useEffect(() => { if (!added) return; const timer = setTimeout(() => setAdded(false), 4_000); return () => clearTimeout(timer); }, [added]);
   const beginScannerActivity = () => {
     const request = {}; const requestSession = session;
     scannerActivityRequest.current = request;
@@ -463,6 +513,19 @@ export default function ProgressScreen() {
       return current;
     };
   };
+  const closeProfile = () => { requestGeneration.current += 1; stopPrefetch(); activeMember.current = null; setBusy(false); setProfile(null); setSelected(null); };
+  const askRemoveFriend = () => { if (selected) Alert.alert(`移除${selected.displayName}？`, '你們會看不到對方的積分。', [{ text: '取消', style: 'cancel' }, { text: '移除好友', style: 'destructive', onPress: () => { void removeSelectedFriend(); } }]); };
+  // 好友 in the one-score page (光佑 2026-12-24): their 答題 points and lines, read once with the list.
+  const quizClient = useQuizClient();
+  const [quizFriends, setQuizFriends] = useState<QuizFriend[] | null>(null);
+  const [friendsFailed, setFriendsFailed] = useState(false), [friendsAsked, setFriendsAsked] = useState(0);
+  useEffect(() => {
+    if (!onMine || !quizClient || scope !== 'friends' || !focused) return;
+    let current = true;
+    quizClient.getFriends().then((value) => { if (current) { setQuizFriends(value); setFriendsFailed(false); } }, () => { if (current) setFriendsFailed(true); });
+    return () => { current = false; };
+  }, [onMine, quizClient, scope, focused, people, friendsAsked]);
+  const friendScores = useMemo(() => Object.fromEntries((quizFriends ?? []).map((friend) => [friend.memberId, friend.points])), [quizFriends]);
   const selectedRewardId = profile?.private?.targetReward?.rewardId ?? null;
   const setTarget = async (rewardId: string) => {
     if (!client || !session) return;
@@ -480,15 +543,7 @@ export default function ProgressScreen() {
   // 光佑 20261128「點擊青少或是主堂，按鈕反應很慢」: one request is 0.5 s or more, so each side and month read is kept
   // here and shown at once on the next tap (then read again), and the other side is read once the page has its own.
   const groupCache = useRef(new Map<string, GroupReading>());
-  // 答題 on (光佑 2026-12-13): 團體 shows 一起答題 (GroupAnswerSection, with its own one read) in the reading card's
-  // place, so the reading card's numbers are not asked for; the chart below gets its 答題｜讀經 from the history.
-  const quizOn = useAccessSnapshot().access.quiz;
-  const dayQuiz = useDayQuiz(today, false);
-  const quizClient = useQuizClient();
   const groupReadingAhead = useRef(new Set<string>());
-  // 團體獎 stays for a 青年 member with 答題 (光佑 2026-12-13 審查): the reading card's own read, my side, this month,
-  // of which only the prizes are drawn under 一起答題. 主堂 has no prizes, so nothing is read for it.
-  const [groupPrizes, setGroupPrizes] = useState<GroupReading | null>(null);
   // The month shown before a ‹ › tap whose numbers have not come yet; a failed read goes back to it.
   const [groupMonthFrom, setGroupMonthFrom] = useState<string | null>(null);
   const groupMonthFromRef = useRef(groupMonthFrom); groupMonthFromRef.current = groupMonthFrom;
@@ -516,7 +571,7 @@ export default function ProgressScreen() {
   }, [client, session, scope, hasOwnPrivateProfile, focused, primaryReady, secondaryRefresh, isViewLive]);
 
   useEffect(() => {
-    if (!devotionClient || !session || !focused || !primaryReady || scope !== 'me' || quizOn) return;
+    if (!devotionClient || !session || !focused || !primaryReady || scope !== 'me') return;
     let active = true; const generation = viewGeneration.current;
     // The member's own side asks without naming it, as before (and as an older server understands).
     const asked = groupSide;
@@ -550,14 +605,7 @@ export default function ProgressScreen() {
       if (asked) setGroupFailed(asked);
     });
     return () => { active = false; };
-  }, [devotionClient, session, scope, focused, primaryReady, secondaryRefresh, groupMonth, groupSide, isViewLive, ownSide, groupTaps, quizOn]);
-  useEffect(() => {
-    if (!devotionClient || !session || !focused || !primaryReady || scope !== 'me' || !quizOn || ownSide !== 'youth') return;
-    let active = true; const generation = viewGeneration.current;
-    // A read that fails leaves what is on screen (nothing, the first time), as the reading card's own first read does.
-    void devotionClient.getGroupReading(today.slice(0, 7)).then((value) => { if (active && isViewLive(generation)) setGroupPrizes(value); }).catch(() => undefined);
-    return () => { active = false; };
-  }, [devotionClient, session, scope, focused, primaryReady, secondaryRefresh, isViewLive, ownSide, quizOn, today]);
+  }, [devotionClient, session, scope, focused, primaryReady, secondaryRefresh, groupMonth, groupSide, isViewLive, ownSide, groupTaps]);
   const viewGroup = (side: Congregation) => { setGroupFailed(null); setGroupMonthFailed(null); setGroupTapped(side); setGroupSide(side === ownSide ? null : side); setGroupTaps((taps) => taps + 1); };
   // After a change of side (here, on 我的帳戶, or on another phone) the page reads everything again for the new
   // side: its group numbers, its prizes, and the profile, whose target from the side left behind is gone.
@@ -708,20 +756,23 @@ export default function ProgressScreen() {
     }
   };
   if (!session) return <View style={styles.screen}><Text style={styles.title}>積分</Text><Text style={styles.note}>請先登入以查看積分。</Text></View>;
-  // 答題 on (光佑 2026-12-24): the whole of 自己 is one screen; 好友 keeps the list below, and 自己 there comes back.
-  if (quizOn && scope === 'me') return <PointsBoard client={quizClient} today={today} active={focused && appForeground} onOpenQuiz={dayQuiz.openDate}
-    onOpenReading={(date) => { setSelectedReadingDate(date); router.navigate('/reader'); }} onFriends={() => void chooseScope('friends')} />;
   const ownProfile = profile?.memberId === session.memberId ? profile : null;
   const showingProfile = scope !== 'me' && selected && profile;
   return <View style={styles.screen} accessibilityElementsHidden={!appForeground} importantForAccessibility={appForeground ? 'auto' : 'no-hide-descendants'}>
-    <View style={styles.scopeHeader}><View style={styles.scopes}>{(['me', 'friends', ...(scope === 'all' ? ['all'] : [])] as ScoreScope[]).map((item) => <Pressable key={item} accessibilityRole="tab" accessibilityState={{ selected: scope === item }} accessibilityLabel={item === 'me' ? '自己' : item === 'friends' ? '好友' : '全體 (管理)'} onPress={() => void chooseScope(item)} style={[styles.scope, scope === item && styles.scopeActive]}><Text style={[styles.scopeText, scope === item && styles.scopeTextActive]}>{item === 'me' ? '自己' : item === 'friends' ? '好友' : '全體 (管理)'}</Text></Pressable>)}</View><Pressable accessibilityRole="button" accessibilityLabel="開啟積分操作" onPress={() => setSheet('menu')} style={styles.menu}><Text style={styles.menuText}>⋯</Text></Pressable></View>
+    {onMine ? <View style={styles.listHeader}>
+      <Pressable accessibilityRole="button" accessibilityLabel={selected ? '回到清單' : '回到積分'} hitSlop={8} onPress={selected ? closeProfile : onMine} style={styles.listBack}><Text numberOfLines={1} style={styles.listTitle}>{`‹ ${selected ? selected.displayName : scope === 'all' ? '全體 (管理)' : '好友'}`}</Text></Pressable>
+      {selected && scope === 'friends' ? <Pressable accessibilityRole="button" accessibilityLabel="移除好友" onPress={askRemoveFriend} style={styles.menu}><Text style={styles.menuText}>⋯</Text></Pressable>
+        : selected || scope === 'all' ? null : <Pressable accessibilityRole="button" accessibilityLabel="加好友" onPress={openQrSheet} style={styles.addFriend}><Text style={styles.addFriendText}>＋ 加好友</Text></Pressable>}
+    </View> : <View style={styles.scopeHeader}><View style={styles.scopes}>{(['me', 'friends', ...(scope === 'all' ? ['all'] : [])] as ScoreScope[]).map((item) => <Pressable key={item} accessibilityRole="tab" accessibilityState={{ selected: scope === item }} accessibilityLabel={item === 'me' ? '自己' : item === 'friends' ? '好友' : '全體 (管理)'} onPress={() => void chooseScope(item)} style={[styles.scope, scope === item && styles.scopeActive]}><Text style={[styles.scopeText, scope === item && styles.scopeTextActive]}>{item === 'me' ? '自己' : item === 'friends' ? '好友' : '全體 (管理)'}</Text></Pressable>)}</View><Pressable accessibilityRole="button" accessibilityLabel="開啟積分操作" onPress={() => setSheet('menu')} style={styles.menu}><Text style={styles.menuText}>⋯</Text></Pressable></View>}
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}{busy ? <Text style={styles.note}>載入中…</Text> : null}
+    {added ? <Text accessibilityLiveRegion="polite" style={styles.added}>✓ 已經是你的好友</Text> : null}
     {/* A number with no note beside it claims to be current. This one is not. */}
     {profileStale && ownProfile ? <Text style={styles.stale}>目前顯示上次的積分，還沒連上更新</Text> : null}
-    {scope === 'me' && !ownProfile ? <View style={styles.noteBox}><Text style={styles.note}>正在載入你的積分。</Text></View> : null}
-    {scope !== 'me' ? <View style={showingProfile ? styles.hiddenList : styles.listSurface}><PeopleList people={people} showRank={scope === 'all'} showCongregation={scope === 'all'} showClient={scope === 'all'} onSelect={openProfile} /></View> : null}
-    {showingProfile ? <><Pressable accessibilityRole="button" accessibilityLabel="返回積分清單" onPress={() => { requestGeneration.current += 1; stopPrefetch(); activeMember.current = null; setBusy(false); setProfile(null); setSelected(null); }} style={styles.back}><Text style={styles.backText}>‹ 返回清單</Text></Pressable><ScoreProfile profile={profile} onChartChange={loadProfileChart} /></> : null}
-    {scope === 'me' && ownProfile ? <ScoreProfile
+    {scope === 'me' && (!ownProfile || onMine) ? <View style={styles.noteBox}><Text style={styles.note}>{onMine ? '正在載入名單。' : '正在載入你的積分。'}</Text></View> : null}
+    {scope !== 'me' ? <View style={showingProfile ? styles.hiddenList : styles.listSurface}><PeopleList people={people} showRank={scope === 'all'} showCongregation={scope === 'all'} showClient={scope === 'all'} scores={onMine && scope === 'friends' ? friendScores : undefined} onSelect={openProfile} /></View> : null}
+    {onMine && scope === 'friends' && selected ? <FriendScore friend={quizFriends?.find((friend) => friend.memberId === selected.memberId) ?? null} today={today} failed={friendsFailed} onRetry={() => { setFriendsFailed(false); setFriendsAsked((count) => count + 1); }} />
+      : showingProfile ? <>{onMine ? null : <Pressable accessibilityRole="button" accessibilityLabel="返回積分清單" onPress={closeProfile} style={styles.back}><Text style={styles.backText}>‹ 返回清單</Text></Pressable>}<ScoreProfile profile={profile} onChartChange={loadProfileChart} /></> : null}
+    {scope === 'me' && ownProfile && !onMine ? <ScoreProfile
       profile={ownProfile}
       scrollRef={pageScroll}
       showChartViewToggle={false}
@@ -756,14 +807,11 @@ export default function ProgressScreen() {
             {completion.syncError ? <Text accessibilityRole="alert" style={styles.stale}>{completion.record.syncStatus === 'SAVE_FAILED' && !completion.retryable ? '完成記錄無法同步，本機完成狀態仍保留。' : '同步遇到問題，完成狀態已保留，連線後會重試。'}</Text> : null}
           </View>}
         />
-        {groupReading || ownSide || quizOn ? <>
+        {groupReading || ownSide ? <>
           <SectionHeader title="團體" />
           {/* Where I count, said once with its own 改 (維護者 2026-10-20): a wrong side shows up here, in the numbers. */}
           {ownSide ? <CongregationLineView variant="points" congregation={congregation} /> : null}
-          {quizOn ? <>
-            <GroupAnswerSection client={quizClient} own={ownSide} today={today} firstMonth={groupFirstMonth} active={focused && primaryReady && appForeground} refreshKey={secondaryRefresh} />
-            {ownSide === 'youth' && groupPrizes?.scope === 'youth' ? <GroupPrizeCard view={groupPrizes} /> : null}
-          </> : groupReading ? <GroupReadingCard
+          {groupReading ? <GroupReadingCard
             view={groupReading}
             own={ownSide}
             onView={ownSide ? viewGroup : undefined}
@@ -800,16 +848,17 @@ export default function ProgressScreen() {
     <CompletionAwardFeedback event={completionAward} onFinished={(operationId) => setCompletionAward((current) => current?.operationId === operationId ? null : current)} />
     <ReadingCardExportSheet visible={exportOpen} today={today} busy={exportBusy} error={exportError} onExport={period => { void exportReadingCard(period); }} onClose={closeExport} />
     <ReadingPlanSheet visible={planOpen} onClose={() => setPlanOpen(false)} onSelectDate={date => { setSelectedReadingDate(date); router.replace('/reader'); }} />
-    <ActionSheet visible={sheet === 'menu'} title="積分操作" dismissOnOutsideTap onClose={() => setSheet(null)} actions={[{ label: '我的好友 QR', onPress: openQrSheet }, { label: '掃描好友 QR', onPress: () => setSheet('scan') }, { label: '我的領取紀錄', onPress: () => { void loadRedemptions(); } }, ...(scope === 'friends' && selected ? [{ label: '移除好友', destructive: true, onPress: () => { void removeSelectedFriend(); } }] : [])]} />
-    <ActionSheet visible={sheet === 'qr'} title="我的好友 QR" dismissOnOutsideTap onClose={closeQrSheet}>
+    <ActionSheet visible={sheet === 'menu'} title="積分操作" dismissOnOutsideTap onClose={() => setSheet(null)} actions={[{ label: '我的好友 QR', onPress: openQrSheet }, { label: '掃描好友 QR', onPress: () => setSheet('scan') }, ...(onMine ? [] : [{ label: '我的領取紀錄', onPress: () => { void loadRedemptions(); } }]), ...(scope === 'friends' && selected ? [{ label: '移除好友', destructive: true, onPress: () => { void removeSelectedFriend(); } }] : [])]} />
+    <ActionSheet visible={sheet === 'qr'} title={onMine ? '加好友' : '我的好友 QR'} dismissOnOutsideTap onClose={closeQrSheet}>
       {friendNotice ? <View accessible accessibilityLabel={`✓ ${friendNotice} 已加你為好友`} accessibilityLiveRegion="polite" style={styles.friendNotice}>
         <View style={styles.friendTick}><Text style={styles.friendTickText}>✓</Text></View>
         <Text style={styles.friendNoticeText}>{`${friendNotice} 已加你為好友`}</Text>
       </View> : null}
-      <FriendQrPanel client={client!} mode="show" />
+      <FriendQrPanel client={client!} mode="show" plain={Boolean(onMine)} />
       {friendNotice ? <Text style={[styles.note, styles.friendNoticeHint]}>名單已經更新，可以關掉了</Text> : null}
+      {onMine ? <Pressable accessibilityRole="button" accessibilityLabel="掃朋友的 QR code" onPress={() => setSheet('scan')} style={styles.scanFriend}><Text style={styles.scanFriendText}>掃朋友的 QR code</Text></Pressable> : null}
     </ActionSheet>
-    <ActionSheet visible={sheet === 'scan'} title="掃描好友 QR" onClose={() => setSheet(null)}><FriendQrPanel client={client!} mode="scan" onClaimed={scanClaimed} onActivityStart={beginScannerActivity} /></ActionSheet>
+    <ActionSheet visible={sheet === 'scan'} title={onMine ? '掃朋友的 QR code' : '掃描好友 QR'} onClose={() => setSheet(null)}><FriendQrPanel client={client!} mode="scan" plain={Boolean(onMine)} onClaimed={scanClaimed} onActivityStart={beginScannerActivity} /></ActionSheet>
     <ActionSheet visible={sheet === 'rewards'} title="選擇目標獎品" dismissOnOutsideTap onClose={() => setSheet(null)}><RewardPicker own={pickerOwn} viewing={rewardSide ?? pickerOwn} ownRewards={rewards ?? shelfRewards ?? []} otherRewards={otherRewards} otherFailed={otherRewardsFailed} selectedRewardId={selectedRewardId} onView={(side) => { void viewRewards(side); }} onSelect={(rewardId) => void setTarget(rewardId)} /></ActionSheet>
     <ActionSheet visible={sheet === 'redemptions'} title="領取紀錄" dismissOnOutsideTap onClose={() => setSheet(null)}><RedemptionList redemptions={redemptions} /></ActionSheet>
     {!appForeground ? <View testID="progress-inactive-cover" pointerEvents="auto" style={styles.inactiveCover} /> : null}
@@ -829,4 +878,7 @@ function SectionHeader({ title }: { title: string }) {
   return <View style={styles.section}><Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text><View style={styles.sectionRule} /></View>;
 }
 
-const styles = StyleSheet.create({ section: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingTop: theme.spacing.xs, paddingHorizontal: theme.spacing.xxs }, sectionTitle: { color: theme.colors.primary, fontSize: theme.type.body.size, fontWeight: '800' }, sectionRule: { flex: 1, height: 2, borderRadius: 1, backgroundColor: theme.colors.primary }, dayActions: { flexDirection: 'row', gap: theme.spacing.sm }, screen: { flex: 1, backgroundColor: theme.colors.background, paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md }, inactiveCover: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.background }, title: { color: theme.colors.ink, fontSize: theme.type.display.size, lineHeight: theme.type.display.line, fontWeight: '800' }, scopeHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginBottom: theme.spacing.md }, menu: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center' }, menuText: { color: theme.colors.ink, fontSize: 26 }, scopes: { flex: 1, flexDirection: 'row', gap: theme.spacing.xs }, scope: { flex: 1, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface }, scopeActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }, scopeText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '800' }, scopeTextActive: { color: theme.colors.white }, note: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line }, noteBox: { padding: theme.spacing.lg, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface }, completionAction: { gap: theme.spacing.xs }, listSurface: { flex: 1 }, hiddenList: { display: 'none' }, error: { color: theme.colors.accent, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, marginBottom: theme.spacing.sm }, stale: { color: theme.colors.muted, fontSize: theme.type.caption.size, marginBottom: theme.spacing.sm }, back: { minHeight: theme.control.tap, justifyContent: 'center' }, backText: { color: theme.colors.primary, fontSize: theme.type.body.size, fontWeight: '800' }, friendNotice: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, padding: theme.spacing.sm, borderRadius: theme.radius.card, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.primarySoft }, friendTick: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary }, friendTickText: { color: theme.colors.white, fontSize: theme.type.caption.size, fontWeight: '900' }, friendNoticeText: { flexShrink: 1, color: theme.colors.primary, fontSize: theme.type.body.size, fontWeight: '800' }, friendNoticeHint: { textAlign: 'center' } });
+const styles = StyleSheet.create({
+  added: { color: theme.colors.ink, backgroundColor: theme.colors.primarySoft, fontSize: 16, fontWeight: '800', textAlign: 'center', padding: theme.spacing.sm }, listHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, gap: theme.spacing.sm }, listBack: { flexShrink: 1, minHeight: 48, justifyContent: 'center' }, listTitle: { color: theme.colors.ink, fontSize: 20, fontWeight: '800' },
+  addFriend: { minHeight: 40, justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: 20, borderWidth: 1, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface }, addFriendText: { color: theme.colors.primaryText, fontSize: 15, fontWeight: '800' }, scanFriend: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary }, scanFriendText: { color: theme.colors.white, fontSize: 17, fontWeight: '800' },
+  section: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingTop: theme.spacing.xs, paddingHorizontal: theme.spacing.xxs }, sectionTitle: { color: theme.colors.primaryText, fontSize: theme.type.body.size, fontWeight: '800' }, sectionRule: { flex: 1, height: 2, borderRadius: 1, backgroundColor: theme.colors.primary }, dayActions: { flexDirection: 'row', gap: theme.spacing.sm }, screen: { flex: 1, backgroundColor: theme.colors.background, paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md }, inactiveCover: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.background }, title: { color: theme.colors.ink, fontSize: theme.type.display.size, lineHeight: theme.type.display.line, fontWeight: '800' }, scopeHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginBottom: theme.spacing.md }, menu: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center' }, menuText: { color: theme.colors.ink, fontSize: 26 }, scopes: { flex: 1, flexDirection: 'row', gap: theme.spacing.xs }, scope: { flex: 1, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface }, scopeActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }, scopeText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '800' }, scopeTextActive: { color: theme.colors.white }, note: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line }, noteBox: { padding: theme.spacing.lg, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface }, completionAction: { gap: theme.spacing.xs }, listSurface: { flex: 1 }, hiddenList: { display: 'none' }, error: { color: theme.colors.accent, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, marginBottom: theme.spacing.sm }, stale: { color: theme.colors.muted, fontSize: theme.type.caption.size, marginBottom: theme.spacing.sm }, back: { minHeight: theme.control.tap, justifyContent: 'center' }, backText: { color: theme.colors.primaryText, fontSize: theme.type.body.size, fontWeight: '800' }, friendNotice: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, padding: theme.spacing.sm, borderRadius: theme.radius.card, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.primarySoft }, friendTick: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary }, friendTickText: { color: theme.colors.white, fontSize: theme.type.caption.size, fontWeight: '900' }, friendNoticeText: { flexShrink: 1, color: theme.colors.primaryText, fontSize: theme.type.body.size, fontWeight: '800' }, friendNoticeHint: { textAlign: 'center' } });

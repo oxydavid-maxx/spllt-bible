@@ -1,119 +1,148 @@
-import { useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { QuizPointsMonth } from '../../domain/quiz';
 import type { QuizClient } from '../../services/quizClient';
 import { subscribeAppActive } from '../../services/appVisibility';
 import { theme } from '../Theme';
-import { boardCells, boardLine, churchBars, latestFullDay, shiftBoardMonth, type BoardSide } from './pointsBoardModel';
+import { BranchArt, ForestArt, TreeArt } from '../watercolor/Watercolor';
+import { boardCells, boardNumbers, fruitSizes, shiftBoardMonth, shortNumber, type BoardWho } from './pointsBoardModel';
+import { ClimbChart, MonthChart } from './ScoreCharts';
 
 /**
- * 積分 in one screen (光佑 2026-12-24: 「更 compact, 更 friendly, 更美觀」): me and my small group, the month, the
- * church's head count, and 好友. 答題 and 讀經 are the same page. A green day is done, whenever it was done; a white one
- * is not, and tapping it goes there. No rank, no names.
+ * 積分 (光佑 2026-12-24, 第十七版): 我, my small group and 全教會 in one shape. One number, 累積 or 每月, the month's squares,
+ * and what has grown from it at the bottom. Reading has no points of its own: the form counts it, and here it is the leaves.
  */
 export interface PointsBoardProps {
   client: Pick<QuizClient, 'getPoints'> | null;
   today: string;
   active: boolean;
-  onOpenQuiz: (date: string) => void;
-  onOpenReading: (date: string) => void;
-  onFriends: () => void;
+  /** Goes up when a form just answered was looked for (useDayQuiz): read again. */
+  checked?: number;
+  /** A square of 我: that day in the reader, with its chapters and its 答題. */
+  onOpenDay: (date: string) => void;
+  onExport: () => void;
 }
+interface Kept { client: PointsBoardProps['client']; months: Record<string, QuizPointsMonth> }
+const NOTHING: Record<string, QuizPointsMonth> = {};
+// The last numbers this member saw, kept while the app runs: the page opens with them and then reads again.
+let remembered: Kept = { client: null, months: {} };
 
-export function PointsBoard({ client, today, active, onOpenQuiz, onOpenReading, onFriends }: PointsBoardProps) {
-  const [side, setSide] = useState<BoardSide>('quiz');
-  const [month, setMonth] = useState(today.slice(0, 7));
-  const [views, setViews] = useState<Record<string, QuizPointsMonth>>({});
+export function PointsBoard({ client, today, active, checked = 0, onOpenDay, onExport }: PointsBoardProps) {
+  const [who, setWho] = useState<BoardWho>('me');
+  const [byMonth, setByMonth] = useState(false);
+  const thisMonth = today.slice(0, 7);
+  const [month, setMonth] = useState(thisMonth);
+  const [kept, setKept] = useState<Kept>(remembered);
+  // The next member who signs in never sees the last one's.
+  const views = kept.client === client ? kept.months : NOTHING;
   const [failed, setFailed] = useState(false);
   const read = useCallback(() => {
     if (!client) return () => undefined;
     let current = true;
-    client.getPoints(month).then((view) => { if (current) { setViews((seen) => ({ ...seen, [month]: view })); setFailed(false); } }, () => { if (current) setFailed(true); });
+    client.getPoints(month).then((view) => { if (!current) return; setKept((seen) => remembered = { client, months: { ...(seen.client === client ? seen.months : NOTHING), [month]: view } }); setFailed(false); }, () => { if (current) setFailed(true); });
     return () => { current = false; };
   }, [client, month]);
   useEffect(() => {
     if (!active) return;
     let stop = read();
-    // Back from the form: once at once, and once more when the server has had it read.
-    let later: ReturnType<typeof setTimeout> | null = null;
-    const unsubscribe = subscribeAppActive(() => { stop(); stop = read(); if (later) clearTimeout(later); later = setTimeout(() => { stop(); stop = read(); }, 75_000); });
-    return () => { stop(); unsubscribe(); if (later) clearTimeout(later); };
-  }, [active, read]);
-  const view = views[month];
-  const latest = views[today.slice(0, 7)] ?? view;
+    const unsubscribe = subscribeAppActive(() => { stop(); stop = read(); });
+    return () => { stop(); unsubscribe(); };
+  }, [active, read, checked]);
+  const view = views[month], latest = views[thisMonth] ?? view;
   if (!latest) return <View style={styles.page}><Text style={styles.note}>{failed ? '沒有讀到積分，請檢查網路。' : '正在載入積分…'}</Text>
     {failed ? <Pressable accessibilityRole="button" onPress={read} style={styles.retry}><Text style={styles.retryText}>再試一次</Text></Pressable> : null}</View>;
-  const quiz = side === 'quiz';
-  const mine = quiz ? latest.myPoints : latest.reading.myPoints, group = quiz ? latest.groupPoints : latest.reading.groupPoints;
-  const day = latestFullDay(latest), bars = churchBars(latest);
+  const tabs: Array<[BoardWho, string]> = [['me', '我'], ...(latest.group ? [['group', latest.group] as [BoardWho, string]] : []), ['church', '全教會']];
+  const shown = who === 'group' && !latest.group ? 'me' : who;
   return <ScrollView style={styles.scroll} contentContainerStyle={styles.page}>
-    <View accessibilityRole="tablist" style={styles.switch}>{([['quiz', '答題'], ['reading', '讀經']] as const).map(([key, label]) =>
-      <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: side === key }} accessibilityLabel={`${label}積分`} onPress={() => setSide(key)} style={[styles.side, side === key && styles.sideOn]}>
-        <Text style={[styles.sideText, side === key && styles.sideTextOn]}>{label}</Text></Pressable>)}</View>
-    <View style={styles.hero}>
-      <View style={styles.scores}>
-        <Score label="我" value={mine} />
-        {latest.group && group !== null ? <><View style={styles.heroRule} /><Score label={latest.group} value={group} /></> : null}
-      </View>
-      <Text style={styles.heroLine}>{boardLine(latest, side)}</Text>
-    </View>
-    <View style={styles.card}>
-      <View style={styles.row}>
-        <Text accessibilityRole="header" style={styles.month}>{`${Number(month.slice(5))} 月`}</Text>
-        <View style={styles.steps}>
-          <Step label="上個月" icon="chevron-left" onPress={() => setMonth(shiftBoardMonth(month, -1))} />
-          <Step label="下個月" icon="chevron-right" disabled={month >= today.slice(0, 7)} onPress={() => setMonth(shiftBoardMonth(month, 1))} />
-        </View>
-      </View>
-      <View style={styles.week}>{['日', '一', '二', '三', '四', '五', '六'].map((name) => <Text key={name} style={styles.weekday}>{name}</Text>)}</View>
-      {boardCells(month, today, side, view).map((week, index) => <View key={index} style={styles.week}>{week.map((cell, column) => cell === null ? <View key={column} style={styles.blank} /> :
-        <Pressable key={cell.date} disabled={!cell.canOpen} accessibilityRole="button" accessibilityLabel={cell.label} onPress={() => (quiz ? onOpenQuiz : onOpenReading)(cell.date)}
-          style={[styles.cell, cell.state === 'done' ? styles.done : cell.state === 'open' ? styles.open : styles.idle, cell.date === today && styles.today]}>
-          <Text style={cell.state === 'done' ? styles.smallDay : [styles.day, cell.state === 'idle' && styles.idleDay]}>{cell.day}</Text>
-          {cell.state === 'done' ? cell.mark === 'leaf' || cell.mark === 'check' ? <MaterialCommunityIcons name={cell.mark} size={15} color={cell.mark === 'leaf' ? theme.colors.goldOnPrimary : theme.colors.white} /> : <Text style={styles.mark}>{cell.mark}</Text> : null}
-        </Pressable>)}</View>)}
-      <Text style={styles.legend}>{quiz ? '綠色是答過，數字是幾分。白色還沒答，點一下就去答。' : '綠色是讀完，葉子是也讀了靈修。'}</Text>
-      {failed && !view ? <Text style={styles.legend}>這個月沒有讀到，請檢查網路。</Text> : null}
-    </View>
-    {day ? <View style={[styles.card, styles.row]} accessible accessibilityLabel={`全教會一起答題，${day.label} ${day.people} 人`}>
-      <View><Text style={styles.churchLabel}>全教會一起答題</Text><Text style={styles.church}>{day.people}<Text style={styles.unit}>{` 人・${day.label}`}</Text></Text></View>
-      <View style={styles.bars}>{bars.map((bar) => <View key={bar.date} style={[styles.bar, { height: 6 + bar.share * 34, opacity: bar.date === today ? 0.45 : 1 }]} />)}</View>
-    </View> : null}
-    <Pressable accessibilityRole="button" accessibilityLabel="好友" onPress={onFriends} style={[styles.card, styles.row, styles.friends]}>
-      <View style={styles.friendsName}><MaterialCommunityIcons name="account-multiple-outline" size={22} color={theme.colors.primary} /><Text style={styles.friendsText}>好友</Text></View>
-      <MaterialCommunityIcons name="chevron-right" size={22} color={theme.colors.primary} />
-    </Pressable>
+    <Segments label="看誰的" items={tabs} value={shown} onChange={setWho} />
+    <Score view={latest} who={shown} byMonth={byMonth} onChange={setByMonth} />
+    <Month month={month} today={today} who={shown} view={view} failed={failed && !view} onMonth={setMonth} onOpenDay={onOpenDay} />
+    <Grown view={latest} who={shown} onExport={onExport} />
   </ScrollView>;
 }
 
-const Score = ({ label, value }: { label: string; value: number }) => <View style={styles.score} accessible accessibilityLabel={`${label} ${value} 分`}>
-  <Text numberOfLines={1} style={styles.scoreLabel}>{label}</Text><Text numberOfLines={1} adjustsFontSizeToFit style={styles.scoreValue}>{value}<Text style={styles.scoreUnit}> 分</Text></Text></View>;
+function Segments<T extends string>({ label, items, value, onChange, small = false }: { label: string; items: ReadonlyArray<readonly [T, string]>; value: T; onChange: (value: T) => void; small?: boolean }) {
+  return <View accessibilityRole="tablist" accessibilityLabel={label} style={[styles.switch, small && styles.switchSmall]}>{items.map(([key, name]) =>
+    <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: value === key }} accessibilityLabel={name} hitSlop={small ? 8 : 0} onPress={() => onChange(key)} style={[styles.side, small && styles.sideSmall, value === key && styles.sideOn]}>
+      <Text numberOfLines={1} style={[styles.sideText, small && styles.sideTextSmall, value === key && styles.sideTextOn]}>{name}</Text></Pressable>)}</View>;
+}
+
+const VIEWS = [['climb', '累積'], ['month', '每月']] as const;
+const Score = memo(function Score({ view, who, byMonth, onChange }: { view: QuizPointsMonth; who: BoardWho; byMonth: boolean; onChange: (byMonth: boolean) => void }) {
+  const numbers = useMemo(() => boardNumbers(view, who), [view, who]);
+  return <View style={styles.card}>
+    <View style={styles.row}>
+      <View accessible accessibilityLabel={`${numbers.label} ${numbers.value} ${numbers.unit}`} style={styles.total}>
+        <Text style={styles.totalLabel}>{numbers.label}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={styles.totalValue}>{shortNumber(numbers.value)}<Text style={styles.totalUnit}>{` ${numbers.unit}`}</Text></Text>
+      </View>
+      <Segments small label="累積或每月" items={VIEWS} value={byMonth ? 'month' : 'climb'} onChange={(value) => onChange(value === 'month')} />
+    </View>
+    {numbers.climb.length === 0 ? <Text style={styles.empty}>{who === 'me' ? '答完今天的題目，\n這裡就開始累積。' : '還沒有人答題。'}</Text>
+      : byMonth ? <MonthChart months={numbers.months} unit={numbers.unit} /> : <ClimbChart climb={numbers.climb} today={view.today} unit={numbers.unit} />}
+  </View>;
+});
+
+const LEGENDS: Record<BoardWho, string> = { me: '有數字的答過了。白框還沒答，點一下就去那一天。', group: '每格：小組那天一共幾分', church: '每格：那天幾個人答題。上面：同一個人只算一次。' };
+const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+const Month = memo(function Month({ month, today, who, view, failed, onMonth, onOpenDay }: { month: string; today: string; who: BoardWho; view: QuizPointsMonth | undefined; failed: boolean; onMonth: (month: string) => void; onOpenDay: (date: string) => void }) {
+  const weeks = useMemo(() => boardCells(month, today, who, view), [month, today, who, view]);
+  return <View style={styles.card}>
+    <View style={styles.row}>
+      <Text accessibilityRole="header" style={styles.title}>{`${Number(month.slice(5))} 月`}</Text>
+      <View style={styles.steps}>
+        <Step label="上個月" icon="chevron-left" onPress={() => onMonth(shiftBoardMonth(month, -1))} />
+        <Step label="下個月" icon="chevron-right" disabled={month >= today.slice(0, 7)} onPress={() => onMonth(shiftBoardMonth(month, 1))} />
+      </View>
+    </View>
+    <View style={styles.week}>{WEEK.map((name) => <Text key={name} style={styles.weekday}>{name}</Text>)}</View>
+    {weeks.map((week, index) => <View key={index} style={styles.week}>{week.map((cell, column) => cell === null ? <View key={column} style={styles.blank} /> :
+      <Pressable key={cell.date} disabled={!cell.canOpen} accessibilityRole={cell.canOpen ? 'button' : 'text'} accessibilityLabel={cell.label} onPress={() => onOpenDay(cell.date)}
+        style={[styles.cell, cell.state === 'done' ? styles.done : cell.state === 'open' ? styles.open : styles.idle, cell.date === today && styles.today]}>
+        <Text style={styles.day}>{cell.day}</Text>
+        {cell.mark === 'check' ? <MaterialCommunityIcons name="check" size={16} color={theme.colors.ink} /> : cell.mark ? <Text numberOfLines={1} style={styles.mark}>{cell.mark}</Text> : <View style={styles.noMark} />}
+      </Pressable>)}</View>)}
+    <Text style={styles.legend}>{failed ? '這個月沒有讀到，請檢查網路。' : LEGENDS[who]}</Text>
+  </View>;
+});
+
+const Grown = memo(function Grown({ view, who, onExport }: { view: QuizPointsMonth; who: BoardWho; onExport: () => void }) {
+  const mine = useMemo(() => fruitSizes(view.trend.mine), [view.trend.mine]), ours = useMemo(() => fruitSizes(view.trend.group, 40), [view.trend.group]);
+  const title = who === 'me' ? '我的枝子' : who === 'group' ? `${view.group?.replace(/小組$/, '')}的樹` : '全教會的森林';
+  return <View style={styles.card}>
+    <View style={styles.row}>
+      <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+      {who === 'me' ? <Pressable accessibilityRole="button" accessibilityLabel="匯出讀經卡" hitSlop={8} onPress={onExport} style={styles.link}><Text style={styles.linkText}>匯出讀經卡 ›</Text></Pressable> : <Text style={styles.linkText}>{view.today.slice(0, 4)}</Text>}
+    </View>
+    {who === 'me' ? <BranchArt daysRead={view.leaves.mine} scores={mine} /> : who === 'group' ? <TreeArt name={view.group ?? ''} points={view.groupPoints ?? 0} daysRead={view.leaves.group} scores={ours} />
+      : <ForestArt points={view.forest.points} mine={view.forest.mine} name={view.group} />}
+    <Text style={styles.legend}>{who === 'me' ? `葉子：讀經 ${view.leaves.mine} 天　果子：答題 ${mine.length} 天，分數越高越大` : who === 'group' ? '樹：小組一共幾分　葉子：大家讀經\n果子：一天一顆，分數越高越大' : '一棵樹是一個小組，分數越高，樹越高'}</Text>
+  </View>;
+});
+
 const Step = ({ label, icon, disabled = false, onPress }: { label: string; icon: 'chevron-left' | 'chevron-right'; disabled?: boolean; onPress: () => void }) =>
-  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={6} style={[styles.step, disabled && styles.stepOff]}><MaterialCommunityIcons name={icon} size={24} color={theme.colors.primary} /></Pressable>;
+  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={6} style={[styles.step, disabled && styles.stepOff]}><MaterialCommunityIcons name={icon} size={24} color={theme.colors.primaryText} /></Pressable>;
 
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: theme.colors.background },
-  page: { padding: theme.spacing.md, gap: theme.spacing.sm },
+  page: { paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.sm, paddingBottom: theme.spacing.lg, gap: theme.spacing.sm },
   note: { color: theme.colors.muted, fontSize: 16, textAlign: 'center', padding: theme.spacing.lg },
   retry: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: theme.spacing.xl, borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
   retryText: { color: theme.colors.white, fontSize: 16, fontWeight: '800' },
-  switch: { flexDirection: 'row', backgroundColor: theme.colors.surface, borderRadius: 14, borderWidth: 1, borderColor: theme.colors.border, padding: 3 },
-  side: { flex: 1, minHeight: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, sideOn: { backgroundColor: theme.colors.primary },
-  sideText: { color: theme.colors.muted, fontSize: 16, fontWeight: '800' }, sideTextOn: { color: theme.colors.white },
-  hero: { backgroundColor: theme.colors.primary, borderRadius: 20, paddingVertical: theme.spacing.md, paddingHorizontal: theme.spacing.xl, gap: theme.spacing.sm },
-  scores: { flexDirection: 'row', gap: theme.spacing.lg }, score: { flex: 1 }, heroRule: { width: 1, backgroundColor: theme.colors.white, opacity: 0.35 },
-  scoreLabel: { color: theme.colors.white, fontSize: 14, opacity: 0.9 }, scoreValue: { color: theme.colors.white, fontSize: 36, lineHeight: 42, fontWeight: '800' }, scoreUnit: { fontSize: 15, fontWeight: '600' },
-  heroLine: { color: theme.colors.white, fontSize: 14, lineHeight: 20 },
-  card: { backgroundColor: theme.colors.surface, borderRadius: 18, paddingVertical: theme.spacing.sm, paddingHorizontal: theme.spacing.md },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  month: { color: theme.colors.primary, fontSize: 18, fontWeight: '800' }, steps: { flexDirection: 'row', gap: theme.spacing.sm }, step: { width: 40, height: 36, alignItems: 'center', justifyContent: 'center' }, stepOff: { opacity: 0.3 },
-  week: { flexDirection: 'row', gap: 4, marginBottom: 4 }, weekday: { flex: 1, textAlign: 'center', color: theme.colors.muted, fontSize: 12 }, blank: { flex: 1 },
-  cell: { flex: 1, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
-  done: { backgroundColor: theme.colors.primary }, open: { backgroundColor: theme.colors.white, borderColor: theme.colors.border }, idle: { backgroundColor: theme.colors.surfaceMuted }, today: { borderColor: theme.colors.ink },
-  smallDay: { color: theme.colors.white, fontSize: 10, lineHeight: 12, opacity: 0.85 }, day: { color: theme.colors.ink, fontSize: 14, fontWeight: '700' }, idleDay: { color: theme.colors.borderStrong, fontWeight: '400' }, mark: { color: theme.colors.white, fontSize: 16, lineHeight: 18, fontWeight: '800' },
-  legend: { color: theme.colors.muted, fontSize: 13, lineHeight: 18, paddingTop: 2 },
-  churchLabel: { color: theme.colors.muted, fontSize: 14 }, church: { color: theme.colors.primary, fontSize: 26, lineHeight: 32, fontWeight: '800' }, unit: { fontSize: 14, fontWeight: '600' },
-  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 5, height: 40 }, bar: { width: 12, borderRadius: 4, backgroundColor: theme.colors.primary },
-  friends: { minHeight: 48 }, friendsName: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }, friendsText: { color: theme.colors.ink, fontSize: 16, fontWeight: '800' },
+  switch: { flexDirection: 'row', backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, borderWidth: 1, borderColor: theme.colors.border, padding: 3 }, switchSmall: { borderRadius: 12, width: 142 },
+  side: { flex: 1, minHeight: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }, sideSmall: { minHeight: 32, borderRadius: 9 }, sideOn: { backgroundColor: theme.colors.primarySoft },
+  sideText: { color: theme.colors.muted, fontSize: 16, fontWeight: '700' }, sideTextSmall: { fontSize: 14 }, sideTextOn: { color: theme.colors.primaryText, fontWeight: '800' },
+  card: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, paddingVertical: theme.spacing.sm, paddingHorizontal: theme.spacing.md, gap: theme.spacing.xs },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
+  total: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 7 }, totalLabel: { color: theme.colors.ink, fontSize: 15, fontWeight: '700' },
+  totalValue: { flexShrink: 1, color: theme.colors.primaryText, fontSize: 34, lineHeight: 42, fontWeight: '800' }, totalUnit: { fontSize: 16 },
+  empty: { color: theme.colors.muted, fontSize: 16, lineHeight: 25, textAlign: 'center', paddingVertical: 34 },
+  title: { flexShrink: 1, color: theme.colors.primaryText, fontSize: 18, fontWeight: '800' }, link: { minHeight: 32, justifyContent: 'center' }, linkText: { color: theme.colors.primaryText, fontSize: 15, fontWeight: '800' },
+  steps: { flexDirection: 'row', gap: theme.spacing.sm }, step: { width: 44, height: 36, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }, stepOff: { opacity: 0.35 },
+  week: { flexDirection: 'row', gap: 4 }, weekday: { flex: 1, textAlign: 'center', color: theme.colors.muted, fontSize: 12 }, blank: { flex: 1 },
+  cell: { flex: 1, height: 42, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 1.6, borderColor: 'transparent' },
+  done: { backgroundColor: theme.colors.primarySoft }, open: { backgroundColor: theme.colors.white, borderColor: theme.colors.borderStrong }, idle: { backgroundColor: theme.colors.surfaceMuted }, today: { borderColor: theme.colors.ink, borderWidth: 2.4 },
+  day: { color: theme.colors.muted, fontSize: 11, lineHeight: 13 }, mark: { color: theme.colors.ink, fontSize: 16, lineHeight: 20, fontWeight: '800' }, noMark: { height: 20 },
+  legend: { color: theme.colors.muted, fontSize: 13, lineHeight: 19, paddingTop: 2 },
 });

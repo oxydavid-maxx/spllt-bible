@@ -1,7 +1,8 @@
+import { createHmac, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { QUIZ_ANSWERS_MEAN_POSTED, type QuizDayStatus, type QuizLinkView, type QuizPointsMonth } from '../src/domain/quiz';
+import { groupLabel, QUIZ_ANSWERS_MEAN_POSTED, YOUTH_GROUP, type DayPeople, type DayPoints, type QuizDayStatus, type QuizFriend, type QuizLinkView, type QuizPointsMonth } from '../src/domain/quiz';
 import { readReadingDays, totalEarned } from './gamification';
-import { formBaseUrl, isShortFormLink, type FormFetch } from './quizForm';
+import { formBaseUrl, linkToFollow, loadForm, parseFormPage, type FormFetch } from './quizForm';
 
 /**
  * 答題 2027 (光佑 2026-12-24): the church's Google Form is the only system. The app opens it and adds up what it holds.
@@ -25,6 +26,8 @@ export interface QuizFormPush {
 export const NAME_MARK = '__NAME__';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const nameKey = (name: string) => name.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+/** 「豐盛」 on last year's form and in the app is 「豐盛小組」 on this year's. */
+export const groupKey = (group: string) => { const plain = groupLabel(group.normalize('NFKC').replace(/\s+/g, '')); return plain.replace(/小組$/, '') || plain; };
 
 export function ensureQuizResponsesSchema(db: DatabaseSync): void {
   db.exec(`
@@ -47,18 +50,31 @@ export function ensureQuizResponsesSchema(db: DatabaseSync): void {
       name_key TEXT NOT NULL,
       name TEXT NOT NULL,
       small_group TEXT NOT NULL,
+      group_key TEXT NOT NULL DEFAULT '',
       score INTEGER,
       max_score INTEGER,
       answered_at TEXT NOT NULL,
       PRIMARY KEY (form_id, response_id)
     );
-    CREATE INDEX IF NOT EXISTS idx_church_answers_person ON church_answers(name_key, small_group, task_date);
     CREATE INDEX IF NOT EXISTS idx_church_answers_date ON church_answers(task_date);
     CREATE TABLE IF NOT EXISTS church_posts (
       public_url TEXT PRIMARY KEY,
       posted_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS church_facts (name TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
+  // The first trial database (2026-12-24) has no group_key.
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('church_answers') WHERE name = 'group_key'").get()) db.exec("ALTER TABLE church_answers ADD COLUMN group_key TEXT NOT NULL DEFAULT ''");
+  const fill = db.prepare('UPDATE church_answers SET group_key = ? WHERE small_group = ? AND group_key = \'\'');
+  for (const { small_group: group } of db.prepare("SELECT DISTINCT small_group FROM church_answers WHERE group_key = '' AND small_group <> ''").all() as Array<{ small_group: string }>) fill.run(groupKey(group), group);
+  // 「青少」 became 青年部: rows kept under the old key follow.
+  const rekey = db.prepare('UPDATE church_answers SET group_key = ? WHERE group_key = ?');
+  for (const { group_key: key } of db.prepare("SELECT DISTINCT group_key FROM church_answers WHERE group_key <> ''").all() as Array<{ group_key: string }>) if (groupKey(key) !== key) rekey.run(groupKey(key), key);
+  // What the form itself says, read once from its own page (readFormFacts): the 讀經進度 answer to fill in, and whether Google wants a sign-in.
+  for (const column of ['read_entry TEXT', 'sign_in INTEGER', 'facts_at TEXT', 'first_posted_at TEXT']) if (!db.prepare("SELECT 1 FROM pragma_table_info('church_forms') WHERE name = ?").get(column.split(' ')[0])) db.exec(`ALTER TABLE church_forms ADD COLUMN ${column}`);
+  db.exec(`DROP INDEX IF EXISTS idx_church_answers_person;
+    CREATE INDEX IF NOT EXISTS idx_church_answers_me ON church_answers(name_key, group_key, task_date);
+    CREATE INDEX IF NOT EXISTS idx_church_answers_group ON church_answers(group_key, task_date);`);
 }
 
 const text = (value: unknown, limit: number): string | null => typeof value === 'string' && value.trim() ? value.trim().slice(0, limit) : null;
@@ -86,17 +102,20 @@ export function applyQuizForm(db: DatabaseSync, form: QuizFormPush, complete: bo
   const at = now.toISOString();
   db.exec('BEGIN IMMEDIATE');
   try {
+    // Opened from its LINE link before the script could see it (openFromLink): the real form takes its place.
+    db.prepare('DELETE FROM church_forms WHERE public_url = ? AND form_id <> ?').run(form.publicUrl, form.formId);
     db.prepare(`INSERT INTO church_forms(form_id, task_date, title, public_url, prefill_url, groups_json, synced_at) VALUES(?,?,?,?,?,?,?)
       ON CONFLICT(form_id) DO UPDATE SET task_date=excluded.task_date, title=excluded.title, public_url=excluded.public_url,
         prefill_url=excluded.prefill_url, groups_json=excluded.groups_json, synced_at=excluded.synced_at`)
       .run(form.formId, form.date, form.title, form.publicUrl, form.prefillUrl, JSON.stringify(form.groups), at);
     if (complete) db.prepare('DELETE FROM church_answers WHERE form_id = ?').run(form.formId);
     else db.prepare('UPDATE church_answers SET task_date = ? WHERE form_id = ? AND task_date <> ?').run(form.date, form.formId, form.date);
-    const keep = db.prepare('INSERT OR REPLACE INTO church_answers(form_id, response_id, task_date, name_key, name, small_group, score, max_score, answered_at) VALUES(?,?,?,?,?,?,?,?,?)');
-    for (const answer of form.responses) keep.run(form.formId, answer.id, form.date, nameKey(answer.name), answer.name, answer.group, answer.score, answer.maxScore, new Date(answer.at).toISOString());
+    const keep = db.prepare('INSERT OR REPLACE INTO church_answers(form_id, response_id, task_date, name_key, name, small_group, group_key, score, max_score, answered_at) VALUES(?,?,?,?,?,?,?,?,?,?)');
+    for (const answer of form.responses) keep.run(form.formId, answer.id, form.date, nameKey(answer.name), answer.name, answer.group, groupKey(answer.group), answer.score, answer.maxScore, new Date(answer.at).toISOString());
     const posted = db.prepare('SELECT posted_at FROM church_posts WHERE public_url = ?').get(form.publicUrl) as { posted_at: string } | undefined;
     if (posted) db.prepare("UPDATE church_forms SET posted_at = ?, posted_by = 'line' WHERE form_id = ? AND (posted_at IS NULL OR posted_by = 'answers')").run(posted.posted_at, form.formId);
-    const answers = Number((db.prepare('SELECT COUNT(*) AS n FROM church_answers WHERE form_id = ?').get(form.formId) as { n: number }).n);
+    if (posted) db.prepare('UPDATE church_forms SET first_posted_at = COALESCE(first_posted_at, ?) WHERE form_id = ?').run(posted.posted_at, form.formId);
+    const answers = Number((db.prepare("SELECT COUNT(DISTINCT name_key || '|' || group_key) AS n FROM church_answers WHERE form_id = ?").get(form.formId) as { n: number }).n);
     const opened = answers >= QUIZ_ANSWERS_MEAN_POSTED
       && Number(db.prepare("UPDATE church_forms SET posted_at = ?, posted_by = 'answers' WHERE form_id = ? AND posted_at IS NULL").run(at, form.formId).changes) > 0;
     db.exec('COMMIT');
@@ -104,99 +123,255 @@ export function applyQuizForm(db: DatabaseSync, form: QuizFormPush, complete: bo
   } catch (error) { db.exec('ROLLBACK'); throw error; }
 }
 
-const LINK = /https:\/\/(?:forms\.gle\/[\w-]+|docs\.google\.com\/forms\/d\/e\/[\w-]+[^\s]*)/g;
-/** Every form link in a 公布欄 message, as the address members answer at. A short link is followed once. */
+const LINK = /https:\/\/(?:forms\.gle\/[\w-]+|docs\.google\.com\/forms\/(?:u\/\d+\/)?d\/(?:e\/)?[\w-]+[^\s]*)/g;
+/** Every form link in a 公布欄 message, as the address members answer at. A short link is followed; when that fails, once more. */
 export async function formLinksIn(message: string, fetchPage: FormFetch): Promise<string[]> {
   const found = new Set<string>();
   for (const link of message.match(LINK) ?? []) {
-    let target = link;
-    if (isShortFormLink(link)) {
-      try { target = (await fetchPage(link, { redirect: 'follow', signal: AbortSignal.timeout(15_000) })).url; } catch { continue; }
+    const follow = linkToFollow(link);
+    let base = follow ? null : formBaseUrl(link);
+    for (let turn = 0; follow && !base && turn < 2; turn += 1) {
+      try { base = formBaseUrl((await fetchPage(follow, { redirect: 'follow', signal: AbortSignal.timeout(15_000) })).url); } catch { /* asked once more */ }
     }
-    const base = formBaseUrl(target);
     if (base) found.add(base);
   }
   return [...found];
 }
 
-/** The link was posted: the form opens now, or as soon as the script has seen it in the folder. */
+/** The link was posted: the form opens now, or as soon as the script has seen it in the folder. A link posted again counts from then. */
 export function markPosted(db: DatabaseSync, publicUrl: string, at: Date): 'opened' | 'waiting' {
-  db.prepare('INSERT OR IGNORE INTO church_posts(public_url, posted_at) VALUES(?, ?)').run(publicUrl, at.toISOString());
-  const changed = db.prepare("UPDATE church_forms SET posted_at = ?, posted_by = 'line' WHERE public_url = ? AND (posted_at IS NULL OR posted_by = 'answers')").run(at.toISOString(), publicUrl);
-  return Number(changed.changes) > 0 || db.prepare('SELECT 1 FROM church_forms WHERE public_url = ?').get(publicUrl) ? 'opened' : 'waiting';
+  const iso = at.toISOString();
+  db.prepare('INSERT INTO church_posts(public_url, posted_at) VALUES(?, ?) ON CONFLICT(public_url) DO UPDATE SET posted_at = MAX(posted_at, excluded.posted_at)').run(publicUrl, iso);
+  db.prepare("UPDATE church_forms SET posted_at = ?, posted_by = 'line' WHERE public_url = ? AND (posted_at IS NULL OR posted_by = 'answers' OR posted_at < ?)").run(iso, publicUrl, iso);
+  // Posting the same link again moves posted_at; the first time stays.
+  db.prepare('UPDATE church_forms SET first_posted_at = COALESCE(first_posted_at, ?) WHERE public_url = ?').run(iso, publicUrl);
+  years.delete(db);
+  return db.prepare('SELECT 1 FROM church_forms WHERE public_url = ?').get(publicUrl) ? 'opened' : 'waiting';
+}
+
+/** 「2027 01/02 讀經答題」「2027/1/2」「20270102」; the script reads titles the same way (tools/quiz). */
+export function titleDate(title: string): string | null {
+  const match = /^\s*(20\d\d)\s*[/.\-年 ]?\s*(\d{1,2})\s*[/.\-月]\s*(\d{1,2})/.exec(title) ?? /^\s*(20\d\d)(\d\d)(\d\d)/.exec(title);
+  return match ? `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}` : null;
+}
+
+/**
+ * A quiz posted in LINE that the script cannot see (made in somebody's own Drive): members can still answer it, so it
+ * opens; its scores cannot be read, and the owner is told. Anything without a name, a small group and a date in its
+ * title (a sign-up form, a survey) is not a quiz and stays out.
+ */
+export async function openFromLink(db: DatabaseSync, publicUrl: string, fetchPage: FormFetch, at: Date): Promise<string | null> {
+  const form = await loadForm(fetchPage, `${publicUrl}viewform`);
+  const date = titleDate(form.title);
+  if (!date || !form.nameEntry || !form.groupEntry || form.groupOptions.length === 0) return null;
+  const prefill = `${publicUrl}viewform?usp=pp_url&entry.${form.nameEntry}=${NAME_MARK}&entry.${form.groupEntry}=${encodeURIComponent(form.groupOptions[0])}`;
+  if (db.prepare('SELECT 1 FROM church_forms WHERE public_url = ?').get(publicUrl)) return null;
+  applyQuizForm(db, { formId: `line:${publicUrl}`, title: form.title, date, publicUrl, prefillUrl: prefill, groups: [...form.groupOptions], responses: [] }, false, at);
+  return date;
 }
 
 interface Me { name: string; group: string | null }
-interface FormRow { form_id: string; task_date: string; public_url: string; prefill_url: string | null; groups_json: string }
-/** The day's open form: the one posted last, when a corrected form was posted for the same day. */
-const openForm = (db: DatabaseSync, date: string) => db.prepare('SELECT form_id, task_date, public_url, prefill_url, groups_json FROM church_forms WHERE task_date = ? AND posted_at IS NOT NULL ORDER BY posted_at DESC, form_id LIMIT 1').get(date) as FormRow | undefined;
+interface FormRow { form_id: string; task_date: string; public_url: string; prefill_url: string | null; groups_json: string; read_entry: string | null; sign_in: number | null; facts_at: string | null }
+/** The day's open form: the one posted last, when a corrected form was posted. A link in LINE beats a form its answers opened. */
+const LATEST = "(f.posted_by = 'line') DESC, f.posted_at DESC, f.form_id";
+const openForm = (db: DatabaseSync, date: string) => db.prepare('SELECT form_id, task_date, public_url, prefill_url, groups_json, read_entry, sign_in, facts_at FROM church_forms f WHERE task_date = ? AND posted_at IS NOT NULL ORDER BY ' + LATEST + ' LIMIT 1').get(date) as FormRow | undefined;
 
+/**
+ * The form's own option for a member's small group: the same words first. 青年部 stands for several options on a form that
+ * still lists them (青少, [青年] …): 青少 is the one the church answers under, and with no such option the member chooses.
+ */
+export function optionFor(options: readonly string[], group: string): string | undefined {
+  if (options.includes(group)) return group;
+  const same = options.filter((option) => groupKey(option) === groupKey(group));
+  return same.length === 1 ? same[0] : same.find((option) => /^(青少|青年部)/.test(option.replace(/\s+/g, '')));
+}
 /** The form with the member's name and small group filled in. A group the form does not list is left for them to choose. */
 export function prefilledLink(form: Pick<FormRow, 'public_url' | 'prefill_url' | 'groups_json'>, me: Me): string {
   if (!form.prefill_url) return `${form.public_url}viewform`;
   const url = new URL(form.prefill_url);
   const groups = JSON.parse(form.groups_json) as string[];
+  const mine = me.group === null ? undefined : optionFor(groups, me.group);
   for (const [key, value] of [...url.searchParams]) {
     if (value === NAME_MARK) url.searchParams.set(key, me.name);
-    else if (key.startsWith('entry.') && groups.includes(value)) { if (me.group && groups.includes(me.group)) url.searchParams.set(key, me.group); else url.searchParams.delete(key); }
+    else if (key.startsWith('entry.') && groups.includes(value)) { if (mine) url.searchParams.set(key, mine); else url.searchParams.delete(key); }
   }
+  return url.toString();
+}
+
+const READ_QUESTION = /讀經.*(完成|進度)/, READ_DONE = /^已經?完成/;
+/**
+ * Looks at the day's form once: the entry of 「今天讀經進度已經完成了嗎？」 with its 已經完成, and whether Google shows the form
+ * without a sign-in. A page that could not be read is tried again on the next ask, at most once a minute.
+ */
+export async function readFormFacts(db: DatabaseSync, date: string, fetchPage: FormFetch, now: Date): Promise<void> {
+  const form = openForm(db, date);
+  if (!form || (form.facts_at !== null && (form.sign_in === 0 || now.getTime() - Date.parse(form.facts_at) < 60_000))) return;
+  // Everybody opens the day in the same minutes: Google is asked once, and all wait for that answer.
+  const asked = asking.get(form.form_id) ?? askFacts(db, form, fetchPage, now).finally(() => asking.delete(form.form_id));
+  asking.set(form.form_id, asked);
+  await asked;
+}
+const asking = new Map<string, Promise<void>>();
+async function askFacts(db: DatabaseSync, form: FormRow, fetchPage: FormFetch, now: Date): Promise<void> {
+  const keep = db.prepare('UPDATE church_forms SET read_entry = ?, sign_in = ?, facts_at = ? WHERE form_id = ?');
+  try {
+    const page = await fetchPage(`${form.public_url}viewform?hl=zh-TW`, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(6_000) });
+    if (page.url && new URL(page.url).hostname === 'accounts.google.com') { keep.run(null, 1, now.toISOString(), form.form_id); return; }
+    if (!page.ok) throw new Error('unreadable');
+    const asked = parseFormPage(await page.text(), form.public_url).questions.find((question) => READ_QUESTION.test(question.title));
+    const done = asked?.options.find((option) => READ_DONE.test(option));
+    keep.run(asked && done ? JSON.stringify([`entry.${asked.id}`, done]) : null, 0, now.toISOString(), form.form_id);
+  } catch { db.prepare('UPDATE church_forms SET facts_at = ? WHERE form_id = ?').run(now.toISOString(), form.form_id); }
+}
+function readLink(form: FormRow, link: string): string | null {
+  if (!form.read_entry) return null;
+  const [entry, done] = JSON.parse(form.read_entry) as [string, string];
+  const url = new URL(link);
+  url.searchParams.set('usp', 'pp_url'); url.searchParams.set(entry, done);
   return url.toString();
 }
 
 /**
  * Each person's answer on each day. One person is one name in one small group; their first answer of the day counts, and
- * on a day with two open forms the corrected one's answer is used when they gave one.
+ * on a day with two open forms the corrected one's answer is used when they gave one. From 2027 an answer sent earlier than
+ * the day before, when the form had not been posted in LINE yet (whoever wrote the questions trying it), is in no number.
  */
-const ANSWERS = `SELECT a.task_date, a.name_key, a.small_group, a.score, a.max_score,
-    ROW_NUMBER() OVER (PARTITION BY a.task_date, a.name_key, a.small_group ORDER BY f.posted_at DESC, a.form_id, a.answered_at, a.response_id) AS turn
+const ANSWERS = `SELECT a.task_date, a.name_key, a.name, a.small_group, a.group_key, a.score, a.max_score, a.answered_at,
+    ROW_NUMBER() OVER (PARTITION BY a.task_date, a.name_key, a.group_key ORDER BY ${LATEST}, a.answered_at, a.response_id) AS turn
   FROM church_answers a JOIN church_forms f ON f.form_id = a.form_id
-  WHERE f.posted_at IS NOT NULL AND a.task_date >= ? AND a.task_date <= ?`;
+  WHERE f.posted_at IS NOT NULL AND a.task_date >= ? AND a.task_date <= ?
+    AND (a.task_date < '2027-01-01' OR a.answered_at >= MIN(strftime('%Y-%m-%dT16:00:00', a.task_date, '-2 days'), COALESCE(f.first_posted_at, '9999')))`;
 
 /** A day on the reader's 答題: closed until the form is posted, then the link, then the score once the form has it. */
 export function quizLinkView(db: DatabaseSync, me: Me, date: string, today: string): QuizLinkView {
   const form = date <= today ? openForm(db, date) : undefined;
-  if (!form) return { date, status: 'none', url: null, score: null, maxScore: null };
-  const mine = me.group ? db.prepare(`SELECT score, max_score FROM (${ANSWERS} AND a.name_key = ? AND a.small_group = ?) WHERE turn = 1`)
-    .get(date, date, nameKey(me.name), me.group) as { score: number | null; max_score: number | null } | undefined : undefined;
-  return { date, status: mine ? 'answered' : 'open', url: prefilledLink(form, me), score: mine?.score ?? null, maxScore: mine?.max_score ?? null };
+  if (!form) return { date, status: 'none', url: null, readUrl: null, signIn: false, who: '', score: null, maxScore: null, needsGroup: false };
+  const mine = me.group ? db.prepare(`SELECT score, max_score FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1`)
+    .get(date, date, nameKey(me.name), groupKey(me.group)) as { score: number | null; max_score: number | null } | undefined : undefined;
+  const url = prefilledLink(form, me);
+  return { date, status: mine ? 'answered' : 'open', url, readUrl: readLink(form, url), signIn: form.sign_in === 1, who: !form.prefill_url ? '' : me.group && optionFor(JSON.parse(form.groups_json) as string[], me.group) ? `${me.name}・${groupLabel(me.group)}` : `${me.name}。小組請自己選`, score: mine?.score ?? null, maxScore: mine?.max_score ?? null, needsGroup: me.group === null };
 }
 
-/** 積分 → 答題: my days and points, my small group's points, and how many people in the church answered each day. */
+/** Which days from `from` to `to` have an open form, and mine on them. */
+export function quizDays(db: DatabaseSync, me: Me, from: string, to: string): QuizPointsMonth['days'] {
+  const mine = new Map((me.group ? db.prepare(`SELECT task_date, score FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1`)
+    .all(from, to, nameKey(me.name), groupKey(me.group)) as Array<{ task_date: string; score: number | null }> : []).map((row) => [row.task_date, row.score]));
+  return Object.fromEntries((db.prepare('SELECT DISTINCT task_date AS date FROM church_forms WHERE posted_at IS NOT NULL AND task_date >= ? AND task_date <= ? ORDER BY task_date').all(from, to) as Array<{ date: string }>)
+    .map(({ date }) => [date, mine.has(date) ? { status: 'answered' as const, score: mine.get(date) ?? null } : { status: 'open' as const, score: null }]));
+}
+
+const sum = (days: DayPoints[]) => days.reduce((total, day) => total + day.points, 0);
+interface WholeYear { days: DayPeople[]; trend: DayPeople[]; months: Array<{ month: string; people: number }>; groups: Map<string, DayPoints[]> }
+const years = new WeakMap<DatabaseSync, { key: string; value: WholeYear }>();
+/**
+ * What every member's page needs of the whole church, added up in one pass and kept until a form is read or posted again:
+ * a year of 200 answers a day is 62,600 rows, and the pages of a whole congregation ask in the same minutes.
+ */
+function wholeYear(db: DatabaseSync, year: string, today: string): WholeYear {
+  const seen = db.prepare('SELECT COUNT(*) AS n, MAX(synced_at) AS synced, MAX(posted_at) AS posted FROM church_forms').get() as { n: number; synced: string | null; posted: string | null };
+  const answers = db.prepare('SELECT COUNT(*) AS n FROM church_answers').get() as { n: number };
+  const key = [year, today, seen.n, seen.synced, seen.posted, answers.n].join('|'), kept = years.get(db);
+  if (kept?.key === key) return kept.value;
+  const value: WholeYear = { days: [], trend: [], months: [], groups: new Map() };
+  const ever = new Set<string>(); let inMonth = new Set<string>();
+  for (const row of db.prepare(`SELECT task_date AS date, name_key AS name, group_key AS grp, score FROM (${ANSWERS}) WHERE turn = 1 ORDER BY task_date`).all(year, today) as unknown as Array<{ date: string; name: string; grp: string; score: number | null }>) {
+    const person = `${row.name}|${row.grp}`, month = row.date.slice(0, 7);
+    if (value.days.at(-1)?.date !== row.date) value.days.push({ date: row.date, people: 0 });
+    value.days.at(-1)!.people += 1;
+    if (value.months.at(-1)?.month !== month) { value.months.push({ month, people: 0 }); inMonth = new Set(); }
+    if (!inMonth.has(person)) { inMonth.add(person); value.months.at(-1)!.people += 1; }
+    if (!ever.has(person)) { ever.add(person); if (value.trend.at(-1)?.date !== row.date) value.trend.push({ date: row.date, people: 0 }); value.trend.at(-1)!.people = ever.size; }
+    if (row.score === null) continue;
+    const group = value.groups.get(row.grp) ?? [];
+    if (group.at(-1)?.date !== row.date) group.push({ date: row.date, points: 0 });
+    group.at(-1)!.points += Number(row.score);
+    value.groups.set(row.grp, group);
+  }
+  years.set(db, { key, value });
+  return value;
+}
+/** The day a member first signed in, for the days before it: nobody missed those. Empty when it is not known or was before this year. */
+export function memberSince(db: DatabaseSync, memberId: string, year: string): string {
+  const row = db.prepare('SELECT MIN(created_at) AS at FROM identity_bindings WHERE member_id = ?').get(memberId) as { at: string | number | null } | undefined;
+  // A Google sign-in is kept as milliseconds, an Apple one as a date.
+  const at = row?.at == null ? Number.NaN : Number.isFinite(Number(row.at)) ? Number(row.at) : Date.parse(String(row.at));
+  const joined = Number.isNaN(at) ? '' : new Date(at + 8 * 3_600_000).toISOString().slice(0, 10);
+  return joined > `${year}-01-01` ? joined : '';
+}
+/** 積分: my days and points, my small group's points, and how many people in the church answered. */
 export function quizPointsMonth(db: DatabaseSync, memberId: string, me: Me, month: string, today: string): QuizPointsMonth | null {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month > today.slice(0, 7)) return null;
   const first = `${month}-01`, last = `${month}-31`;
-  const mine = new Map((me.group ? db.prepare(`SELECT task_date, score FROM (${ANSWERS} AND a.name_key = ? AND a.small_group = ?) WHERE turn = 1`)
-    .all(first, last, nameKey(me.name), me.group) as Array<{ task_date: string; score: number | null }> : []).map((row) => [row.task_date, row.score]));
-  const days: Record<string, { status: QuizDayStatus; score: number | null }> = {};
-  for (const { task_date: date } of db.prepare('SELECT DISTINCT task_date FROM church_forms WHERE posted_at IS NOT NULL AND task_date >= ? AND task_date <= ? ORDER BY task_date').all(first, last < today ? last : today) as Array<{ task_date: string }>) {
-    days[date] = mine.has(date) ? { status: 'answered', score: mine.get(date) ?? null } : { status: 'open', score: null };
-  }
-  const year = `${month.slice(0, 4)}-01-01`;
-  const total = (where: string, ...values: string[]) => Number((db.prepare(`SELECT COALESCE(SUM(score), 0) AS n FROM (${ANSWERS} ${where}) WHERE turn = 1`).get(year, today, ...values) as { n: number }).n);
-  const church = (db.prepare(`SELECT task_date AS date, COUNT(*) AS people FROM (${ANSWERS}) WHERE turn = 1 GROUP BY task_date ORDER BY task_date`).all(first, last) as Array<{ date: string; people: number }>)
-    .map((row) => ({ date: row.date, people: Number(row.people) }));
-  return { month, today, group: me.group, days, church,
-    myPoints: me.group ? total('AND a.name_key = ? AND a.small_group = ?', nameKey(me.name), me.group) : 0,
-    groupPoints: me.group ? total('AND a.small_group = ?', me.group) : null,
+  const until = last < today ? last : today;
+  const year = `${month.slice(0, 4)}-01-01`, end = `${month.slice(0, 4)}-12-31` < today ? `${month.slice(0, 4)}-12-31` : today;
+  const church = wholeYear(db, year, end);
+  const mine = me.group ? (db.prepare(`SELECT task_date AS date, score AS points FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1 AND score IS NOT NULL ORDER BY task_date`)
+    .all(year, end, nameKey(me.name), groupKey(me.group)) as unknown as DayPoints[]).map((row) => ({ date: row.date, points: Number(row.points) })) : [];
+  // 尚未加入小組 is no group: nobody has a tree with the others who chose it.
+  const grouped = me.group !== null && !groupKey(me.group).startsWith(NO_GROUP);
+  const ours = grouped && me.group ? church.groups.get(groupKey(me.group)) ?? [] : [];
+  return { month, today, group: grouped && me.group ? groupLabel(me.group) : null, days: quizDays(db, me, first, until), since: memberSince(db, memberId, month.slice(0, 4)),
+    // One person alone in the church that day is not shown as a number.
+    church: church.days.filter((day) => day.date >= first && day.date <= until && day.people >= 2),
+    people: { total: church.trend.at(-1)?.people ?? 0, trend: church.trend, months: church.months },
+    myPoints: sum(mine), groupPoints: grouped ? sum(ours) : null, trend: { mine, group: ours },
+    leaves: leavesSince(db, memberId, me.group, year, end), forest: forestOf(db, me.group, church.groups, today),
+    points2026: Number((db.prepare("SELECT COALESCE(SUM(amount), 0) AS points FROM daily_point_entitlements WHERE active = 1 AND member_id = ? AND task_date < '2027-01-01'").get(memberId) as { points: number }).points),
     reading: readingMonth(db, memberId, me.group, month, today) };
 }
 
-/** 讀經積分 is what it always was (server/gamification.ts); the group's is its members' in the app added up. */
+/** 好友: each friend's points since 1 January and the line they make, never a day's own score to look at. */
+export function quizFriends(db: DatabaseSync, friends: ReadonlyArray<{ memberId: string } & Me>, today: string): QuizFriend[] {
+  const read = db.prepare(`SELECT task_date AS date, score AS points FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1 AND score IS NOT NULL ORDER BY task_date`);
+  return friends.map((friend) => {
+    const trend = friend.group ? (read.all(`${today.slice(0, 4)}-01-01`, today, nameKey(friend.name), groupKey(friend.group)) as unknown as DayPoints[]).map((row) => ({ date: row.date, points: Number(row.points) })) : [];
+    return { memberId: friend.memberId, points: sum(trend), trend };
+  });
+}
+
+/** Everyone in the app who chose this small group; 「豐盛」 and 「豐盛小組」 are one. */
+const togetherIn = (db: DatabaseSync, group: string | null): string[] => group === null ? [] : (db.prepare('SELECT q.member_id AS id, q.small_group AS grp FROM quiz_members q JOIN members m ON m.id = q.member_id WHERE q.small_group IS NOT NULL AND (m.disabled_at IS NULL OR m.disabled_at = 0)').all() as Array<{ id: string; grp: string }>)
+  .filter((row) => groupKey(row.grp) === groupKey(group)).map((row) => row.id);
+const NO_GROUP = '尚未加入';
+
+/** Days read since 1 January: mine, and my small group's in the app added up. */
+function leavesSince(db: DatabaseSync, memberId: string, group: string | null, year: string, today: string): QuizPointsMonth['leaves'] {
+  const read = (members: string[]) => members.length === 0 ? 0 : Number((db.prepare(`SELECT COUNT(*) AS n FROM completions WHERE status = 'COMPLETED' AND task_date >= ? AND task_date <= ? AND member_id IN (${members.map(() => '?').join(',')})`).get(year, today, ...members) as { n: number }).n);
+  return { mine: read([memberId]), group: read(togetherIn(db, group)) };
+}
+
+/**
+ * The church's forest: every group on the newest form, in an order only this server knows (the app also has the form's
+ * list of names, and the same order would say whose points are whose), and 青年部 last so that the largest tree keeps its
+ * own place in the picture. Points alone: nobody is told whose tree is whose but their own.
+ */
+function forestSalt(db: DatabaseSync): string {
+  db.prepare('INSERT OR IGNORE INTO church_facts(name, value) VALUES(?, ?)').run('forest', randomBytes(16).toString('hex'));
+  return (db.prepare('SELECT value FROM church_facts WHERE name = ?').get('forest') as { value: string }).value;
+}
+function forestOf(db: DatabaseSync, group: string | null, groups: WholeYear['groups'], today: string): QuizPointsMonth['forest'] {
+  const newest = db.prepare("SELECT groups_json FROM church_forms WHERE task_date <= ? AND posted_at IS NOT NULL AND groups_json <> '[]' ORDER BY task_date DESC LIMIT 1").get(today) as { groups_json: string } | undefined;
+  const keys = [...new Set((newest ? JSON.parse(newest.groups_json) as string[] : []).map(groupKey))].filter((key) => key && !key.startsWith(NO_GROUP) && key !== YOUTH_GROUP)
+    .map((key) => ({ key, place: createHmac('sha256', forestSalt(db)).update(key).digest('hex') })).sort((one, two) => one.place < two.place ? -1 : 1).map(({ key }) => key);
+  if (newest) keys.push(YOUTH_GROUP);
+  const mine = group === null ? -1 : keys.indexOf(groupKey(group));
+  return { points: keys.map((key) => sum(groups.get(key) ?? [])), mine: mine < 0 ? null : mine };
+}
+
+/** 舊版相容: 讀經積分 as the 2026-12-24 preview build reads it. */
 function readingMonth(db: DatabaseSync, memberId: string, group: string | null, month: string, today: string): QuizPointsMonth['reading'] {
   const devotions = new Set((db.prepare('SELECT task_date FROM devotion_completions WHERE member_id = ? AND task_date >= ? AND task_date <= ?').all(memberId, `${month}-01`, `${month}-31`) as Array<{ task_date: string }>).map((row) => row.task_date));
-  const read = readReadingDays(db, `${month}-01`, `${month}-31`, today, memberId).filter((day) => day.status === 'COMPLETED');
-  const group_ = group ? db.prepare(`SELECT COALESCE(SUM(e.amount), 0) AS n FROM daily_point_entitlements e JOIN quiz_members q ON q.member_id = e.member_id JOIN members m ON m.id = e.member_id
-    WHERE q.small_group = ? AND e.active = 1 AND (m.disabled_at IS NULL OR m.disabled_at = 0)`).get(group) as { n: number } : null;
-  return { myPoints: totalEarned(db, memberId), groupPoints: group_ ? Number(group_.n) : null, devotions: devotions.size,
-    days: Object.fromEntries(read.map((day) => [day.taskDate, { devotion: devotions.has(day.taskDate) }])) };
+  const together = togetherIn(db, group);
+  return { myPoints: totalEarned(db, memberId), groupPoints: group ? together.reduce((all, id) => all + totalEarned(db, id), 0) : null, devotions: devotions.size,
+    days: Object.fromEntries(readReadingDays(db, `${month}-01`, `${month}-31`, today, memberId).map((day) => [day.taskDate, { read: day.status === 'COMPLETED', devotion: devotions.has(day.taskDate) }])) };
 }
 
 export interface QuizStatsRow { group: string; name: string; days: number; points: number }
 /** 答題統計 for the small-group leaders' sheet: everyone on the forms, with the app or without it, by small group. */
 export function quizStats(db: DatabaseSync, year: string, today: string): QuizStatsRow[] {
-  return (db.prepare(`SELECT small_group AS grp, MAX(name) AS name, COUNT(*) AS days, COALESCE(SUM(score), 0) AS points
-    FROM (SELECT t.*, (SELECT name FROM church_answers n WHERE n.name_key = t.name_key AND n.small_group = t.small_group ORDER BY n.answered_at DESC LIMIT 1) AS name FROM (${ANSWERS}) t WHERE t.turn = 1)
-    GROUP BY small_group, name_key ORDER BY small_group, points DESC, name`).all(`${year}-01-01`, today) as Array<{ grp: string; name: string; days: number; points: number }>)
+  // Names and groups as last written; SQLite takes the bare columns from the row that holds MAX(answered_at).
+  return (db.prepare(`SELECT small_group AS grp, name, MAX(answered_at), COUNT(*) AS days, COALESCE(SUM(score), 0) AS points
+    FROM (${ANSWERS}) WHERE turn = 1 GROUP BY group_key, name_key ORDER BY group_key, points DESC, name`).all(`${year}-01-01`, today) as Array<{ grp: string; name: string; days: number; points: number }>)
     .map((row) => ({ group: row.grp, name: row.name, days: Number(row.days), points: Number(row.points) }));
 }
 

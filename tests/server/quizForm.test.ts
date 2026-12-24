@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { buildFormResponse, formBaseUrl, isShortFormLink, loadForm, parseFormPage, parseScorePage, readScore, responseAccepted, scoreLink, sendFormResponse, QuizFormError, type FormFetch } from '../../server/quizForm';
+import { buildFormResponse, formBaseUrl, linkToFollow, loadForm, parseFormPage, parseScorePage, readScore, responseAccepted, scoreLink, sendFormResponse, QuizFormError, type FormFetch } from '../../server/quizForm';
 
 // Real pages of the church's test copy of the form, read 2026-12-12; the form's address and the score token are replaced.
 const fixture = (name: string) => readFileSync(new URL(`../fixtures/quiz/${name}`, import.meta.url), 'utf8');
@@ -91,8 +91,8 @@ describe('表單網址', () => {
     expect(formBaseUrl('https://docs.google.com/forms/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEf/edit')).toBeNull();
     expect(formBaseUrl('https://example.com/forms/d/e/1FAIpQLSabcdefghijklmnopqrstuvwxyz0123456789/viewform')).toBeNull();
     expect(formBaseUrl('http://docs.google.com/forms/d/e/1FAIpQLSabcdefghijklmnopqrstuvwxyz0123456789/viewform')).toBeNull();
-    expect(isShortFormLink('https://forms.gle/AbCdEf123')).toBe(true);
-    expect(isShortFormLink('https://evil.example/forms.gle')).toBe(false);
+    expect(linkToFollow('https://forms.gle/AbCdEf123')).not.toBeNull();
+    expect(linkToFollow('https://evil.example/forms.gle')).toBeNull();
   });
 });
 

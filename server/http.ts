@@ -12,7 +12,7 @@ import { seedMemberInvite, type MemberInviteSeed } from './membership';
 import type { PointPolicy } from '../src/domain/points';
 import { seedMemberGroupProfile, type MemberGroupProfileSeed } from './groups';
 import { createRemoteConfiguration } from './remoteConfiguration';
-import { createAdminAlert, devotionalPartialText, devotionalRejectedText, quizOpenedByAnswersText } from './adminAlert';
+import { createAdminAlert, devotionalPartialText, devotionalRejectedText, quizOpenedByAnswersText, quizWithoutScoresText } from './adminAlert';
 import { createDevotionalWatch } from './devotionalWatch';
 import { createReminderWorker, type ReminderWorkerTimer } from './reminderWorker';
 import type { PushDataSender } from './friendPush';
@@ -22,7 +22,7 @@ import { createOfficialBibleAdapter } from './officialBibleAdapter';
 import { taipeiDate } from '../src/domain/gamificationV1';
 import { createDevotionalAudio, latestDevotionalDate, readAzureSpeechConfig, warmDevotionalAudio } from './devotionalAudio';
 import { devotionalPlayerResponse } from './devotional';
-import { formLinksIn, markPosted } from './quizResponses';
+import { formLinksIn, markPosted, openFromLink } from './quizResponses';
 import { createLineWebhook, LINE_WEBHOOK_BODY_LIMIT, LINE_WEBHOOK_PATH, readLineChannelSecret } from './lineWebhook';
 import { createBulletinCollector, type LineImage } from './bulletins';
 import { createLineClient, readLineChannelIdFile } from './lineContent';
@@ -246,8 +246,13 @@ export function createHttpServer(options: { fixtureToken?: string; database?: Se
       ...(devotionalAudio ? { onSaved: (date: string) => { void warmDevotionalAudio(devotionalAudio, devotionalDir, date); } } : {}),
       onPartial: (partial) => { void adminAlert({ ...devotionalPartialText(partial), key: `devotional-partial:${partial.date}` }); },
       onRejected: (rejection) => { void adminAlert({ ...devotionalRejectedText(rejection), key: `devotional-rejected:${rejection.date ?? 'unknown'}` }); },
-      onFormLink: async (message) => {
-        for (const link of await formLinksIn(message, (url, init) => fetch(url, init))) console.log(`LINE_QUIZ_LINK ${markPosted(database.db, link, new Date())}`);
+      onFormLink: async (message, at) => {
+        for (const link of await formLinksIn(message, (url, init) => fetch(url, init))) {
+          const state = markPosted(database.db, link, at);
+          const unseen = state === 'waiting' ? await openFromLink(database.db, link, (url, init) => fetch(url, init), at).catch(() => null) : null;
+          console.log(`LINE_QUIZ_LINK ${unseen ? `opened without scores ${unseen}` : state}`);
+          if (unseen) void adminAlert({ ...quizWithoutScoresText(unseen), key: `quiz-unseen:${unseen}` });
+        }
       },
       ...(bulletins ? { onImage: (image: LineImage) => bulletins.receive(image) } : {}) })
     : null;

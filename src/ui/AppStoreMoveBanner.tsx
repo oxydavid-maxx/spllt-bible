@@ -60,5 +60,5 @@ const styles = StyleSheet.create({
   primary: { minHeight: theme.control.tap, justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
   primaryText: { color: theme.colors.white, fontSize: theme.type.label.size, fontWeight: '800' },
   secondary: { minHeight: theme.control.tap, justifyContent: 'center', paddingHorizontal: theme.spacing.xs },
-  secondaryText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '700' },
+  secondaryText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '700' },
 });

@@ -64,5 +64,5 @@ const styles = StyleSheet.create({
   },
   disabled: { opacity: 0.4 },
   disabledText: { color: theme.colors.muted },
-  stepText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '700' },
+  stepText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '700' },
 });

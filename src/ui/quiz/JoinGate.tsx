@@ -7,7 +7,7 @@ import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
 import { useAuthSnapshot } from '../../services/authSession';
 import { QuizApiError } from '../../services/quizClient';
-import { SMALL_GROUPS } from '../../domain/quiz';
+import { groupLabel, SMALL_GROUPS } from '../../domain/quiz';
 import { GroupPicker } from './GroupPicker';
 import { useMemberAccess } from './accessStore';
 
@@ -17,7 +17,7 @@ import { useMemberAccess } from './accessStore';
  * daily questions; without it, the reader now and the code whenever they get it. Nothing here presses anyone.
  */
 export const JOIN_COPY = {
-  title: '加入竹科聖經',
+  title: '加入竹科靈糧堂聖經',
   subtitle: '填好就能開始每天讀經。',
   withCode: '填了可以看教會公告、每天答題。',
   withoutCode: '沒有也沒關係，先讀經，之後再填。',
@@ -40,7 +40,7 @@ export function JoinGate() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The same list as 我的帳戶 (光佑 2026-12-13): the built-in one at once, the latest form's when the server sends it.
-  const [groupOptions, setGroupOptions] = useState<readonly string[]>(SMALL_GROUPS);
+  const [groupOptions, setGroupOptions] = useState<readonly string[]>(() => [...new Set(SMALL_GROUPS.map(groupLabel))]);
   const client = access.client;
   useEffect(() => {
     if (!client) return;
@@ -68,7 +68,7 @@ export function JoinGate() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Image source={BRAND_ICON} style={styles.icon} accessibilityIgnoresInvertColors />
-          <Text style={styles.brand}>竹科聖經</Text>
+          <Text style={styles.brand}>竹科靈糧堂聖經</Text>
           <Text style={styles.tagline}>竹科靈糧堂的每日讀經</Text>
           <Text accessibilityRole="header" style={styles.title}>{JOIN_COPY.title}</Text>
           <Text style={styles.subtitle}>{JOIN_COPY.subtitle}</Text>
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   label: { marginTop: theme.spacing.xs, color: theme.colors.ink, fontSize: theme.type.label.size, fontWeight: '800' },
   optional: { color: theme.colors.muted, fontWeight: '400' },
   input: { minHeight: theme.control.cta, paddingHorizontal: theme.spacing.lg, borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surfaceMuted, color: theme.colors.ink, fontSize: theme.type.heading.size },
-  withCode: { color: theme.colors.primary, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
+  withCode: { color: theme.colors.primaryText, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   withoutCode: { marginTop: -theme.spacing.xs, color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   error: { marginTop: theme.spacing.md, color: theme.colors.danger, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
   start: { marginTop: theme.spacing.xxl, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: theme.colors.primary },

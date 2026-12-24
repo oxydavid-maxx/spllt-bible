@@ -187,12 +187,10 @@ App 每天顯示當天該讀的經文段落，讀完按一下就完成打卡並�
 | `tests/services/completionControllerReminder.test.ts` | 完成打卡與讀經提醒排程的互動 |
 | `tests/services/reminderCompletion.test.ts` | 完成後對應提醒的調整 |
 | `tests/ui/completionAwardFeedback.test.ts` | 加分提示的文字與動畫時序 |
-| `tests/ui/completionFeedback.test.ts` | 完成/撤銷提示列文字與按鈕 |
 | `tests/ui/completionProfileSync.test.ts` | 完成事件同步進積分頁面的總積分/餘額 |
 | `tests/ui/completionTodayButton.test.ts` | 完成按鈕在各種狀態下的文字與是否可按 |
 | `tests/ui/readingDateNavigator.test.ts` | 日期列文字格式化與跳頁邏輯 |
 | `tests/ui/readingSessionDynamic.test.ts` | 讀經 session store（選取日期、外部跳轉） |
-| `tests/ui/readingTaskCard.test.ts` | 舊版讀經卡片元件（`ReadingTaskCard`） |
 | `tests/ui/readingCalendar.test.ts` | 積分頁讀經月曆模型（狀態、預設選取日） |
 | `tests/ui/progressCalendar.test.ts` | 積分頁月曆卡片畫面 |
 | `tests/ui/readingPlanSheet.test.ts` | 105 天分月、完成勾選與計數、今天定位、選日期、離線、關閉時沒有請求 |
@@ -210,5 +208,4 @@ App 每天顯示當天該讀的經文段落，讀完按一下就完成打卡並�
 
 - 使徒行傳 7:30 在計畫裡沒有排到（表裡是 `ACT.7.1-29` 接 `ACT.7.31-60`），疑似教會原始表格的筆誤，待教會確認。
 - `src/ui/ReadingDateNavigator.tsx` 匯出的 `ReadingDateNavigator` 元件本身目前沒有在任何畫面上以元件形式渲染——讀經器用的是同檔案的日期文字格式化函式自行畫日期列（見上方「讀經器日期列」）。是否要改回直接用這個元件、或移除未使用的元件本身，待技術決定。
-- `src/ui/completionFeedback.tsx` 的 `CompletionFeedback` 元件與 `src/ui/ReadingTaskCard.tsx` 內建的（另一個同名）完成提示，目前都沒有被任何現行畫面使用；讀經器與積分頁用的是各自內建的完成提示（`CompletionAwardFeedback`/inline 訊息）。
 

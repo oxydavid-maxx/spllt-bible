@@ -92,8 +92,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing.sm, minHeight: theme.control.tap, alignItems: 'center', paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
   key: { color: theme.colors.ink, fontSize: theme.type.label.size, fontWeight: '800', flexShrink: 0 },
   value: { flex: 1, color: theme.colors.muted, fontSize: theme.type.label.size, textAlign: 'right' },
-  link: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '800' },
+  link: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '800' },
   note: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, padding: theme.spacing.sm },
   retry: { minHeight: theme.control.tap, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.primary },
-  retryText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '700' },
+  retryText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '700' },
 });

@@ -29,6 +29,7 @@ import { isAuthorizedAudioEnabled, isQaTestAudioEnabled, resolveChapterAudioSess
 import { createCapabilityCoordinator, type CapabilityCoordinator, type CapabilityOutcome } from '../services/contentCapabilityClient';
 import { getAuthSnapshot, useAuthSnapshot, type AuthSession } from '../services/authSession';
 import { validateCapability } from '../domain/chapterAudioContract';
+import { playFromTheFirstWord, type WakePlayer } from '../services/speakerWake';
 import { createChapterBoundPlayback, type ChapterBoundPlayback } from '../services/expoAudioPlayback';
 import { createAudioSession } from '../services/audioSession';
 import { useReaderRetrySignal } from './readerRetrySignal';
@@ -322,6 +323,7 @@ export const ChapterAudioControls = forwardRef<ChapterAudioControlsHandle, Chapt
   // ONE player for the component's lifetime, driven by replace(). expo-audio releases the player it
   // owns on UNMOUNT, and this component stays mounted across chapter changes.
   const player = useAudioPlayer(null, { updateInterval: 500 });
+  const speakerWake = useRef<(() => void) | null>(null);
 
   // Applied to the live player rather than only at prepare time, so changing speed mid-chapter
   // takes effect on the sentence being read instead of the next one. Pitch correction stays on:
@@ -521,13 +523,14 @@ export const ChapterAudioControls = forwardRef<ChapterAudioControlsHandle, Chapt
       replayRequest.current = null;
       if (prepared && bindingIsCurrent()) {
         // replace() calls the platform's prepare; play queues playback until loading completes.
-        void playBoundWhenCurrent(bound, resolved.availability, capability)
+        void playBoundWhenCurrent(bound, resolved.availability, capability, undefined, true)
           .then(started => { if (started) notifyPlaybackStarted(chapterUsfm); })
           .catch(reportPlaybackError);
       }
     }
     return () => {
       subscription.remove();
+      speakerWake.current?.();
       if (resyncOnShow.current === resync) resyncOnShow.current = () => {};
       notifyPlayingVerse(chapterUsfm, null);
       logPause('rebind', chapterUsfm);
@@ -567,7 +570,7 @@ export const ChapterAudioControls = forwardRef<ChapterAudioControlsHandle, Chapt
     return bound && !bound.disposed && expectedSelection
       && playbackSelectionRef.current === expectedSelection ? bound : undefined;
   };
-  const playBoundWhenCurrent = async (bound: ChapterBoundPlayback | undefined, availability: typeof resolved.availability, confirmed: typeof capability, canContinue?: () => boolean): Promise<boolean> => {
+  const playBoundWhenCurrent = async (bound: ChapterBoundPlayback | undefined, availability: typeof resolved.availability, confirmed: typeof capability, canContinue?: () => boolean, byMember = false): Promise<boolean> => {
     const generation = bindingGeneration.current;
     const mayPlay = () => Boolean(bound && !bound.disposed && playbackRef.current === bound
       && bindingGeneration.current === generation && scopeIsCurrent() && authIsCurrent()
@@ -588,7 +591,15 @@ export const ChapterAudioControls = forwardRef<ChapterAudioControlsHandle, Chapt
       finishedBinding.current = null;
       eofNotifiedBinding.current = null;
     }
-    await createAudioSession(availability, bound).play();
+    const session = createAudioSession(availability, bound);
+    if (!byMember) await session.play();
+    else {
+      // Only when the member starts it, with the app in front: a chapter that follows another finds the speaker awake.
+      speakerWake.current?.();
+      const wake = playFromTheFirstWord(player as unknown as WakePlayer, rangeStart ?? 0, () => session.play());
+      speakerWake.current = wake.stop;
+      await wake.started;
+    }
     return mayPlay();
   };
   // Autoplay intent is an action request, not a source-binding identity. Keep it in this separate
@@ -635,7 +646,7 @@ export const ChapterAudioControls = forwardRef<ChapterAudioControlsHandle, Chapt
       const fresh = !audioAuthorized || (capability !== null && versionId !== null
         && validateCapability(capability, { versionId, usfm: chapterUsfm }, Date.now()).ok);
       if (fresh) {
-        const started = await playBoundWhenCurrent(bound, resolved.availability, capability);
+        const started = await playBoundWhenCurrent(bound, resolved.availability, capability, undefined, true);
         if (started) notifyPlaybackStarted(chapterUsfm);
         return;
       }
@@ -653,7 +664,7 @@ export const ChapterAudioControls = forwardRef<ChapterAudioControlsHandle, Chapt
         const next = resolveChapterAudioSession({ chapterUsfm, versionId, qaTestAudioEnabled: qaEnabled, audioAuthorized, capability: outcome.capability });
         if (bound && next.source?.uri === resolved.source?.uri) {
           logUnavailable(chapterUsfm, versionId, outcome); setAnswer({ key, sessionKey, outcome });
-          const started = await playBoundWhenCurrent(bound, next.availability, outcome.capability);
+          const started = await playBoundWhenCurrent(bound, next.availability, outcome.capability, undefined, true);
           if (started) notifyPlaybackStarted(chapterUsfm);
           return;
         }

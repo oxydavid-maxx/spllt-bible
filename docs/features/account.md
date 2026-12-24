@@ -277,7 +277,6 @@
 
 - Apple 原生授權/真帳號登入、刪除的 TestFlight 驗收與 App Store 正式上架仍須發布階段證據；本 PR 程式與模擬器證據不替代實機結果。
 - iOS Google/Apple 的私有設定需由正式建置/後端部署流程提供；不從公開原始碼取得憑證。
-- `src/services/googleIdentity.ts`（`createGoogleIdentity`）在正式程式碼裡沒有任何地方呼叫，只有它自己的測試 `tests/services/identityBoundary.test.ts` 在用；實際登入走的是 `src/services/googleNative.ts` 的 `obtainGoogleIdToken`，這支檔案疑似是被取代後留下的舊程式碼。
 - 帳戶頁隱藏的「聚會提醒」（`showMeeting={false}`）與 `server/reminders.ts`、`server/meetingSchedules.ts` 裡仍指向 `/groups` 的提醒路由，都是「小組」（RPG）分頁退役後留下的殘跡：`app/(tabs)/groups.tsx` 現在只是 `<Redirect href="/(tabs)/today" />`，分頁列也用 `href: null` 藏起來；伺服器端 `server/groups.ts`、`server/importMeetingSchedules.ts` 仍存在，只是為了讓已安裝的舊版 App 呼叫 `/api/me/groups` 時不會壞掉（回應已被清空社群連結與名冕），不是一個可以從目前 UI 進入的功能。
 - `server/routes.ts` 對 `/api/me/profile` 的 `avatarUrl` 目前寫死回傳 `null`（見「資料與後端」），代表帳戶相關畫面上「顯示 Google 頭像」的程式路徑目前無法被觸發；待確認這是刻意的隱私決定還是尚未接上的功能。
 - 舊版 App 跟小組一起送名字的老路 (`PUT /api/me/quiz-identity` 帶 `name`) 照收，不受六個月限制，也不改 App 裡的名字；新版 App 不走這條路。

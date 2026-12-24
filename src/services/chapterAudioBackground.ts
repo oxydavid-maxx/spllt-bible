@@ -29,9 +29,9 @@ export const CHAPTER_AUDIO_LOCK_SCREEN_OPTIONS = {
   showSeekForward: true,
 } as const satisfies AudioLockScreenOptions;
 
-const APP_NAME = '竹科聖經';
+const APP_NAME = '竹科靈糧堂聖經';
 
-/** The card: 約翰福音 3 章 / 和合本（神版，繁體） · 竹科聖經 / the app icon. */
+/** The card: 約翰福音 3 章 / 和合本（神版，繁體） · 竹科靈糧堂聖經 / the app icon. */
 export function chapterAudioCardMetadata(chapterUsfm: string, versionId: number | null, artworkUrl: string | undefined): AudioMetadata {
   const versionName = getYouVersionContentMetadata(versionId)?.translationName;
   return {

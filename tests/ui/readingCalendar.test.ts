@@ -1,3 +1,4 @@
+import { theme } from '../../src/ui/Theme';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
@@ -111,10 +112,10 @@ describe('the calendar card', () => {
 
   it('fills finished days, rings today, and marks the selected day in the accent', () => {
     const view = render();
-    expect(flat(cell(view, '2026-09-26').props.style).backgroundColor).toBe('#1A5544');
+    expect(flat(cell(view, '2026-09-26').props.style).backgroundColor).toBe(theme.colors.primary);
     expect(cell(view, '2026-09-26').props.accessibilityLabel).toContain('已完成');
-    expect(flat(cell(view, '2026-09-27').props.style).borderColor).toBe('#123B30');
-    expect(flat(cell(view, '2026-09-25').props.style).borderColor).toBe('#8A4A19');
+    expect(flat(cell(view, '2026-09-27').props.style).borderColor).toBe(theme.colors.primaryDeep);
+    expect(flat(cell(view, '2026-09-25').props.style).borderColor).toBe(theme.colors.accent);
     expect(cell(view, '2026-09-25').props.accessibilityState).toEqual({ selected: true });
   });
 

@@ -1,3 +1,4 @@
+import { theme } from '../../src/ui/Theme';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -808,14 +809,14 @@ describe('fullscreen reader layout and chrome', () => {
 describe('the 靈修 tab and the gold corner button', () => {
   it('uses mock B/G green outlined/filled glyphs and never gold (#1/#2/#3/#12)', async () => {
     devotion = makeDevotion(); await mount();
-    expect(styleOf(gold())).toMatchObject({ borderWidth: 2, borderColor: '#1A5544', backgroundColor: '#FFFFFF' });
-    expect(styleOf(button('完成讀經'))).toMatchObject({ borderWidth: 2, borderColor: '#1A5544', backgroundColor: '#FFFFFF' });
+    expect(styleOf(gold())).toMatchObject({ borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: '#FFFFFF' });
+    expect(styleOf(button('完成讀經'))).toMatchObject({ borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: '#FFFFFF' });
     expect(gold().findAll(n => String(n.type) === 'Path').map(n => n.props.d)).toContain('M5 19l8-8');
     // 讀經 K1 (維護者 2026-10-14): the closed Bible carries a cross until it is read.
     expect(button('完成讀經').findAll(n => String(n.type) === 'Path').map(n => n.props.d)).toEqual(expect.arrayContaining(['M14 7.5v8', 'M11 10.5h6']));
     completed = true; devotion = makeDevotion({ completed: true });
     act(() => renderer!.update(React.createElement(Harness)));
-    expect(styleOf(gold()).backgroundColor).toBe('#1A5544');
+    expect(styleOf(gold()).backgroundColor).toBe(theme.colors.primary);
     expect(gold().findAll(n => String(n.type) === 'Path').map(n => n.props.d)).toContain('M9 16v5');
     // Read: the Bible lies open and gives light (詩 119:130).
     expect(button('已完成，可撤銷完成確認').findAll(n => String(n.type) === 'Path').map(n => n.props.d)).toEqual(expect.arrayContaining(['M2 12h6a4 4 0 0 1 4 4v6a3 3 0 0 0-3-3H2z', 'M12 2v4']));
@@ -836,7 +837,7 @@ describe('the 靈修 tab and the gold corner button', () => {
     expect(devotion.prepare).toHaveBeenCalled();
     expect(text()).toContain('接著讀靈修 ›');
     expect(text()).toContain('完成今日讀經');
-    expect(styleOf(button('接著讀靈修'))).toMatchObject({ height: 52, borderRadius: 26, backgroundColor: '#1A5544' });
+    expect(styleOf(button('接著讀靈修'))).toMatchObject({ height: 52, borderRadius: 26, backgroundColor: theme.colors.primary });
     act(() => button('接著讀靈修').props.onPress());
     expect(devotion.onSelect).toHaveBeenCalledOnce();
     expect(devotion.onPlayPause).not.toHaveBeenCalled(); expect(onComplete).not.toHaveBeenCalled();
@@ -965,7 +966,7 @@ describe('the 靈修 tab and the gold corner button', () => {
     completed = true; devotion = makeDevotion({ selected: true, completed: true, speaking: true });
     await mount();
     expect(gold().props.accessibilityLabel).toBe('今日靈修已完成');
-    expect(styleOf(gold()).backgroundColor).toBe('#1A5544');
+    expect(styleOf(gold()).backgroundColor).toBe(theme.colors.primary);
     expect(button('暫停朗讀')).toBeDefined();
     act(() => { button('更多閱讀工具').props.onPress(); });
     const follow = all('Pressable').find(node => node.props.accessibilityRole === 'switch' && node.props.accessibilityLabel === '接續靈修')!;

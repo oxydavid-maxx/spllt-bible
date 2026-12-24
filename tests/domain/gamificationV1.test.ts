@@ -14,6 +14,10 @@ describe('gamification v1 domain rules', () => {
     expect(isWithinCompletionWindow('2026-09-07', '2026-09-14')).toBe(false);
     expect(isWithinCompletionWindow('2026-09-15', '2026-09-14')).toBe(false);
     expect(isWithinCompletionWindow('2026-09-01', '2026-09-01')).toBe(true);
+    // 2027 on (光佑 2026-12-24): any day already past; never one that has not come.
+    expect(isWithinCompletionWindow('2027-01-04', '2027-11-30')).toBe(true);
+    expect(isWithinCompletionWindow('2027-12-01', '2027-11-30')).toBe(false);
+    expect(isWithinCompletionWindow('2026-12-20', '2027-01-04')).toBe(false);
     expect(isWithinCompletionWindow('2026-08-31', '2026-09-01')).toBe(true);
   });
 

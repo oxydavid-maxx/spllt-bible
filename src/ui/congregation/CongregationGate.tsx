@@ -98,5 +98,5 @@ const styles = StyleSheet.create({
   confirmText: { color: theme.colors.white, fontSize: 18, lineHeight: 24, fontWeight: '800', textAlign: 'center' },
   confirmTextOff: { color: theme.colors.muted },
   retry: { minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.surface },
-  retryText: { color: theme.colors.primary, fontSize: 17, fontWeight: '800' },
+  retryText: { color: theme.colors.primaryText, fontSize: 17, fontWeight: '800' },
 });

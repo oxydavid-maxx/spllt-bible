@@ -46,7 +46,7 @@ describe('reminder reconciliation', () => {
     await reconciler.reconcile({ memberId: 'member:one', readingEnabled: true, meetingEnabled: false, remoteDeliveryStatus: 'LOCAL_ONLY', reading: null, readings: [reading], meeting: null });
     const updated = { ...reading, targetId: 'plan-october', scheduleRevision: 4 };
     const result = await reconciler.reconcile({ memberId: 'member:one', readingEnabled: true, meetingEnabled: false, remoteDeliveryStatus: 'LOCAL_ONLY', reading: null, readings: [updated], meeting: null });
-    expect(result).toMatchObject({ cancelled: [reading.reminderId], created: [reading.reminderId] });
+    expect(result).toMatchObject({ cancelled: [], created: [reading.reminderId] });
     expect((await scheduler.list())[0]).toMatchObject({ targetId: 'plan-october', scheduleRevision: 4 });
   });
 

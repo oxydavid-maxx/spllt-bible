@@ -139,7 +139,7 @@ describe('an iPhone hears about a new friend by an APNs alert', () => {
     await settle();
     expect(android).toEqual([{ token: 'fcm-token', data: { event: 'FRIEND_ADDED', friendMemberId: 'member-scanner', friendName: '小明' } }]);
     expect(alerts).toEqual([{ token: 'apns-hex', alert: {
-      title: '竹科聖經', body: '小明 已加你為好友', collapseId: 'friend:member-scanner',
+      title: '竹科靈糧堂聖經', body: '小明 已加你為好友', collapseId: 'friend:member-scanner',
       data: { event: 'FRIEND_ADDED', friendMemberId: 'member-scanner', friendName: '小明', kind: 'FRIEND_ADDED', memberId: 'member-owner' },
     } }]);
   });

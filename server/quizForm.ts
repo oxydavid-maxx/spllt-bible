@@ -28,7 +28,10 @@ export class QuizFormError extends Error {
   constructor(readonly code: 'QUIZ_URL_INVALID' | 'QUIZ_FORM_UNREADABLE' | 'QUIZ_FORM_UNREACHABLE' | 'QUIZ_SUBMIT_REJECTED' | 'QUIZ_SUBMIT_UNCERTAIN' | 'QUIZ_SCORE_UNREADABLE') { super(code); }
 }
 
-const FORM_PATH = /^\/forms\/d\/e\/([A-Za-z0-9_-]{10,})\//;
+/** The answer page's address, also as a phone with several Google accounts copies it (/forms/u/1/d/e/…). */
+const FORM_PATH = /^\/forms\/(?:u\/\d+\/)?d\/e\/([A-Za-z0-9_-]{10,})\//;
+/** The maker's own address (/forms/d/<id>/edit or /viewform): Google sends its /viewform on to the answer page. */
+const MAKER_PATH = /^\/forms\/(?:u\/\d+\/)?d\/(?!e\/)([A-Za-z0-9_-]{10,})(?:\/|$)/;
 const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const decode = (text: string) => text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name: string) => {
   if (name[0] === '#') return String.fromCodePoint(name[1].toLowerCase() === 'x' ? parseInt(name.slice(2), 16) : Number(name.slice(1)));
@@ -47,9 +50,14 @@ export function formBaseUrl(pasted: string): string | null {
   return id ? `https://docs.google.com/forms/d/e/${id}/` : null;
 }
 
-/** forms.gle short links are followed once; anything else must already be the answer link. */
-export function isShortFormLink(pasted: string): boolean {
-  try { const url = new URL(pasted.trim()); return url.protocol === 'https:' && url.hostname === 'forms.gle' && url.pathname.length > 1; } catch { return false; }
+/** A link that has to be followed once to reach the answer page (a forms.gle short link, or the maker's own); null for anything else. */
+export function linkToFollow(pasted: string): string | null {
+  let url: URL;
+  try { url = new URL(pasted.trim()); } catch { return null; }
+  if (url.protocol !== 'https:') return null;
+  if (url.hostname === 'forms.gle') return url.pathname.length > 1 ? url.href : null;
+  const id = url.hostname === 'docs.google.com' ? url.pathname.match(MAKER_PATH)?.[1] : undefined;
+  return id ? `https://docs.google.com/forms/d/${id}/viewform` : null;
 }
 
 export function parseFormPage(html: string, baseUrl: string): QuizForm {
@@ -149,11 +157,12 @@ async function page(fetchPage: FormFetch, url: string, init: Parameters<FormFetc
 /** Reads the form an administrator pasted. Only Google's form host is ever asked. */
 export async function loadForm(fetchPage: FormFetch, pasted: string): Promise<QuizForm> {
   let baseUrl = formBaseUrl(pasted);
-  if (!baseUrl && isShortFormLink(pasted)) {
+  const follow = baseUrl ? null : linkToFollow(pasted);
+  if (follow) {
     // The short link answers with a redirect; only its Location is read, and it must be a form answer link.
     let location: string | null = null;
     try {
-      const response = await fetchPage(pasted.trim(), { method: 'GET', redirect: 'manual', headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      const response = await fetchPage(follow, { method: 'GET', redirect: 'manual', headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
       location = response.headers.get('location');
     } catch { throw new QuizFormError('QUIZ_FORM_UNREACHABLE'); }
     baseUrl = location ? formBaseUrl(location) : null;

@@ -106,9 +106,9 @@ export function AccessRetryBar({ hidden = false }: { hidden?: boolean }) {
 const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.xl, borderTopWidth: theme.control.hairline, borderTopColor: theme.colors.border, backgroundColor: theme.colors.surfaceMuted },
   copy: { flex: 1 },
-  line: { color: theme.colors.primary, fontSize: theme.type.label.size, lineHeight: theme.type.label.line, fontWeight: '700' },
+  line: { color: theme.colors.primaryText, fontSize: theme.type.label.size, lineHeight: theme.type.label.line, fontWeight: '700' },
   note: { color: theme.colors.muted, fontSize: theme.type.micro.size, lineHeight: theme.type.micro.line },
-  chevron: { color: theme.colors.primary, fontSize: 22, fontWeight: '700' },
+  chevron: { color: theme.colors.primaryText, fontSize: 22, fontWeight: '700' },
   sheetNote: { color: theme.colors.muted, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
   input: { minHeight: theme.control.cta, paddingHorizontal: theme.spacing.lg, borderRadius: theme.radius.button, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.surfaceMuted, color: theme.colors.ink, fontSize: theme.type.title.size },
   error: { color: theme.colors.danger, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },

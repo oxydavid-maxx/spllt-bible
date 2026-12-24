@@ -17,12 +17,13 @@ import { getReminderRuntimeOwner, useReminderRuntimeSnapshot } from '../services
  * `afterReminders`, `afterCongregation`: the route also hands in 「朗讀聽完就算讀完」 (the card under 提醒) and
  * 「我的小組」 (the row right under 「我在哪裡聚會」), each with its own storage and requests (光佑 2026-12-13).
  */
-export function AccountSurface({ adminEntry, afterReminders, afterCongregation }: { adminEntry?: ReactNode; afterReminders?: ReactNode; afterCongregation?: ReactNode } = {}) {
+export function AccountSurface({ adminEntry, afterReminders, afterCongregation, subtitle }: { /** 「豐盛小組・主堂」 under the name. */ subtitle?: string | null; adminEntry?: ReactNode; afterReminders?: ReactNode; afterCongregation?: ReactNode } = {}) {
   const auth = useAuthSnapshot();
   const session = auth.session;
   const profile = session && auth.profile?.memberId === session.memberId ? auth.profile : null;
   const runtime = getReminderRuntimeOwner();
   const reminders = useReminderRuntimeSnapshot();
+  const [editing, setEditing] = useState(false);
   const [profileRetrying, setProfileRetrying] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -59,9 +60,15 @@ export function AccountSurface({ adminEntry, afterReminders, afterCongregation }
   return (
     <View style={styles.card}>
       {model.mode === 'signed-in' && profile ? <>
-        {model.avatarUrl ? <Image accessibilityLabel={`帳戶頭像：${profile.displayName}`} source={{ uri: model.avatarUrl }} style={styles.avatarImage} /> : <Text style={styles.avatar}>{model.avatarLabel}</Text>}
-        <Text style={styles.title}>{profile.displayName}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="登出" onPress={signOut} style={styles.secondary}><Text style={styles.secondaryText}>登出</Text></Pressable>
+        {/* My name, small group and where I meet: one row that opens to change them (光佑 2026-12-24). */}
+        <View style={styles.me}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${profile.displayName}，改名字、小組、在哪裡聚會`} accessibilityState={{ expanded: editing }} onPress={() => setEditing((open) => !open)} style={styles.meRow}>
+            {model.avatarUrl ? <Image accessibilityLabel={`帳戶頭像：${profile.displayName}`} source={{ uri: model.avatarUrl }} style={styles.avatarImage} /> : <Text style={styles.avatar}>{model.avatarLabel}</Text>}
+            <View style={styles.meText}><Text numberOfLines={1} style={styles.title}>{profile.displayName}</Text>{subtitle ? <Text numberOfLines={1} style={styles.body}>{subtitle}</Text> : null}</View>
+            <Text style={styles.caret}>{editing ? '▴' : '▾'}</Text>
+          </Pressable>
+          {editing ? <>{afterCongregation}<CongregationSetting /></> : null}
+        </View>
         <ReminderSettings
           {...reminders}
           onRetry={async () => { if (reminders.error === 'save') await runtime?.retrySave(); else await runtime?.retryLoad(); }}
@@ -73,16 +80,14 @@ export function AccountSurface({ adminEntry, afterReminders, afterCongregation }
           showMeeting={false}
         />
         {afterReminders}
-        <CongregationSetting />
-        {afterCongregation}
         {adminEntry}
-
+        <Pressable accessibilityRole="button" accessibilityLabel="登出" onPress={signOut} style={styles.secondary}><Text style={styles.secondaryText}>登出</Text></Pressable>
       </> : model.mode === 'loading' || model.mode === 'error' || model.mode === 'empty' ? <>
         <Text style={styles.title}>{model.mode === 'error' ? '暫時無法載入帳戶資料' : model.mode === 'empty' ? '尚未取得帳戶資料' : '正在載入帳戶資料'}</Text>
-        <Text style={styles.body}>{model.mode === 'loading' ? '身份已確認，正在取得個人資料；若網路不穩，請重試。' : '身份已確認，可以重新載入個人資料。'}</Text>
+        <Text style={styles.body}>{model.mode === 'loading' ? '正在載入你的資料。' : '身份已確認，可以重新載入個人資料。'}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="重試載入帳戶資料" disabled={profileRetrying} onPress={() => { setProfileRetrying(true); void retryAuthProfile().catch(() => undefined).finally(() => setProfileRetrying(false)); }} style={styles.secondary}><Text style={styles.secondaryText}>{profileRetrying ? '載入中…' : '重試載入'}</Text></Pressable>
       </> : <>
-        <Text style={styles.title}>{model.mode === 'reauthenticate' ? '登入狀態已過期' : '竹科聖經帳戶'}</Text>
+        <Text style={styles.title}>{model.mode === 'reauthenticate' ? '登入狀態已過期' : '竹科靈糧堂聖經帳戶'}</Text>
         <GoogleLoginCard baseUrl={runtimeConfig({ QINGMU_API_BASE_URL: process.env.EXPO_PUBLIC_QINGMU_API_BASE_URL }).apiBaseUrl} />
       </>}
       {auth.status === 'signed-in' && session ? <Pressable accessibilityRole="button" accessibilityLabel="刪除帳號與資料" onPress={() => { setConfirmDelete(true); }} style={styles.quiet}><Text style={styles.quietText}>刪除帳號與資料</Text></Pressable> : null}
@@ -93,6 +98,8 @@ export function AccountSurface({ adminEntry, afterReminders, afterCongregation }
 }
 
 const styles = StyleSheet.create({
+  me: { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: theme.control.hairline, borderRadius: theme.radius.card, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs, gap: theme.spacing.xs },
+  meRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }, meText: { flex: 1 }, caret: { color: theme.colors.primaryText, fontSize: 18, fontWeight: '800', padding: theme.spacing.xs },
   // The identity block reads left-aligned like a member row on a printed roster.
   // The 72dp centred avatar was the only element on the screen with no job.
   card: { flexGrow: 1, paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md, paddingBottom: theme.spacing.lg, gap: theme.spacing.md, backgroundColor: theme.colors.background },
@@ -101,7 +108,7 @@ const styles = StyleSheet.create({
   title: { color: theme.colors.ink, fontSize: theme.type.display.size, lineHeight: theme.type.display.line, fontWeight: '800' },
   body: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   secondary: { minHeight: theme.control.tap, borderColor: theme.colors.primary, borderWidth: theme.control.hairline, borderRadius: theme.radius.button, alignItems: 'center', justifyContent: 'center' },
-  secondaryText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '700' },
+  secondaryText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '700' },
   destructive: { minHeight: theme.control.tap, borderRadius: theme.radius.button, backgroundColor: theme.colors.danger, alignItems: 'center', justifyContent: 'center' },
   destructiveText: { color: theme.colors.white, fontSize: theme.type.label.size, fontWeight: '700' },
   error: { color: theme.colors.danger, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },

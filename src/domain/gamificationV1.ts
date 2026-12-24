@@ -107,7 +107,8 @@ export function isWithinCompletionWindow(taskDate: string, taipeiToday: string):
   const task = parseDateOnly(taskDate);
   const today = parseDateOnly(taipeiToday);
   const age = Math.round((today.getTime() - task.getTime()) / 86_400_000);
-  return age >= 0 && age < COMPLETION_WINDOW_DAYS;
+  // 2027 on (光佑 2026-12-24): a day can be read at any time after it. 2026 keeps the week it always had, because its points still turn into prizes.
+  return age >= 0 && (taskDate >= '2027-01-01' || age < COMPLETION_WINDOW_DAYS);
 }
 
 export function taipeiDate(now: Date = new Date()): string {

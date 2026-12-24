@@ -13,7 +13,7 @@ import { clearAuthSession, setAuthSession } from '../../src/services/authSession
 import { setChapterAudioArtwork } from '../../src/services/chapterAudioBackground';
 
 // 光佑 2026-09-28 (mock jhuke-audio-bg-mock-0928): while a chapter is being read, the notification shade
-// and the lock screen carry a 竹科聖經 media card, and that card is also what lets Android keep the
+// and the lock screen carry a 竹科靈糧堂聖經 media card, and that card is also what lets Android keep the
 // reading going in the background for longer than about three minutes.
 
 const ICON = 'file:///data/user/0/org.qingmu.youth/cache/ExponentAsset-icon.png';
@@ -64,13 +64,13 @@ beforeEach(() => {
 afterEach(async () => { if (view) await act(async () => view!.unmount()); view = null; clearAuthSession(); });
 
 describe('the system media card for chapter narration', () => {
-  it('appears when a chapter starts: its name, the version and 竹科聖經, the app icon, and step back/forward', async () => {
+  it('appears when a chapter starts: its name, the version and 竹科靈糧堂聖經, the app icon, and step back/forward', async () => {
     await mount('JHN.3');
     expect(native.player.card).toEqual([]); // an open reader that is not reading has no card
     await press();
     expect(native.player.calls).toContain('play');
     expect(native.player.card).toEqual([
-      ['show', { title: '約翰福音 3 章', artist: '和合本（神版，繁體） · 竹科聖經', artworkUrl: ICON }, SEEK],
+      ['show', { title: '約翰福音 3 章', artist: '和合本（神版，繁體） · 竹科靈糧堂聖經', artworkUrl: ICON }, SEEK],
     ]);
   });
 
@@ -121,8 +121,8 @@ describe('the system media card for chapter narration', () => {
     await show('PSA.23');
     expect(native.player.calls).toContain('replace:https://example.test/PSA.23.mp3');
     expect(native.player.card).toEqual([
-      ['show', { title: '詩篇 22 篇', artist: '和合本（神版，繁體） · 竹科聖經', artworkUrl: ICON }, SEEK],
-      ['update', { title: '詩篇 23 篇', artist: '和合本（神版，繁體） · 竹科聖經', artworkUrl: ICON }],
+      ['show', { title: '詩篇 22 篇', artist: '和合本（神版，繁體） · 竹科靈糧堂聖經', artworkUrl: ICON }, SEEK],
+      ['update', { title: '詩篇 23 篇', artist: '和合本（神版，繁體） · 竹科靈糧堂聖經', artworkUrl: ICON }],
     ]);
   });
 

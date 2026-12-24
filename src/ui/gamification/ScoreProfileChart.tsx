@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
   rangeSelector: { flexDirection: 'row', gap: theme.spacing.xs, borderBottomColor: theme.colors.border, borderBottomWidth: theme.control.hairline },
   rangeOption: { flex: 1, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface },
   rangeOptionActive: { backgroundColor: theme.colors.primarySoft, borderColor: theme.colors.primary },
-  rangeText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '800' },
+  rangeText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '800' },
   rangeTextActive: { color: theme.colors.primaryDeep },
   curveControl: { minHeight: 144 },
   trendFooter: { flexDirection: 'row', justifyContent: 'space-between' },
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
   legacyPeriod: { minHeight: theme.control.tap, color: theme.colors.muted, fontSize: theme.type.body.size, fontWeight: '700', textAlign: 'center', textAlignVertical: 'center' },
   periodNav: { minHeight: theme.control.tap, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.xs },
   navButton: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, borderColor: theme.colors.borderStrong, borderWidth: theme.control.hairline, backgroundColor: theme.colors.surface },
-  navText: { color: theme.colors.primary, fontSize: 30, lineHeight: 32 },
+  navText: { color: theme.colors.primaryText, fontSize: 30, lineHeight: 32 },
   periodLabel: { flex: 1, color: theme.colors.ink, fontSize: theme.type.body.size, fontWeight: '800', textAlign: 'center' },
   // Exactly 7 slots per row: each slot is 1/7 of the width and carries the gutter as padding,
   // so no gap arithmetic can push the seventh column onto the next line.

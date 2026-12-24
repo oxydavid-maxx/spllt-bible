@@ -453,14 +453,14 @@ const styles = StyleSheet.create({
   footnoteHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md },
   footnoteTitle: { flex: 1, color: theme.colors.ink, fontSize: theme.type.heading.size, fontWeight: '800' },
   footnoteClose: { minHeight: theme.control.tap, minWidth: theme.control.tap, alignItems: 'center', justifyContent: 'center' },
-  footnoteCloseText: { color: theme.colors.primary, fontSize: theme.type.body.size, fontWeight: '800' },
+  footnoteCloseText: { color: theme.colors.primaryText, fontSize: theme.type.body.size, fontWeight: '800' },
   footnoteBody: { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.sm, gap: theme.spacing.sm },
   footnoteNote: { color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   host: { flex: 1, minHeight: 0 },
   fullscreen: { flex: 1, minHeight: 0, backgroundColor: theme.colors.surface },
   settingsHeader: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2001, elevation: 20, backgroundColor: theme.colors.surface },
   settingsDone: { minWidth: theme.control.tap, minHeight: theme.control.tap, paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.sm, alignItems: 'flex-end', justifyContent: 'center' },
-  settingsDoneText: { color: theme.colors.primary, fontSize: theme.type.body.size, fontWeight: '800' },
+  settingsDoneText: { color: theme.colors.primaryText, fontSize: theme.type.body.size, fontWeight: '800' },
   reader: { flex: 1, borderColor: theme.colors.border, borderWidth: theme.control.hairline, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface },
   // One 44dp band of app chrome above the official renderer instead of a 100dp block
   // plus a duplicate passage label. The active chip already names the passage.
@@ -483,10 +483,10 @@ const styles = StyleSheet.create({
   // tapCompact change; this is the width half, and it is a side effect of my own label change.
   selectorButton: { minHeight: theme.control.tapCompact, minWidth: theme.control.tap, alignItems: 'center', borderColor: theme.colors.borderStrong, borderRadius: theme.radius.chip, borderWidth: theme.control.hairline, justifyContent: 'center', paddingHorizontal: theme.spacing.sm },
   selectorButtonActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
-  selectorButtonText: { color: theme.colors.primary, fontSize: theme.type.caption.size, fontWeight: '700' },
+  selectorButtonText: { color: theme.colors.primaryText, fontSize: theme.type.caption.size, fontWeight: '700' },
   selectorButtonTextActive: { color: theme.colors.white },
   nextButton: { minHeight: theme.control.tapCompact, justifyContent: 'center', paddingHorizontal: theme.spacing.sm },
-  nextButtonText: { color: theme.colors.primary, fontSize: theme.type.caption.size, fontWeight: '800' },
+  nextButtonText: { color: theme.colors.primaryText, fontSize: theme.type.caption.size, fontWeight: '800' },
   passage: { flex: 1, borderBottomColor: theme.colors.border, borderBottomWidth: theme.control.hairline },
   attribution: { color: theme.colors.muted, fontSize: theme.type.micro.size, lineHeight: theme.type.micro.line, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs },
   loading: { minHeight: 120, alignItems: 'center', justifyContent: 'center', gap: theme.spacing.sm, padding: theme.spacing.md },
@@ -494,5 +494,5 @@ const styles = StyleSheet.create({
   error: { color: theme.colors.danger, fontSize: theme.type.label.size, lineHeight: theme.type.label.line, paddingHorizontal: theme.spacing.md },
   errorBox: { minHeight: 120, justifyContent: 'center', padding: theme.spacing.md, gap: theme.spacing.sm },
   retryButton: { alignSelf: 'flex-start', minHeight: theme.control.tap, borderColor: theme.colors.primary, borderRadius: theme.radius.button, borderWidth: theme.control.hairline, justifyContent: 'center', paddingHorizontal: theme.spacing.xl },
-  retryText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '800' },
+  retryText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '800' },
 });

@@ -82,5 +82,5 @@ const styles = StyleSheet.create({
   submitTextOff: { color: theme.colors.muted },
   confirm: { color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line, fontWeight: '700' },
   back: { minHeight: theme.control.cta, alignItems: 'center', justifyContent: 'center' },
-  backText: { color: theme.colors.primary, fontSize: theme.type.heading.size, fontWeight: '700' },
+  backText: { color: theme.colors.primaryText, fontSize: theme.type.heading.size, fontWeight: '700' },
 });

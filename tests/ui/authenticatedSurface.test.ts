@@ -65,7 +65,7 @@ describe('mounted verified identity surfaces', () => {
     act(() => { setAuthSession({ memberId: 'member:verified', sessionToken: 'session' }); });
     let renderer!: TestRenderer.ReactTestRenderer;
     act(() => { renderer = TestRenderer.create(React.createElement(AccountSurface)); });
-    expect(textContent(renderer)).toContain('身份已確認');
+    expect(textContent(renderer)).toContain('正在載入你的資料');
     expect(renderer.root.findAll((node) => String(node.type) === 'GoogleLoginCard')).toHaveLength(0);
     expect(renderer.root.findAll((node) => node.props.accessibilityLabel === '重試載入帳戶資料')).toHaveLength(1);
     renderer.unmount();

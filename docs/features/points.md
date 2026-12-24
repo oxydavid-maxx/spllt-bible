@@ -2,6 +2,18 @@
 
 > 狀態：已上線 (0.5.21)｜平台：Android, iOS (差異見「平台差異」)｜依據：main 1e00ca5 的程式碼，2026-09-30 核對；2026-10-14 改版候選 (尚未發布)；2026-10-20 候選：青年/主堂兩邊都看得到、算分只看「我在哪裡」；2026-10-21 候選：試算表打勾指定管理者，讀經統計加手機、版本、最後打開
 
+## 2027 版 (2026-12-24 光佑定案，有「答題」的人才看得到；其他人的頁面照下面舊的說明)
+
+來源：`src/ui/gamification/PointsBoard.tsx`、`pointsBoardModel.ts`、`ScoreCharts.tsx`、`src/ui/watercolor/`、`server/quizResponses.ts` (`GET /api/quiz/points`)
+
+- 三個分頁：我、我的小組、全教會。每頁由上到下：總分或答題人數、累積/每月圖、月曆、水彩圖。
+- 我和小組算分數，全教會算人數；同一個人整年只算一次。1,000 以上寫成 K，無條件捨去。
+- 分數只有一種：Google 表單的總分。讀經的分已經在表單裡，不另外加；讀經只讓葉子變多。
+- 月曆：有數字的答過了，白框還沒答，點一下回到讀經頁的那一天。加入以前的日子是灰的。
+- 水彩：我是一根枝子 (葉子是讀經天數、果子是答題天數，那天分數越高果子越大)，小組是一棵樹，全教會是一片森林 (只標自己的小組)。昨天有的葉子和果子不會移動。背景跟著月份換。
+- 好友：每位好友的總分、今年的月曆、移除。2026 年的積分移到「我的帳戶」。
+- 「青少」在表單上照舊，App 寫「青年部」；兩個名字是同一個小組。
+
 ## 一句話
 
 積分頁「自己」最上面是當天要做的事：日期、經文和「完成靈修」「完成讀經」兩顆鍵；下面分成「團體」和「個人」兩塊：團體先用一句話說自己算在哪邊 (例「我在主堂聚會 (不是青年)」，旁邊有「改」)，再看大家每天一起讀經的人數和團體獎進度，青年、全教會兩邊都看得到；個人看自己的讀經月曆 (標出讀了靈修的日子)、「總積分/每月」圖和目標獎品。可以加好友互相看進度；管理者從帳戶頁進全體排名。獎品清單和兌換紀錄放在一份 Google 試算表，App 只顯示。
@@ -70,7 +82,7 @@
 - 團體的數字只算讀經；靈修打勾不進任何團體數字。
 
 ### 一起答題與答題積分 (2026-12-13 答題 v2，只對有答題的人)
-來源：`src/ui/gamification/GroupAnswerCard.tsx`、`groupAnswerModel.ts`、`ScoreHistoryCard.tsx`、`server/quiz.ts` (`GET /api/points/group?metric=quiz&side=…`、`GET /api/me/score-history` 的 `quiz` 欄位)
+來源 (App 的卡片 2026-12-24 拿掉，後端留給舊版 App)：`server/quiz.ts` (`GET /api/points/group?metric=quiz&side=…`、`GET /api/me/score-history` 的 `quiz` 欄位)
 
 有答題的人 (目前是測試者名單，見 [quiz.md](quiz.md)) 的積分頁有三處不同；沒有答題的人整頁不變。
 
@@ -172,7 +184,7 @@
 - 手機、版本、最後打開 (2026-10-21 起)：來自每支手機的版本紀錄 (見 [account.md](account.md) 的「版本紀錄」)，用這個人最近打開的那支手機。手機寫 `iPhone` 或 `Android`；版本是商店版本加正在跑的 OTA 更新編號最後 6 碼，例如 `0.5.35 · 更新 bff271`，跟「全體 (管理)」同一個寫法，跑商店內建版本時只有 `0.5.35`；最後打開例如 `20261021 (三)`。手機還沒回報過 (舊版 App) 三格都留空。
 
 ### 一起走過 (社群進度，2026-10-14 起 App 不顯示)
-來源：`src/ui/gamification/CommunityProgress.tsx`、`server/communityProgress.ts`
+來源：`server/communityProgress.ts`
 
 - 2026-10-14 起積分頁改用「團體」那一塊，這張卡不再出現；後端的 `communityProgress` 留著，舊版 App 還會讀它。以下是舊版 App 的行為。
 - 團契啟用帳號數要超過 6 人才會顯示這一整塊（`MIN_MEMBERS_FOR_BOOK_SECTION = 6`，`communityProgress.ts:33`）；6 人以下完全不顯示。
@@ -318,7 +330,6 @@
 | `tests/ui/selectedDayCard.test.ts` | 當天卡：今天·、補登、回到今天、不能完成的日子只有一行說明 |
 | `tests/ui/readingCalendar.test.ts` | 讀經月曆卡：格子、選取框、月份切換、匯出與整份計畫；選取日那一行和按鈕不在月曆卡 |
 | `tests/ui/progressProfileRetry.test.ts` | 第一次讀積分超過 8 秒時自動重讀、最多三次、離開分頁就停 (iOS 00-smoke 的失敗時序) |
-| `tests/ui/progressModel.test.ts` | 舊版進度顯示模型（legacy，未接畫面） |
 
 ## 相關文件
 
@@ -327,10 +338,9 @@
 
 **現況與 v1 設計文件的差異：**
 - v1 設計文件（CL09）只寫「維護者在同一 App 設定獎品及現場兌換」，沒有提名投票、AI 估價、說明改寫；這一套後來加上，2026-10-17 已移除。同一天獎品和兌換也改放 Google 試算表，CL09 的 App 內兌獎不再適用。
-- 「一起走過」社群進度（`CommunityProgress.tsx`、`server/communityProgress.ts`）也是 v1 文件之外的後續功能。
+- 「一起走過」社群進度（`server/communityProgress.ts`）也是 v1 文件之外的後續功能。
 - `docs/design/score-profile-chart.md` 描述的是長條圖（bar chart）搭配零基線；目前實際程式碼（`ScoreProfileChart.tsx`）是累積折線圖（走勢）加上另一個月曆熱度網格（日曆），並非長條圖。
 
 ## 已知限制與待辦
 
 - `src/domain/masking.ts` 的暱稱遮蔽函式（`maskForViewer`）目前沒有任何畫面在用：好友清單與排名都是顯示完整暱稱，未套用遮蔽。是否要在某個範圍（例如全體排名）套用遮蔽，待產品決定。
-- `src/ui/progressModel.ts`、`src/ui/ProgressCard.tsx`（連同 `src/domain/points.ts`、`src/domain/gamification.ts` 的每週共同目標/舊點數帳本邏輯）目前沒有被任何現行畫面使用；積分頁改用 `ScoreProfile` 為主體後，這組舊元件與舊後端端點 `GET /api/progress`（`server/routes.ts`）只剩測試與（可能的）舊版 App 相容用途，是否要正式退役待技術決定。

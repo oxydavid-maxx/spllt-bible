@@ -12,7 +12,7 @@ function QrCode({ value }: { value: string }) {
   return <QRCode value={value} size={220} backgroundColor={theme.colors.surface} color={theme.colors.ink} />;
 }
 
-export function FriendQrPanel({ client, mode, onClaimed, onActivityStart }: { client: Client; mode: 'show' | 'scan'; onClaimed?: (memberId: string) => void; onActivityStart?: () => (() => boolean) }) {
+export function FriendQrPanel({ client, mode, onClaimed, onActivityStart, plain = false }: { /** The 2027 page: the code alone, and the camera at once. */ plain?: boolean; client: Client; mode: 'show' | 'scan'; onClaimed?: (memberId: string) => void; onActivityStart?: () => (() => boolean) }) {
   const [qr, setQr] = useState<FriendQr | null>(null); const [error, setError] = useState<string | null>(null); const [scanning, setScanning] = useState(false); const claimed = useRef(new Set<string>());
   const mounted = useRef(true);
   const owner = useRef({ client, mode });
@@ -23,7 +23,7 @@ export function FriendQrPanel({ client, mode, onClaimed, onActivityStart }: { cl
   useEffect(() => { if (mode !== 'show') return undefined; const timer = setInterval(() => { if (qr && qr.expiresAt - Date.now() < 60_000) void refresh(); }, 30_000); return () => clearInterval(timer); }, [mode, qr?.expiresAt]);
   const claim = async (value: string) => {
     const token = parseFriendQrPayload(value);
-    if (!token) { setError('這不是青牧好友碼，請重新掃描。'); return; }
+    if (!token) { setError('這不是好友的 QR code，請再掃一次。'); return; }
     if (claimed.current.has(token)) return;
     const requestOwner = owner.current;
     const current = () => mounted.current && owner.current === requestOwner;
@@ -37,11 +37,11 @@ export function FriendQrPanel({ client, mode, onClaimed, onActivityStart }: { cl
     // A committed friendship remains committed; only stale UI navigation is discarded.
     if (current()) onClaimed?.(result.memberId);
   };
-  if (mode === 'show') return <View style={styles.card}><Text style={styles.title}>我的好友 QR</Text>{qr ? <><QrCode value={buildFriendQrPayload(qr.token)} /><Text style={styles.expiry}>有效至 {new Date(qr.expiresAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}</Text></> : <ActivityIndicator color={theme.colors.primary} />}{error ? <Text style={styles.error}>{error}</Text> : null}<Pressable accessibilityRole="button" accessibilityLabel="重新產生好友 QR" onPress={() => void refresh()} style={styles.button}><Text style={styles.buttonText}>重新產生</Text></Pressable></View>;
-  return <FriendScanner onScan={claim} scanning={scanning} setScanning={setScanning} error={error} onError={setError} onActivityStart={onActivityStart} />;
+  if (mode === 'show') return <View style={styles.card}>{plain ? null : <Text style={styles.title}>我的好友 QR</Text>}{qr ? <><QrCode value={buildFriendQrPayload(qr.token)} /><Text style={styles.expiry}>{plain ? '請朋友用他的 App 掃這個。' : <>有效至 {new Date(qr.expiresAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}</>}</Text></> : <ActivityIndicator color={theme.colors.primary} />}{error ? <Text style={styles.error}>{error}</Text> : null}<Pressable accessibilityRole="button" accessibilityLabel="重新產生好友 QR" onPress={() => void refresh()} style={styles.button}><Text style={styles.buttonText}>重新產生</Text></Pressable></View>;
+  return <FriendScanner onScan={claim} scanning={scanning} setScanning={setScanning} error={error} onError={setError} onActivityStart={onActivityStart} atOnce={plain} />;
 }
 
-function FriendScanner({ onScan, scanning, setScanning, error, onError, onActivityStart }: { onScan: (value: string) => void; scanning: boolean; setScanning: (value: boolean) => void; error: string | null; onError: (error: string | null) => void; onActivityStart?: () => (() => boolean) }) {
+function FriendScanner({ atOnce = false, onScan, scanning, setScanning, error, onError, onActivityStart }: { atOnce?: boolean; onScan: (value: string) => void; scanning: boolean; setScanning: (value: boolean) => void; error: string | null; onError: (error: string | null) => void; onActivityStart?: () => (() => boolean) }) {
   const [permission, requestPermission] = useCameraPermissions();
   const mounted = useRef(true);
   const requesting = useRef(false);
@@ -94,11 +94,16 @@ function FriendScanner({ onScan, scanning, setScanning, error, onError, onActivi
     let finish = onActivityStart?.();
     try {
       const result = await requestPermission();
+      // iPhone's own question puts the app behind it for a moment: look again once it is back in front.
+      for (let wait = 0; wait < 20 && AppState.currentState !== 'active'; wait += 1) await new Promise((next) => setTimeout(next, 100));
       const current = finish?.() ?? true; finish = undefined;
       if (mounted.current && current && result.granted) setScanning(true);
     } catch { /* permission remains denied/unknown */ }
     finally { finish?.(); requesting.current = false; }
   };
+  // Coming here is asking for the camera; the button stays for a second try.
+  const opened = useRef(false);
+  useEffect(() => { if (atOnce && !opened.current && (Platform.OS === 'android' || permission)) { opened.current = true; void open(); } }, [atOnce, permission]);
   if (!scanning) return <View style={styles.card}><Text style={styles.title}>掃描好友 QR</Text>{error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}{Platform.OS !== 'android' && permission?.granted === false ? <Text style={styles.error}>需要相機權限才能掃描好友碼。</Text> : null}<Pressable accessibilityRole="button" accessibilityLabel="開啟相機掃描好友碼" onPress={() => void open()} style={styles.button}><Text style={styles.buttonText}>開啟相機</Text></Pressable></View>;
   if (Platform.OS === 'android') return <View style={styles.card}><ActivityIndicator color={theme.colors.primary} /></View>;
   return <View style={styles.camera}><CameraView style={{ flex: 1 }} barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={(event) => { if (event.data) { setScanning(false); onScan(event.data); } }} onMountError={() => { onError('相機無法開啟，請再試一次。'); setScanning(false); }} /></View>;

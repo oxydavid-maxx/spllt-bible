@@ -1,6 +1,7 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { timingSafeEqual } from 'node:crypto';
-import { SMALL_GROUPS, type GroupAnsweringView, type JoinState, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting, type QuizMonthSummary, type QuizResultView, type QuizScoreHistory, type QuizWeekView } from '../src/domain/quiz';
+import { groupLabel, SMALL_GROUPS, type GroupAnsweringView, type JoinState, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting, type QuizMonthSummary, type QuizResultView, type QuizScoreHistory, type QuizWeekView } from '../src/domain/quiz';
+import { groupKey, optionFor } from './quizResponses';
 import { leftOutOf, type Congregation } from './congregation';
 import { loadForm, readScore, sendFormResponse, QuizFormError, type FormFetch, type QuizForm, type QuizScore } from './quizForm';
 
@@ -222,8 +223,8 @@ export function saveQuizIdentity(db: DatabaseSync, memberId: string, identity: {
 export function quizGroupOptions(db: DatabaseSync, date: string): readonly string[] {
   // 答題 2027: the church's own forms come first (server/quizResponses.ts); a database without them yet reads as before.
   if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'church_forms'").get()) {
-    const church = db.prepare("SELECT groups_json FROM church_forms WHERE task_date <= ? AND groups_json <> '[]' ORDER BY task_date DESC LIMIT 1").get(date) as { groups_json: string } | undefined;
-    if (church) return JSON.parse(church.groups_json) as string[];
+    const church = db.prepare("SELECT groups_json FROM church_forms WHERE task_date <= ? AND posted_at IS NOT NULL AND groups_json <> '[]' ORDER BY task_date DESC LIMIT 1").get(date) as { groups_json: string } | undefined;
+    if (church) return [...new Set((JSON.parse(church.groups_json) as string[]).filter(Boolean).map(groupLabel))];
   }
   const rows = db.prepare(`SELECT task_date, form_url, form_json, read_at FROM quiz_forms WHERE task_date <= ? AND ${notSunday('task_date')} ORDER BY task_date DESC LIMIT 14`).all(date) as unknown as FormRow[];
   for (const row of rows) {
@@ -251,7 +252,7 @@ export function validGroup(group: unknown, groups: readonly string[]): string | 
 export function quizIdentityView(db: DatabaseSync, memberId: string, date: string, now: Date = new Date()): QuizIdentitySetting {
   const identity = quizIdentity(db, memberId);
   const groupOptions = [...quizGroupOptions(db, date)];
-  return { identity, groupOptions, stale: identity.group !== null && !groupOptions.includes(identity.group), nameChangeFrom: nameChangeFrom(db, memberId, date, now) };
+  return { identity, groupOptions, stale: identity.group !== null && !groupOptions.some((group) => groupKey(group) === groupKey(identity.group!)), nameChangeFrom: nameChangeFrom(db, memberId, date, now) };
 }
 
 // ── a form that renames a small group ───────────────────────────────────────────────────────────────────────
@@ -417,7 +418,9 @@ export function retakeAllowed(db: DatabaseSync, settings: QuizSettings, date: st
 }
 /** On a practice day the copy's groups may be old names: a group the copy does not list is sent as 尚未加入小組 (or its first group). */
 function sendGroup(db: DatabaseSync, date: string, form: QuizForm, group: string): string | null {
-  if (!form.groupEntry || form.groupOptions.includes(group)) return group;
+  if (!form.groupEntry) return group;
+  const option = optionFor(form.groupOptions, group);
+  if (option) return option;
   if (!practiceDay(db, date)) return null;
   return form.groupOptions.includes('尚未加入小組') ? '尚未加入小組' : form.groupOptions[0] ?? null;
 }
@@ -521,7 +524,7 @@ export async function quizDay(db: DatabaseSync, fetchPage: FormFetch, memberId: 
   const formGroups = form.groupEntry && form.groupOptions.length > 0 ? form.groupOptions : null;
   // A saved group the day's form does not list (a teacher renamed it) cannot be sent. `groupStale` says so to the app
   // that sends the member to 我的帳戶; the group itself goes out empty, which is what an app from before asks again on.
-  const groupStale = Boolean(formGroups && base.identity.group && !formGroups.includes(base.identity.group)) && !practiceDay(db, date);
+  const groupStale = Boolean(formGroups && base.identity.group && optionFor(formGroups, base.identity.group) === undefined) && !practiceDay(db, date);
   const identity = groupStale ? { ...base.identity, group: null } : base.identity;
   return {
     ...base, state: 'open', scope: form.scope, identity, groupStale,

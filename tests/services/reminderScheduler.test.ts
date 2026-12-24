@@ -128,12 +128,23 @@ describe('local reminder scheduler', () => {
     null,
   ])('does not treat malformed or unrelated native triggers as valid via persisted metadata: %j', async (trigger) => {
     const reading = spec({ triggerAt: '2026-09-12T00:00:00.000Z' });
-    const fake = fakeAdapter([{ identifier: 'bad-native', content: { data: reading }, trigger }]);
+    const fake = fakeAdapter([{ identifier: 'bad-native', content: { title: '今日讀經', data: reading }, trigger }]);
     const scheduler = createReminderScheduler(fake.adapter);
     expect(await scheduler.list()).toEqual([{ ...reading, triggerAt: '1970-01-01T00:00:00.000Z' }]);
     await scheduler.cancelForMember(reading.memberId);
     expect(fake.calls.cancel).toEqual(['bad-native']);
     expect(await scheduler.list()).toEqual([]);
+  });
+
+  it('words a 2027 morning again once the member has 答題', async () => {
+    const reading = spec({ taskDate: '2027-01-02', triggerAt: '2027-01-01T23:00:00.000Z' });
+    const fake = fakeAdapter(); let answers = false;
+    const scheduler = createReminderScheduler(fake.adapter, () => '創世記 3–4', () => answers), reconciler = createReminderReconciler(scheduler);
+    const run = () => reconciler.reconcile({ memberId: reading.memberId, readingEnabled: true, meetingEnabled: false, remoteDeliveryStatus: 'LOCAL_ONLY', reading, meeting: null });
+    await run(); expect((await run()).unchanged).toEqual([reading.reminderId]);
+    answers = true;
+    expect((await run()).created).toEqual([reading.reminderId]);
+    expect((await run()).unchanged).toEqual([reading.reminderId]);
   });
 
   it.each([undefined, 'invalid', '0'])('keeps legacy or malformed iOS metadata cancellable instead of inventing an absolute time: %s', async (triggerAt) => {

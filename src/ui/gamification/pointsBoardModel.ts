@@ -1,7 +1,10 @@
-import type { QuizPointsMonth } from '../../domain/quiz';
+import type { DayPeople, DayPoints, QuizPointsMonth } from '../../domain/quiz';
 
-/** 積分 in one screen (光佑 2026-12-24): what each square, line and bar of PointsBoard.tsx says. */
-export type BoardSide = 'quiz' | 'reading';
+/**
+ * 積分 (光佑 2026-12-24, 第十七版): what each number, line, bar and square of PointsBoard.tsx says. 「我」 and my small
+ * group are the form's points; the church is people, and somebody who answers on two days is still one person.
+ */
+export type BoardWho = 'me' | 'group' | 'church';
 export interface BoardCell { date: string; day: number; state: 'done' | 'open' | 'idle'; mark: string; canOpen: boolean; label: string }
 
 export function shiftBoardMonth(month: string, by: number): string {
@@ -9,45 +12,88 @@ export function shiftBoardMonth(month: string, by: number): string {
   return new Date(Date.UTC(year, value - 1 + by, 1, 12)).toISOString().slice(0, 7);
 }
 const dayName = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8))}`;
+/** 2539 → 「2.5K」, 12000 → 「12K」; below a thousand as it is. */
+export function shortNumber(value: number): string {
+  if (value < 1000) return String(value);
+  const thousands = Math.floor(value / 100) / 10;
+  return `${thousands >= 100 ? Math.floor(thousands) : thousands}K`;
+}
 
-/** Weeks of seven, Sunday first; null is a square outside the month. */
-export function boardCells(month: string, today: string, side: BoardSide, view: QuizPointsMonth | undefined): Array<Array<BoardCell | null>> {
+/** Weeks of seven, Sunday first; null is a square outside the month. A Sunday whose form is open is a day like any other. */
+export function boardCells(month: string, today: string, who: BoardWho, view: QuizPointsMonth | undefined): Array<Array<BoardCell | null>> {
   const [year, value] = month.split('-').map(Number);
   const cells: Array<BoardCell | null> = Array.from({ length: new Date(Date.UTC(year, value - 1, 1)).getUTCDay() }, () => null);
   const count = new Date(Date.UTC(year, value, 0)).getUTCDate();
+  const sums = who === 'group' ? new Map(view?.trend.group.map((day) => [day.date, day.points])) : who === 'church' ? new Map(view?.church.map((day) => [day.date, day.people])) : null;
   for (let day = 1; day <= count; day += 1) {
     const date = `${month}-${String(day).padStart(2, '0')}`, name = dayName(date);
-    if (side === 'quiz') {
-      const quiz = view?.days[date];
-      cells.push(quiz?.status === 'answered' ? { date, day, state: 'done', mark: quiz.score === null ? 'check' : String(quiz.score), canOpen: false, label: `${name} 答過了${quiz.score === null ? '，分數還沒讀到' : `，${quiz.score} 分`}` }
-        : quiz?.status === 'open' ? { date, day, state: 'open', mark: '', canOpen: true, label: `${name} 還沒答，去答題` }
-          : { date, day, state: 'idle', mark: '', canOpen: false, label: `${name} 沒有題目` });
-    } else {
-      const read = view?.reading.days[date];
-      cells.push(read ? { date, day, state: 'done', mark: read.devotion ? 'leaf' : 'check', canOpen: true, label: `${name} 讀完了${read.devotion ? '，也讀了靈修' : ''}` }
-        : { date, day, state: date <= today ? 'open' : 'idle', mark: '', canOpen: date <= today, label: date <= today ? `${name} 還沒讀，去讀經` : `${name} 還沒到` });
+    if (sums) {
+      const total = sums.get(date);
+      cells.push({ date, day, state: total === undefined ? 'idle' : 'done', mark: total === undefined ? '' : shortNumber(total), canOpen: false,
+        label: total === undefined ? `${name} 沒有題目` : who === 'church' ? `${name} ${total} 人答題` : `${name} 一共 ${total} 分` });
+      continue;
     }
+    const quiz = view?.days[date];
+    cells.push(quiz?.status === 'answered' ? { date, day, state: 'done', mark: quiz.score === null ? 'check' : String(quiz.score), canOpen: true, label: `${name} 答過了${quiz.score === null ? '，分數還沒讀到' : `，${quiz.score} 分`}` }
+      : quiz?.status === 'open' && date < (view?.since ?? '') ? { date, day, state: 'idle', mark: '', canOpen: true, label: `${name} 加入以前，想補可以點` }
+      : quiz?.status === 'open' ? { date, day, state: 'open', mark: '', canOpen: true, label: `${name} 還沒答，去那一天` }
+        : { date, day, state: 'idle', mark: '', canOpen: false, label: view ? `${name} 沒有題目` : `${name} 還在讀取` });
   }
   while (cells.length % 7) cells.push(null);
   return Array.from({ length: cells.length / 7 }, (_, index) => cells.slice(index * 7, index * 7 + 7));
 }
 
-export function boardLine(view: QuizPointsMonth, side: BoardSide): string {
-  if (side === 'reading') return `這個月讀了 ${Object.keys(view.reading.days).length} 天，靈修 ${view.reading.devotions} 天`;
-  if (!view.group) return '到「我的帳戶」選小組，就會算進你的答題積分';
-  const answered = Object.entries(view.days).filter(([, day]) => day.status === 'answered').sort(([left], [right]) => right.localeCompare(left));
-  const last = answered.find(([, day]) => day.score !== null);
-  return `這個月答了 ${answered.length} 天${last ? `，${last[0] === view.today ? '今天' : dayName(last[0])} 得 ${last[1].score} 分` : ''}`;
+export interface BoardNumbers {
+  label: string; value: number; unit: '分' | '人';
+  /** 累積, one for each day something was added since 1 January. */
+  climb: Array<{ date: string; value: number }>;
+  /** 每月, from January to this month; a month without anything is a zero, so the bars keep their places. */
+  months: Array<{ month: string; value: number }>;
+}
+function climb(days: readonly DayPoints[]): BoardNumbers['climb'] { let total = 0; return days.map((day) => ({ date: day.date, value: total += day.points })); }
+export function boardNumbers(view: QuizPointsMonth, who: BoardWho): BoardNumbers {
+  const year = view.today.slice(0, 4), last = Number(view.today.slice(5, 7));
+  const byMonth = (of: (month: string) => number) => Array.from({ length: last }, (_, index) => { const month = `${year}-${String(index + 1).padStart(2, '0')}`; return { month, value: of(month) }; });
+  if (who === 'church') {
+    const months = new Map(view.people.months.map((item) => [item.month, item.people]));
+    return { label: '答題人數', value: view.people.total, unit: '人', climb: view.people.trend.map((day: DayPeople) => ({ date: day.date, value: day.people })), months: byMonth((month) => months.get(month) ?? 0) };
+  }
+  const days = who === 'me' ? view.trend.mine : view.trend.group;
+  return { label: '總分', value: who === 'me' ? view.myPoints : view.groupPoints ?? 0, unit: '分', climb: climb(days),
+    months: byMonth((month) => days.filter((day) => day.date.startsWith(month)).reduce((sum, day) => sum + day.points, 0)) };
 }
 
-/** The church's number: the last day before today, because today is still going; today's when it is the only one. */
-export function latestFullDay(view: QuizPointsMonth): { people: number; label: string } | null {
-  const before = view.church.filter((day) => day.date < view.today).at(-1), day = before ?? view.church.at(-1);
-  if (!day) return null;
-  const yesterday = new Date(Date.parse(`${view.today}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-  return { people: day.people, label: day.date === view.today ? '今天' : day.date === yesterday ? '昨天' : dayName(day.date) };
+/** A round top a little above the largest value, whose half is a whole number too. */
+export function niceTop(largest: number): number {
+  const step = 10 ** Math.floor(Math.log10(Math.max(largest, 1)));
+  for (const by of [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10]) { const top = Math.round(by * step); if (top >= largest && top % 2 === 0) return top; }
+  return Math.max(2, Math.ceil(largest / 2) * 2);
 }
-export function churchBars(view: QuizPointsMonth): Array<{ date: string; share: number }> {
-  const days = view.church.slice(-7), most = Math.max(1, ...days.map((day) => day.people));
-  return days.map((day) => ({ date: day.date, share: day.people / most }));
+export const CHART = { width: 336, height: 126, left: 40, right: 8, top: 12, bottom: 20 };
+const dayNumber = (date: string) => Date.parse(`${date}T12:00:00Z`) / 86_400_000;
+/** The line from 1 January to today, flat on the days nothing was added; null before there is anything to draw. */
+export function climbLine(points: BoardNumbers['climb'], today: string) {
+  if (points.length === 0) return null;
+  const first = Math.min(dayNumber(`${today.slice(0, 4)}-01-01`), dayNumber(points[0].date)), span = Math.max(1, dayNumber(today) - first);
+  const top = niceTop(points.at(-1)!.value), { width, height, left, right } = CHART;
+  const x = (date: string) => Math.round((left + (dayNumber(date) - first) / span * (width - left - right)) * 10) / 10;
+  const y = (value: number) => Math.round((height - CHART.bottom - value / top * (height - CHART.top - CHART.bottom)) * 10) / 10;
+  const base = y(0), path = [`${x(points[0].date)},${base}`, ...points.map((point) => `${x(point.date)},${y(point.value)}`), `${x(today)},${y(points.at(-1)!.value)}`];
+  const months = Array.from({ length: Number(today.slice(5, 7)) }, (_, index) => `${today.slice(0, 4)}-${String(index + 1).padStart(2, '0')}-01`);
+  // At most four month names, and none under 「今天」.
+  const every = Math.ceil(months.length / 4);
+  return { line: path.join(' '), area: `${path.join(' ')} ${x(today)},${base} ${x(points[0].date)},${base}`, end: { x: x(today), y: y(points.at(-1)!.value) },
+    ticks: [0, top / 2, top].map((value) => ({ y: y(value), label: shortNumber(value) })), months: months.filter((date, index) => index % every === 0 && x(date) < width - 60).map((date) => ({ x: x(date), label: `${Number(date.slice(5, 7))}/1` })) };
+}
+export function monthBars(months: BoardNumbers['months']) {
+  const { width, height } = CHART, many = months.length > 4, slot = (width - 8) / Math.max(months.length, 1), bar = many ? slot * 0.62 : Math.min(84, slot * 0.7);
+  const largest = Math.max(1, ...months.map((item) => item.value)), base = height - CHART.bottom;
+  return { base, many, bars: months.map((item, index) => { const x = 4 + slot * (index + 0.5), tall = item.value / largest * (height - 44); return { month: item.month, x: Math.round(x * 10) / 10, left: Math.round((x - bar / 2) * 10) / 10, width: Math.round(bar * 10) / 10, y: Math.round((base - tall) * 10) / 10, height: Math.round(tall * 10) / 10, label: shortNumber(item.value), name: many ? String(index + 1) : `${index + 1} 月` }; }) };
+}
+/**
+ * The size of each answered day's fruit, 0 to 1, from that day's score alone (`half` is the score of a half-grown one), so
+ * a better day later never makes an earlier fruit smaller.
+ */
+export function fruitSizes(days: readonly DayPoints[], half = 6): number[] {
+  return days.map((day) => Math.round(Math.min(1, Math.max(0, day.points) / (Math.max(0, day.points) + half) * 1.5) * 100) / 100);
 }

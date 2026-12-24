@@ -1,3 +1,4 @@
+import { theme } from '../../src/ui/Theme';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
@@ -126,10 +127,10 @@ describe('score profile reading calendar', () => {
     expect(missed.props.accessibilityLabel).toContain('未讀');
     expect(future.props.accessibilityLabel).toContain('未到');
     expect(today.props.accessibilityLabel).toContain('今天');
-    expect(flat(read.props.style).backgroundColor).toBe('#1A5544');
-    expect(flat(missed.props.style).backgroundColor).toBe('#F4F7F2');
+    expect(flat(read.props.style).backgroundColor).toBe(theme.colors.primary);
+    expect(flat(missed.props.style).backgroundColor).toBe(theme.colors.surfaceMuted);
     expect(flat(future.props.style).borderStyle).toBe('dashed');
-    expect(flat(today.props.style).borderColor).toBe('#123B30');
+    expect(flat(today.props.style).borderColor).toBe(theme.colors.primaryDeep);
     expect(dayCells.every((node) => flat(node.props.style).height === 32)).toBe(true);
 
     // Defaults to today and states the outcome in words; no data slider remains.
@@ -155,8 +156,8 @@ describe('score profile reading calendar', () => {
     const perfectBuckets = monthBuckets.map((bucket) => (bucket.key >= '2026-09-13' && bucket.key <= '2026-09-19') || bucket.key === '2026-09-10' ? { ...bucket, earnedPoints: 1 } : bucket);
     const perfectRenderer = render({ profile: { ...profile(), chart: { ...monthChart, buckets: perfectBuckets, earnedPoints: 8 } }, today: '2026-09-25' });
     expect(texts(perfectRenderer)).toContain('本期 8 天 · 完整週 1');
-    expect(cells(perfectRenderer).filter((node) => flat(node.props.style).backgroundColor === '#123B30')).toHaveLength(7);
-    expect(flat(cells(perfectRenderer).find((node) => node.props.accessibilityLabel.startsWith('2026-09-10'))!.props.style).backgroundColor).toBe('#1A5544');
+    expect(cells(perfectRenderer).filter((node) => flat(node.props.style).backgroundColor === theme.colors.primaryDeep)).toHaveLength(7);
+    expect(flat(cells(perfectRenderer).find((node) => node.props.accessibilityLabel.startsWith('2026-09-10'))!.props.style).backgroundColor).toBe(theme.colors.primary);
     // Every header, blank and day sits in a 1/7-wide slot so seven always fit on one row (device regression: 日 wrapped).
     const slots = renderer.root.findAll((node) => String(node.type) === 'View' && flat(node.props.style).width === '14.2857%');
     expect(slots).toHaveLength(7 + 2 + 30);
@@ -239,7 +240,7 @@ describe('score profile reading calendar', () => {
     expect(flat((bars[0].children[0] as TestRenderer.ReactTestInstance).props.style).width).toBe('52%');
     expect(flat((bars[1].children[0] as TestRenderer.ReactTestInstance).props.style).width).toBe('10%');
     const strong = renderer.root.findByProps({ accessibilityLabel: '2026年8月 16 天' });
-    expect(flat(strong.props.style).backgroundColor).toBe('#1A5544');
+    expect(flat(strong.props.style).backgroundColor).toBe(theme.colors.primary);
     expect(renderer.root.findByProps({ accessibilityLabel: '2026年9月 3 天' }).props.style.some((style: unknown) => style && typeof style === 'object' && (style as { minHeight?: number }).minHeight === 48)).toBe(true);
   });
 

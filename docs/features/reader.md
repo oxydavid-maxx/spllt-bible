@@ -119,7 +119,6 @@
 - 後端對這 5 個可選版本即時向 bible.com 對應網頁抓取、解析出章節內容與書卷/章節清單，轉成 SDK 預期的 JSON/HTML 格式回應；每次都會核對回應頁面上的版本 ID、章節、canonical 連結是否真的對得上要求的內容，對不上就回錯誤，不會把錯版本或錯章的內容混進去（`officialBibleAdapter.ts` 的 identity 檢查）。
 - 抓取結果依「新鮮期」（預設 30 分鐘內直接用快取）與「延展期」（最長到 6 小時，逾期後背景重新確認，重新確認完成前先繼續顯示舊資料）快取，避免同一章反覆對 bible.com 發請求。
 - 字型、語言清單等輔助端點也經同一個後端轉發，不是 SDK 直連外部服務。
-- `src/domain/contentGate.ts` 與 `src/services/readerAdapter.ts` 定義了另一套「內容授權狀態」概念（`C_READY`/`C_TECHNICAL_PROBE`/`C_NOT_AVAILABLE`/`C_PENDING_ACCESS` 與對應的 `c-native`/`b-external`/`pending` 閱讀器模式）。搜尋整個 `app/` 目錄，沒有任何畫面 import 這兩個檔案：讀經頁實際顯示哪個譯本、能不能讀，是由上面三點（固定 5 版本清單＋`officialBibleAdapter.ts` 即時抓取結果）決定，不經過這套閘門。這套邏輯目前只出現在伺服器 `/api/content-capabilities` 端點在沒有另外指定 `contentGate` 選項時的預設回應，以及對應測試中。
 
 ### 靈修分頁 (`src/ui/devotion/`、`src/ui/FullscreenReaderLayout.tsx`、`server/devotional.ts`)
 
@@ -232,7 +231,7 @@
 - 帳號閱讀偏好（譯本、字體設定）：裝置本機安全儲存，鍵值含帳號 ID，訪客不落地（`src/services/readerPreferences.ts`、`src/services/nativeReaderPreferences.ts`）。
 - 閱讀位置：裝置本機 SQLite（`qingmu_reader_positions`），依帳號＋讀經計劃＋日期各存一筆（`src/storage/readerPosition.ts`）。
 - 譯本內容：由 App 後端向 bible.com 抓取/解析後回應（`server/officialBibleAdapter.ts`）。後端先查記憶體，再查硬碟 `bible-cache/` (預設在資料庫旁，`QINGMU_BIBLE_CACHE_DIR` 可改)，都沒有才去 bible.com，抓到就寫進硬碟。手機照回應的 `max-age=259200` 存三天 (2026-10-31 起，之前不落地)。每個 `/v1/bibles` 請求記一行 `BIBLE_REQUEST path=… source=memory|disk|bible.com status=… ms=…`，不記帳號。
-- 朗讀章節位址登記表（`server/contentRegistry.ts`）與其評估邏輯（`server/contentCapabilities.ts`）屬於朗讀/朗讀能力查詢功能，不是本文件範圍；本文件只確認它們與 `contentGate.ts`/`readerAdapter.ts` 一樣不是譯本文字內容顯示的實際路徑。
+- 朗讀章節位址登記表（`server/contentRegistry.ts`）與其評估邏輯（`server/contentCapabilities.ts`）屬於朗讀/朗讀能力查詢功能，不是本文件範圍；本文件只確認它們不是譯本文字內容顯示的實際路徑。
 
 ## 守住它的測試
 
@@ -252,7 +251,6 @@
 - `tests/tools/backendLaunchEnv.test.ts`、`ops/test_azure_speech_config.py` — 啟動路徑傳入選配金鑰檔，設定無效不影響核心 API。
 
 - `tests/ui/fullscreenReaderLayout.test.ts`、`tests/ui/fullscreenReaderPadding.test.ts`、`tests/ui/fullscreenReaderScreen.test.ts`、`tests/ui/fullscreenReaderWrapper.test.ts` — Layout A 的頁首、章節籤、右下按鈕、經文可視區域尺寸與換算。
-- `tests/ui/readerLayoutA.test.ts`、`tests/ui/readerLayoutContract.test.ts` — 沉浸收合/展開時機與版面契約（`readerLayoutContract.ts`）。
 - `tests/ui/readerImmersionBridge.test.ts`、`tests/ui/readerImmersionSettings.test.ts` — WebView 內收合/展開偵測腳本、沉浸狀態廣播。
 - `tests/ui/readerRetrySignal.test.ts` — 回前景/回讀經頁自動重試訊號。
 - `tests/ui/readerDailyFlow.test.ts` — DOM bridge 訊息（捲動方向、邊界）的編碼/解碼。
@@ -263,7 +261,6 @@
 - `tests/ui/useReaderPreferences.test.ts`、`tests/services/readerPreferences.test.ts` — 譯本/字體偏好的讀寫、遷移、錯誤處理。
 - `tests/services/sdkReaderSettingsExtension.test.ts`、`tests/services/sdkReaderRecovery.test.ts`、`tests/services/sdkReaderApiHost.test.ts` — SDK patch 的字體設定擴充、重試通道、`apiHost` 轉發，直接對安裝的 SDK 套件檔案斷言。
 - `tests/services/fiveVersionReader.test.ts` — 5 個可選譯本清單與其中文/英文分組。
-- `tests/services/youVersionAdapter.test.ts`、`tests/services/readerAdapter.test.ts`、`tests/domain/contentGate.test.ts` — 舊內容閘門概念（見上）自身的單元測試。
 - `tests/server/officialBibleAdapter.test.ts` — bible.com 抓取/解析/身分核對/快取。
 - `tests/services/bibleContentPreload.test.ts`、`tests/ui/bibleContentPreloadHost.test.ts` — 背景預先載入的排程與並行上限。
 - `tests/storage/readerPosition.test.ts` — 閱讀位置記憶的存取。
@@ -284,4 +281,3 @@
 - 待確認：SDK 官方經節動作列在本專案的設定下是否仍提供「分享」「畫重點」，因為本專案只客製了複製，且本次檢查沒有安裝 SDK 套件原始碼可核對（見「經節選取與複製」）。
 - 待確認：沉浸模式隱藏系統導覽列在 iOS 上的實際效果（見「平台差異」）。
 - `src/storage/readerPosition.ts` 的 `resetToAssigned` 把每筆重置後的位置記錄寫死 `versionId: 1392`——這是 `src/config/youVersionContent.ts` 目前 `RETIRED_BIBLE_VERSION_IDS` 中已下架的版本，跟現在可選的 5 個版本（46/40/111/406/114）不一致。還原閱讀位置時的程式碼實際只讀 `book`/`chapter`/`reference`/`mode`，沒有用到這筆記錄的 `versionId`，所以目前看不出使用者可見的影響，但這是一段跟現況脫節的寫死值，值得清理。
-- `src/domain/contentGate.ts` 與 `src/services/readerAdapter.ts` 是一套沒有被 App 畫面串接的舊內容閘門概念，只在伺服器預設分支與測試中存在；是否要移除或補上串接，待維護者決定。

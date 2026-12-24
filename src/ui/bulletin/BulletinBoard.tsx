@@ -85,5 +85,5 @@ const styles = StyleSheet.create({
   message: { paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.md, gap: theme.spacing.sm, alignItems: 'flex-start' },
   empty: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   retry: { minHeight: theme.control.tap, justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.primary },
-  retryText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '700' },
+  retryText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '700' },
 });

@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: theme.control.hairline, borderRadius: theme.radius.card, padding: 14, gap: 6 },
   periodNav: { minHeight: theme.control.tap, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.xs },
   navButton: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, borderColor: theme.colors.borderStrong, borderWidth: theme.control.hairline, backgroundColor: theme.colors.surface },
-  navText: { color: theme.colors.primary, fontSize: 30, lineHeight: 32 },
+  navText: { color: theme.colors.primaryText, fontSize: 30, lineHeight: 32 },
   periodLabel: { flex: 1, color: theme.colors.ink, fontSize: theme.type.body.size, fontWeight: '800', textAlign: 'center' },
   // Seven slots per row, each carrying its own gutter, as in the trend card's old calendar.
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
@@ -104,5 +104,5 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
   exportLink: { minHeight: theme.control.tap, justifyContent: 'center' },
   planLink: { marginLeft: 'auto', minHeight: theme.control.tap, justifyContent: 'center' },
-  planLinkText: { color: theme.colors.primary, fontSize: theme.type.caption.size, fontWeight: '800' },
+  planLinkText: { color: theme.colors.primaryText, fontSize: theme.type.caption.size, fontWeight: '800' },
 });

@@ -1,3 +1,6 @@
+import { formatDailyReferenceRangeZhTw } from '../domain/scriptureReference';
+import { getScheduledReading } from '../ui/readingSession';
+import { memberAnswers } from './memberAnswers';
 import type {
   NotificationPermissionsStatus,
   NotificationRequest,
@@ -125,7 +128,14 @@ function triggerDateOf(request: NotificationRequest): Date | null {
   return null;
 }
 
-export function createReminderScheduler(adapter: ReminderNotificationAdapter = nativeNotifications) {
+const QUIZ_YEAR = '2027-01-01';
+/** 「詩篇 28–30 篇」 from the plan this phone holds; nothing when it has none for the day. */
+export function scheduledPassages(date: string): string {
+  const references = getScheduledReading(date)?.references ?? [];
+  return references.length ? formatDailyReferenceRangeZhTw(references) : '';
+}
+
+export function createReminderScheduler(adapter: ReminderNotificationAdapter = nativeNotifications, passagesOf: (date: string) => string = scheduledPassages, answersToo: () => boolean = memberAnswers) {
   async function cancel(reminderId: string): Promise<void> {
     const scheduled = await adapter.getAllScheduledNotificationsAsync();
     await Promise.all(
@@ -135,6 +145,7 @@ export function createReminderScheduler(adapter: ReminderNotificationAdapter = n
     );
   }
 
+  const titleOf = (date: unknown) => typeof date === 'string' && date >= QUIZ_YEAR && answersToo() ? '今日讀經與答題' : '今日讀經';
   async function cancelForMember(memberId: string): Promise<void> {
     const scheduled = await list();
     await Promise.all(scheduled.filter((request) => request.memberId === memberId).map((request) => cancel(request.reminderId)));
@@ -148,7 +159,7 @@ export function createReminderScheduler(adapter: ReminderNotificationAdapter = n
   }
 
   async function requestPermission(): Promise<'granted' | 'denied'> {
-    await adapter.setNotificationChannelAsync?.(REMINDER_NOTIFICATION_CHANNEL_ID, { name: '青牧提醒', importance: 4, vibrationPattern: [0, 250, 250, 250] });
+    await adapter.setNotificationChannelAsync?.(REMINDER_NOTIFICATION_CHANNEL_ID, { name: '讀經提醒', importance: 4, vibrationPattern: [0, 250, 250, 250] });
     const current = await adapter.getPermissionsAsync();
     if (permissionGranted(current)) return 'granted';
     const requested = await adapter.requestPermissionsAsync();
@@ -166,8 +177,9 @@ export function createReminderScheduler(adapter: ReminderNotificationAdapter = n
     const triggerDate = new Date(spec.triggerAt);
     await adapter.scheduleNotificationAsync({
       content: {
-        title: '青牧讀經提醒',
-        body: '今天的讀經任務已準備好。',
+        // Short and plain (光佑 2026-12-24): what, then which chapters.
+        title: titleOf(spec.taskDate),
+        body: (spec.taskDate && passagesOf(spec.taskDate)) || '打開就是今天的進度',
         data: { reminderId: spec.reminderId, kind: spec.kind, memberId: spec.memberId, targetId: spec.targetId, taskDate: spec.taskDate ?? null, scheduleRevision: spec.scheduleRevision, route: spec.route, triggerAt: triggerDate.toISOString() },
       },
       trigger: { type: 'date', date: triggerDate, channelId: REMINDER_NOTIFICATION_CHANNEL_ID } as NotificationTriggerInput,
@@ -186,7 +198,8 @@ export function createReminderScheduler(adapter: ReminderNotificationAdapter = n
         kind: 'READING' as const,
         targetId: typeof data.targetId === 'string' ? data.targetId : data.reminderId,
         ...(typeof data.taskDate === 'string' ? { taskDate: data.taskDate } : {}),
-        scheduleRevision: typeof data.scheduleRevision === 'number' ? data.scheduleRevision : 0,
+        // Written in other words (before the member had 答題, or by an older app): not the reminder that is wanted now.
+        scheduleRevision: request.content.title !== titleOf(data.taskDate) ? -1 : typeof data.scheduleRevision === 'number' ? data.scheduleRevision : 0,
         triggerAt: triggerDate && Number.isFinite(triggerDate.getTime()) ? triggerDate.toISOString() : new Date(0).toISOString(),
         route: data.route,
         status: 'ACTIVE' as const,

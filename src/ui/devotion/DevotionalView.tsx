@@ -257,12 +257,12 @@ const styles = StyleSheet.create({
   // 維護者 2026-10-19: the wait-for-today message reads a little larger than an ordinary note.
   awaiting: { color: theme.colors.muted, fontSize: 18, lineHeight: 26, textAlign: 'center' },
   retry: { minHeight: theme.control.tap, paddingHorizontal: theme.spacing.xl, borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' },
-  retryText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '800' },
+  retryText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '800' },
   titleBlock: { gap: 2 },
   title: { color: theme.colors.ink, fontSize: 19, lineHeight: 26, fontWeight: '800' },
   meta: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   section: { gap: 6 },
-  heading: { color: theme.colors.primary, fontSize: theme.type.body.size, lineHeight: theme.type.body.line, fontWeight: '800' },
+  heading: { color: theme.colors.primaryText, fontSize: theme.type.body.size, lineHeight: theme.type.body.line, fontWeight: '800' },
   paragraph: { color: theme.colors.ink, fontSize: 16, lineHeight: 27 },
   // Installed YouVersion verse labels: .65em and --yv-muted-foreground (#636161 in light mode).
   reference: { color: '#636161' },
@@ -282,6 +282,6 @@ const styles = StyleSheet.create({
   attribution: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   // Same secondary action as ReadingCalendarCard's 整份計畫 ›.
   youtubeLink: { marginLeft: 'auto', minHeight: theme.control.tap, justifyContent: 'center' },
-  youtubeLinkText: { color: theme.colors.primary, fontSize: theme.type.caption.size, fontWeight: '800' },
+  youtubeLinkText: { color: theme.colors.primaryText, fontSize: theme.type.caption.size, fontWeight: '800' },
   songNote: { color: theme.colors.primarySoft, fontSize: theme.type.micro.size, lineHeight: theme.type.micro.line },
 });

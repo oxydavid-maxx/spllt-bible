@@ -1,86 +1,184 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
-import type { QuizLinkView, QuizPointsMonth } from '../../domain/quiz';
-import { subscribeAppActive } from '../../services/appVisibility';
+import { shortDateLabel, type QuizLinkView, type QuizYear } from '../../domain/quiz';
+import { isAppHidden, subscribeAppActive } from '../../services/appVisibility';
+import type { QuizClient } from '../../services/quizClient';
+import { getAuthSnapshot } from '../../services/authSession';
+import { keepScorePage, scorePageOf } from '../../services/scorePages';
 import { useAccessSnapshot, useQuizClient } from './accessStore';
 
 /**
- * 答題 on the reader (光佑 2026-12-24): the church's own form, opened in the phone's browser over the app with the name
- * and small group filled in. The app never answers it. Reading finished opens it by itself, once, unless it is answered
- * already or the day has no form. On coming back the server has the form read at once; until it holds the answer the chip
- * stays as it was, so it never says 答好了 for an answer that was not sent.
+ * 答題 (光佑 2026-12-24): the church's own form, opened inside the app (QuizFormSheet) with the name and small group
+ * filled in, and 「已經完成」 ticked for a day finished in the app. A form Google wants a sign-in for opens in the phone's
+ * browser. The app never answers it. Finishing the reading opens it by itself, once, unless it is answered already or
+ * the day has none. The owner's script reads the day's form every minute, so coming back asks at once and a few more
+ * times; until the answer is there nothing says it is, so an answer that was not sent never looks sent.
+ *
+ * Everything belongs to one signed-in member (`client`): an answer that arrives after signing out, or for whoever signed
+ * in next, is dropped and opens nothing.
  */
 export const CHECK_AGAIN_MS = [20_000, 25_000, 30_000];
-export interface DayQuiz { view: QuizLinkView | null; open(): void; openAfterReading(): void; openDate(date: string): void }
+const memberOf = () => getAuthSnapshot().session?.memberId ?? '';
+const NOT_YET = '今天的題目還沒放上來，晚一點再來看看。';
+const UNREAD = '沒有連上，請檢查網路。';
+/** iPhone: the browser cannot come up from a sheet that is on its way down. */
+export const SHEET_AWAY_MS = 700;
+interface Kept { client: QuizClient; link: QuizLinkView }
 
-export function useDayQuiz(date: string, focused: boolean): DayQuiz {
+export interface DayQuiz {
+  view: QuizLinkView | null;
+  open(): void;
+  /** The form on screen now; `who` is what was filled in; `answered` when it is the score page of a day already answered. */
+  form: { client: QuizClient; date: string; url: string; browserUrl: string; who: string; answered: boolean } | null;
+  /** The page with the points and the right answers, kept on this phone to look at again. */
+  keepScore(date: string, url: string): void;
+  closeForm(sent: boolean): void;
+  /** Google wants a sign-in, or its page did not come: the same form in the phone's browser. */
+  openInBrowser(): void;
+  /** 按完成: the form opens by itself, once a day. */
+  openAfterReading(): void;
+  openDate(date: string): void;
+  /** Just back from the form and looking for the answer: a minute at most. */
+  looking: boolean;
+  /** The form waits for a small group: once, the first time (27 of the 28 members had none, 2026-12-24). */
+  ask: { client: QuizClient; date: string } | null;
+  answerAsk(chosen: boolean): void;
+  /** Goes up when a form just answered was looked for, so a page of points knows to read again. */
+  checked: number;
+}
+
+/** `finished`: that day's chapters are done in the app, so the form's 「今天讀經進度已經完成了嗎？」 is ticked (光佑 2026-12-24「同意」). */
+export function useDayQuiz(date: string, focused: boolean, finished: (date: string) => boolean = () => false): DayQuiz {
   const { access } = useAccessSnapshot();
-  const client = useQuizClient();
-  const on = access.quiz && client !== null;
-  const [view, setView] = useState<QuizLinkView | null>(null);
-  const live = useRef({ date, client, on }); live.current = { date, client, on };
-  const keep = useCallback((next: QuizLinkView) => { if (live.current.date === next.date && live.current.on) setView(next); }, []);
-  // The day whose form is open over the app; read again when the app is in front.
-  const away = useRef<string | null>(null);
-  useEffect(() => { setView((current) => current?.date === date ? current : null); }, [date]);
-  const visible = useRef(focused); visible.current = focused;
-  useEffect(() => { if (on && client && focused) client.getLink(date).then(keep).catch(() => undefined); }, [on, client, date, focused, keep]);
-  // The owner's script reads today's form once a minute: ask now, and a few more times until the answer is there.
-  const waiting = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (waiting.current) clearTimeout(waiting.current); }, []);
-  const check = useCallback((day: string, turn = 0) => {
-    if (waiting.current) clearTimeout(waiting.current);
-    const again = () => { const delay = CHECK_AGAIN_MS[turn]; if (delay !== undefined) waiting.current = setTimeout(() => check(day, turn + 1), delay); };
-    live.current.client?.checkLink(day).then((link) => { keep(link); if (link.status !== 'answered') again(); }).catch(again);
-  }, [keep]);
+  const signedIn = useQuizClient();
+  const client = access.quiz ? signedIn : null;
+  const [kept, setKept] = useState<Kept | null>(null);
+  const [checked, setChecked] = useState(0);
+  const [looking, setLooking] = useState<{ client: QuizClient; date: string } | null>(null);
+  const [ask, setAsk] = useState<{ client: QuizClient; date: string } | null>(null);
+  const [form, setForm] = useState<DayQuiz['form']>(null);
+  const done = useRef(finished); done.current = finished;
+  const live = useRef({ client, date, focused });
+  live.current = { client, date, focused };
+  const mine = useCallback((asked: QuizClient) => live.current.client === asked, []);
+  const keep = useCallback((asked: QuizClient, link: QuizLinkView) => { if (mine(asked) && live.current.date === link.date) setKept({ client: asked, link }); }, [mine]);
+
+  // The form that is open over the app, and the next time to look for its answer.
+  const away = useRef<{ client: QuizClient; date: string } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const offered = useRef(new Set<string>());
+  const waiting = useRef<(() => void) | null>(null);
+  const stop = useCallback(() => { if (timer.current) clearTimeout(timer.current); timer.current = null; }, []);
+  useEffect(() => () => { stop(); away.current = null; waiting.current = null; offered.current.clear(); }, [client, stop]);
+  useEffect(() => () => { live.current = { ...live.current, client: null }; }, []);
+
+  const check = useCallback((asked: QuizClient, day: string, turn = 0) => {
+    stop();
+    if (!mine(asked)) return;
+    if (turn === 0) setLooking({ client: asked, date: day });
+    const again = () => {
+      if (!mine(asked)) return;
+      const wait = CHECK_AGAIN_MS[turn];
+      if (wait === undefined) setLooking(null); else timer.current = setTimeout(() => check(asked, day, turn + 1), wait);
+    };
+    asked.checkLink(day).then((link) => {
+      if (!mine(asked)) return;
+      keep(asked, link);
+      if (link.status === 'answered' && link.score !== null) { setLooking(null); setChecked((count) => count + 1); } else again();
+    }).catch(again);
+  }, [keep, mine, stop]);
+
+  useEffect(() => { if (client && focused) client.getLink(date).then((link) => keep(client, link)).catch(() => undefined); }, [client, date, focused, keep]);
   // Whichever page opened the form, coming back to the app asks for that day.
   useEffect(() => {
-    if (!on || !client) return;
+    if (!client) return;
     return subscribeAppActive(() => {
-      const back = away.current;
-      away.current = null;
-      const read = () => { client.getLink(live.current.date).then(keep).catch(() => undefined); };
-      if (back) check(back); else if (visible.current) read();
+      const back = away.current, held = waiting.current;
+      away.current = null; waiting.current = null;
+      if (held) held();
+      else if (back) check(back.client, back.date);
+      else if (live.current.focused) client.getLink(live.current.date).then((link) => keep(client, link)).catch(() => undefined);
     });
-  }, [on, client, check]);
-  const show = useCallback((link: QuizLinkView) => {
-    if (!link.url) return;
-    away.current = link.date;
+  }, [client, check, keep]);
+
+  const browse = useCallback((asked: QuizClient, day: string, url: string) => {
+    const opened = { client: asked, date: day };
+    away.current = opened;
     // iPhone's sheet keeps the app in front, so closing it is the only sign; Android answers at once and the app comes back to the front.
-    void WebBrowser.openBrowserAsync(link.url).then((result) => {
-      if (result.type !== 'cancel' && result.type !== 'dismiss' || away.current !== link.date) return;
+    void WebBrowser.openBrowserAsync(url).then((result) => {
+      if ((result.type !== 'cancel' && result.type !== 'dismiss') || away.current !== opened) return;
       away.current = null;
-      check(link.date);
+      check(asked, day);
     }).catch(() => { away.current = null; });
   }, [check]);
+  const show = useCallback((asked: QuizClient, link: QuizLinkView) => {
+    if (!mine(asked)) return;
+    if (!link.url) { Alert.alert('答題', NOT_YET); return; }
+    // Answered once a day: tapping the score shows the same page again, never an empty form.
+    if (link.status === 'answered') {
+      const said = `${shortDateLabel(link.date)} 答過了${link.score === null ? '，分數還沒讀到。' : `，${link.score} 分。`}`;
+      void scorePageOf(memberOf(), link.date).then((url) => {
+        if (!mine(asked)) return;
+        if (url) setForm({ client: asked, date: link.date, url, browserUrl: url, who: '', answered: true }); else Alert.alert('答題', said);
+      });
+      return;
+    }
+    if (link.needsGroup) { setAsk({ client: asked, date: link.date }); return; }
+    const url = (done.current(link.date) && link.readUrl) || link.url;
+    if (!link.signIn) { setForm({ client: asked, date: link.date, url, browserUrl: url, who: link.who, answered: false }); return; }
+    browse(asked, link.date, url);
+  }, [browse, mine]);
+  const retry = useRef<(day: string) => void>(() => undefined);
   const openDate = useCallback((day: string) => {
-    const { client: now, on: allowed } = live.current;
-    if (allowed && now) now.getLink(day).then((link) => { keep(link); show(link); }).catch(() => undefined);
-  }, [keep, show]);
-  const offered = useRef(new Set<string>());
+    const asked = live.current.client;
+    if (asked) asked.getLink(day).then((link) => { keep(asked, link); show(asked, link); }).catch(() => { if (mine(asked)) Alert.alert('答題', UNREAD, [{ text: '好', style: 'cancel' }, { text: '再試一次', onPress: () => retry.current(day) }]); });
+  }, [keep, mine, show]);
+  retry.current = openDate;
+
+  const view = kept && kept.client === client && kept.link.date === date ? kept.link : null;
   return {
-    view: on && view?.date === date ? view : null,
-    open: () => { if (view?.date === date && view.url) show(view); else openDate(date); },
-    openAfterReading: () => {
-      if (view?.date !== date || view.status !== 'open' || offered.current.has(date)) return;
-      offered.current.add(date);
-      show(view);
+    view, checked, openDate,
+    looking: looking !== null && looking.client === client && looking.date === date && view?.status !== 'answered',
+    ask: ask && ask.client === client ? ask : null,
+    form: form && form.client === client ? form : null,
+    // Sent: look for the score now. Closed without sending: nothing to look for.
+    closeForm: (sent) => { setForm(null); if (sent && form) check(form.client, form.date); },
+    openInBrowser: () => {
+      if (!form) return;
+      const go = () => browse(form.client, form.date, form.browserUrl);
+      setForm(null);
+      if (Platform.OS === 'ios') setTimeout(() => { if (mine(form.client)) go(); }, SHEET_AWAY_MS); else go();
     },
-    openDate,
+    keepScore: (day, url) => { void keepScorePage(memberOf(), day, url); },
+    answerAsk: (chosen) => { setAsk(null); if (chosen && ask) openDate(ask.date); },
+    open: () => { if (client && view?.url) show(client, view); else openDate(date); },
+    openAfterReading: () => {
+      if (!client || offered.current.has(date)) return;
+      const offer = (link: QuizLinkView) => {
+        if (link.status !== 'open' || !mine(client) || live.current.date !== link.date || !live.current.focused || offered.current.has(link.date)) return;
+        // Finished by listening with the screen off: the form waits until the member is looking.
+        if (isAppHidden()) { waiting.current = () => offer(link); return; }
+        offered.current.add(link.date);
+        show(client, link);
+      };
+      // Read faster than the network: ask, and open when the answer comes if the same day is still on screen.
+      if (view) offer(view); else client.getLink(date).then((link) => { keep(client, link); offer(link); }).catch(() => undefined);
+    },
   };
 }
 
-/** The months' 答題 for the plan sheet, read when it opens. */
-export function useQuizDays(open: boolean, months: readonly string[]): Record<string, QuizPointsMonth['days'][string]> {
+/** This year's marks for the plan sheet, read when it opens. */
+export function useQuizDays(open: boolean, year: string): QuizYear {
   const { access } = useAccessSnapshot();
   const client = useQuizClient();
-  const [days, setDays] = useState<Record<string, QuizPointsMonth['days'][string]>>({});
-  const key = months.join('|');
+  const [kept, setKept] = useState<{ client: QuizClient; days: QuizYear } | null>(null);
   useEffect(() => {
-    if (!open || !access.quiz || !client) { setDays({}); return; }
+    if (!open || !access.quiz || !client) return;
     let current = true;
-    void Promise.all(key.split('|').filter(Boolean).map((month) => client.getPoints(month).then((view) => view.days, () => ({})))).then((all) => { if (current) setDays(Object.assign({}, ...all)); });
+    client.getDays(year).then((days) => { if (current) setKept({ client, days }); }).catch(() => undefined);
     return () => { current = false; };
-  }, [open, access.quiz, client, key]);
-  return days;
+  }, [open, access.quiz, client, year]);
+  return kept && kept.client === client && access.quiz ? kept.days : NO_DAYS;
 }
+const NO_DAYS: QuizYear = { days: {}, since: '' };
