@@ -102,7 +102,7 @@ const Month = memo(function Month({ month, today, who, view, failed, onMonth, on
         {cell.mark === 'check' ? <MaterialCommunityIcons name="check" size={16} color={theme.colors.ink} /> : cell.mark ? <Text numberOfLines={1} style={styles.mark}>{cell.mark}</Text> : <View style={styles.noMark} />}
       </Pressable>)}</View>)}
     </View>
-    {failed || who !== 'me' ? <Text style={styles.legend}>{failed ? '這個月沒有讀到，請檢查網路。' : LEGENDS[who as 'group' | 'church']}</Text> : <View style={styles.keys}><View style={styles.keyDone} /><Text style={styles.legend}>答了，寫幾分</Text><View style={styles.keyOpen} /><Text style={styles.legend}>還沒答</Text></View>}
+    {failed || who !== 'me' ? <Text style={styles.legend}>{failed ? '這個月沒有讀到，請檢查網路。' : LEGENDS[who as 'group' | 'church']}</Text> : <View style={styles.keys}><View style={styles.keyDone} /><Text style={[styles.legend, styles.keyText]}>答了，寫幾分</Text><View style={styles.keyOpen} /><Text style={[styles.legend, styles.keyText]}>還沒答</Text></View>}
   </View>;
 });
 
@@ -114,8 +114,8 @@ const Grown = memo(function Grown({ view, who, onExport }: { view: QuizPointsMon
       <Text accessibilityRole="header" style={styles.title}>{title}</Text>
       {who === 'me' ? <Pressable accessibilityRole="button" accessibilityLabel="匯出讀經卡" hitSlop={8} onPress={onExport} style={styles.link}><Text style={styles.linkText}>匯出讀經卡 ›</Text></Pressable> : <Text style={styles.legend}>{view.today.slice(0, 4)}</Text>}
     </View>
-    {who === 'me' ? <BranchArt daysRead={view.leaves.mine} scores={mine} /> : who === 'group' ? <TreeArt name={view.group ?? ''} points={view.groupPoints ?? 0} daysRead={view.leaves.group} scores={ours} />
-      : <ForestArt points={view.forest.points} mine={view.forest.mine} name={view.group} />}
+    {who === 'me' ? <BranchArt daysRead={view.leaves.mine} scores={mine} /> : <View style={styles.art}>{ who === 'group' ? <TreeArt name={view.group ?? ''} points={view.groupPoints ?? 0} daysRead={view.leaves.group} scores={ours} />
+      : <ForestArt points={view.forest.points} mine={view.forest.mine} name={view.group} />}</View>}
     <Text style={[styles.legend, who !== 'me' && styles.under]}>{who === 'me' ? `葉子：讀經 ${view.leaves.mine} 天　果子：答題 ${mine.length} 天，越高分越大` : who === 'group' ? '樹：小組一共幾分　葉子：大家讀經\n果子：一天一顆，那天分數越高越大' : '一棵是一個小組，分數越高，樹越高'}</Text>
   </View>;
 });
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   cell: { flex: 1, height: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 1.6, borderColor: 'transparent' },
   done: { backgroundColor: theme.colors.primarySoft }, open: { backgroundColor: theme.colors.white, borderColor: theme.colors.borderStrong }, idle: { backgroundColor: theme.colors.surfaceMuted }, today: { position: 'absolute', top: -4, right: -4, bottom: -4, left: -4, borderRadius: 12, borderColor: theme.colors.ink, borderWidth: 2.5 },
   day: { color: theme.colors.muted, fontSize: 10, lineHeight: 12 }, mark: { color: theme.colors.ink, fontSize: 15, lineHeight: 19, fontWeight: '800' }, noMark: { height: 19 },
-  legend: { color: theme.colors.muted, fontSize: 13, lineHeight: 21, paddingTop: 5, paddingBottom: 2 },
-  under: { lineHeight: 23, paddingBottom: 4 },
+  legend: { color: theme.colors.muted, fontSize: 13, lineHeight: 21, paddingTop: 5, paddingBottom: 2 }, keyText: { paddingTop: 0, paddingBottom: 0 },
+  under: { lineHeight: 22, paddingBottom: 2 }, art: { marginTop: 4 },
   keys: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 2 }, keyDone: { width: 13, height: 13, borderRadius: 4, backgroundColor: theme.colors.primarySoft }, keyOpen: { width: 13, height: 13, borderRadius: 4, marginLeft: 9, borderWidth: 1.4, borderColor: theme.colors.borderStrong },
 });
