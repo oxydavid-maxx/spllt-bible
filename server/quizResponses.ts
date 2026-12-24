@@ -64,6 +64,7 @@ export function ensureQuizResponsesSchema(db: DatabaseSync): void {
       public_url TEXT PRIMARY KEY,
       posted_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS tester_retakes (member_id TEXT NOT NULL, task_date TEXT NOT NULL, name_key TEXT NOT NULL, group_key TEXT NOT NULL, after TEXT NOT NULL, PRIMARY KEY (task_date, name_key, group_key));
     CREATE TABLE IF NOT EXISTS church_facts (name TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
   // The first trial database (2026-12-24) has no group_key.
@@ -243,7 +244,15 @@ const ANSWERS = `SELECT a.task_date, a.name_key, a.name, a.small_group, a.group_
     ROW_NUMBER() OVER (PARTITION BY a.task_date, a.name_key, a.group_key ORDER BY ${LATEST}, a.answered_at, a.response_id) AS turn
   FROM church_answers a JOIN church_forms f ON f.form_id = a.form_id
   WHERE f.posted_at IS NOT NULL AND a.task_date >= ? AND a.task_date <= ?
-    AND (a.task_date < '2027-01-01' OR a.answered_at >= MIN(strftime('%Y-%m-%dT16:00:00', a.task_date, '-2 days'), COALESCE(f.first_posted_at, '9999')))`;
+    AND (a.task_date < '2027-01-01' OR a.answered_at >= MIN(strftime('%Y-%m-%dT16:00:00', a.task_date, '-2 days'), COALESCE(f.first_posted_at, '9999')))
+    AND NOT EXISTS (SELECT 1 FROM tester_retakes t WHERE t.task_date = a.task_date AND t.name_key = a.name_key AND t.group_key = a.group_key AND a.answered_at <= t.after)`;
+
+/** 再答一次 (光佑 2026-12-24, 測試者才有，到 2026-12-31): what a tester sent for this day until now is left out of every number, so the day is open again. The church's form keeps every answer. */
+export function retakeDay(db: DatabaseSync, memberId: string, me: Me, date: string, nowIso: string): boolean {
+  if (!me.group || date >= '2027-01-01') return false;
+  db.prepare('INSERT INTO tester_retakes(member_id, task_date, name_key, group_key, after) VALUES(?, ?, ?, ?, ?) ON CONFLICT(task_date, name_key, group_key) DO UPDATE SET member_id = excluded.member_id, after = excluded.after').run(memberId, date, nameKey(me.name), groupKey(me.group), nowIso);
+  return true;
+}
 
 /** A day on the reader's 答題: closed until the form is posted, then the link, then the score once the form has it. */
 export function quizLinkView(db: DatabaseSync, me: Me, date: string, today: string): QuizLinkView {
@@ -272,7 +281,7 @@ const years = new WeakMap<DatabaseSync, { key: string; value: WholeYear }>();
  */
 function wholeYear(db: DatabaseSync, year: string, today: string): WholeYear {
   const seen = db.prepare('SELECT COUNT(*) AS n, MAX(synced_at) AS synced, MAX(posted_at) AS posted FROM church_forms').get() as { n: number; synced: string | null; posted: string | null };
-  const answers = db.prepare('SELECT COUNT(*) AS n FROM church_answers').get() as { n: number };
+  const answers = db.prepare("SELECT COUNT(*) || '/' || (SELECT COALESCE(MAX(after), '') FROM tester_retakes) AS n FROM church_answers").get() as { n: string };
   const key = [year, today, seen.n, seen.synced, seen.posted, answers.n].join('|'), kept = years.get(db);
   if (kept?.key === key) return kept.value;
   const value: WholeYear = { days: [], trend: [], months: [], groups: new Map() };

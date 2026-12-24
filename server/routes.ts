@@ -13,7 +13,7 @@ import { createSessionToken } from './session';
 import { parseCapabilityQuery } from './contentCapabilities';
 import { createChapterAudioResolver, prewarmChapterAudio } from './genericChapterAudio';
 import { getMemberGroupProfile } from './groups';
-import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, markPosted, memberSince, quizDays, quizFriends, quizLinkView, ownLeaves, quizPointsMonth, quizStats, readFormFacts, readQuizFormPush } from './quizResponses';
+import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, markPosted, memberSince, quizDays, quizFriends, quizLinkView, ownLeaves, quizPointsMonth, retakeDay, quizStats, readFormFacts, readQuizFormPush } from './quizResponses';
 import { ensureEventRegistrationSchema, formRegistrationKeyMatches, formSyncIdentityMatches, getEventRegistrationView, readFormRegistrationPush, replaceEventRegistrations, type FormSyncIdentity } from './eventRegistrations';
 import { getCommunityProgress } from './communityProgress';
 import { readReminderPreferences, saveReminderPreferences, registerDeviceDeliveryToken, revokeDeviceDeliveryToken } from './reminderPreferences';
@@ -777,6 +777,11 @@ export function createApiHandler(options: ApiHandlerOptions) {
           if (!isQuizDate(date)) return gamificationError({ status: 400, code: 'INVALID_DATE' });
           await refreshQuizForm(date);
           return gamificationJson(200, quizLinkView(options.db.db, quizIdentity(options.db.db, auth.memberId), date, today) as unknown as Record<string, unknown>);
+        }
+        if (url.pathname === '/api/quiz/link/retake' && request.method === 'POST') {
+          if (!tester) return gamificationError({ status: 403, code: 'TESTER_REQUIRED' });
+          if (!retakeDay(options.db.db, auth.memberId, quizIdentity(options.db.db, auth.memberId), today, now().toISOString())) return gamificationError({ status: 409, code: 'QUIZ_RETAKE_NOT_ALLOWED' });
+          return gamificationJson(200, quizLinkView(options.db.db, quizIdentity(options.db.db, auth.memberId), today, today) as unknown as Record<string, unknown>);
         }
         // The plan list's marks for one year: the days alone.
         if (url.pathname === '/api/quiz/days' && request.method === 'GET') {

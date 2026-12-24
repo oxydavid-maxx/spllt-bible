@@ -17,6 +17,7 @@ vi.mock('../../src/ui/admin/BackOffice', () => ({ BackOfficeEntry: primitive('Ba
 const endPreview = vi.hoisted(() => vi.fn());
 vi.mock('../../src/ui/admin/OtaUpdates', () => ({ AdminOtaUpdatesEntry: primitive('OtaRow'), useEndPreviewForNonAdministrator: endPreview }));
 vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: state.access }) }));
+vi.mock('../../src/ui/quiz/RetakeRow', () => ({ RetakeRow: primitive('RetakeRow') }));
 import { AdminSection } from '../../src/ui/admin/AdminSection';
 
 let tree: TestRenderer.ReactTestRenderer | null = null;
@@ -52,7 +53,7 @@ describe('the 管理者 card on 我的帳戶', () => {
 
 // 光佑 2026-12-12: the testers' list sees 先收到測試版更新, never 全體 or 後台.
 describe('the 測試者 card on 我的帳戶', () => {
-  const rowTypes = ['AllScoresRow', 'BackOfficeRow', 'QuizFormsRow', 'OtaRow', 'ReplayJoinRow'];
+  const rowTypes = ['RetakeRow', 'AllScoresRow', 'BackOfficeRow', 'QuizFormsRow', 'OtaRow', 'ReplayJoinRow'];
   const rows = () => tree!.root.findAll((node) => rowTypes.includes(String(node.type))).map((node) => String(node.type));
   const headings = () => tree!.root.findAll((node) => String(node.type) === 'Text' && node.props.accessibilityRole === 'header').map((node) => node.props.children);
 
@@ -61,7 +62,7 @@ describe('the 測試者 card on 我的帳戶', () => {
     state.access = { quiz: true, tester: true };
     await render();
     expect(headings()).toEqual(['測試者 (只有你看得到)']);
-    expect(rows()).toEqual(['OtaRow']);
+    expect(rows()).toEqual(['OtaRow', 'RetakeRow']);
   });
 
   it('gives an administrator the rows they always had: no daily link to paste, no test rows (光佑 2026-12-24)', async () => {
@@ -69,7 +70,7 @@ describe('the 測試者 card on 我的帳戶', () => {
     state.access = { quiz: true, tester: true };
     await render();
     expect(headings()).toEqual(['管理者 (只有你看得到)']);
-    expect(rows()).toEqual(['AllScoresRow', 'BackOfficeRow', 'OtaRow']);
+    expect(rows()).toEqual(['AllScoresRow', 'BackOfficeRow', 'OtaRow', 'RetakeRow']);
   });
 });
 

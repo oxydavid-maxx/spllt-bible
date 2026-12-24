@@ -286,3 +286,17 @@ it('without the invitation code: the leaves one has read, and nothing of the gro
   expect(await get('/api/quiz/points')).toMatchObject({ group: null, days: {}, church: [], myPoints: 0, groupPoints: null, people: { total: 0 }, forest: { points: [], mine: null }, leaves: { mine: 1 } });
   expect(await get('/api/quiz/friends')).toMatchObject({ error: { code: 'INVITE_REQUIRED' } });
 });
+
+it('lets a tester answer today once more: the older answer leaves every number, the next one counts', async () => {
+  const { get, push, post } = setup('2026-12-25');
+  await push('2026-12-25', [['光佑', '應許小組', 3, '2026-12-25T03:00:00Z']]);
+  const { database } = { database: databases.at(-1) as never as { db: import('node:sqlite').DatabaseSync } };
+  markPosted(database.db, url('F2026-12-25'), new Date('2026-12-25T01:00:00Z'));
+  expect(await get('/api/quiz/link')).toMatchObject({ status: 'answered', score: 3 });
+  expect(((await post('/api/quiz/link/retake', {})).body as { status: string }).status).toBe('open');
+  expect(await get('/api/quiz/points')).toMatchObject({ myPoints: 0 });
+  await push('2026-12-25', [['光佑', '應許小組', 3, '2026-12-25T03:00:00Z'], ['光佑', '應許小組', 9, '2026-12-25T04:05:00Z']]);
+  expect(await get('/api/quiz/link')).toMatchObject({ status: 'answered', score: 9 });
+  const later = setup('2027-01-06');
+  expect((await later.post('/api/quiz/link/retake', {})).status).toBe(409);
+});

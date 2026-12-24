@@ -111,6 +111,7 @@
 | `church_answers` | 每份回覆的姓名、小組、分數、時間 (不存每一題的答案)；`quizResponses.ts` | `quizResponses.ts` 同步 | `quizResponses.ts` | 是教會表單的副本，不是 App 會員資料；教會在表單上刪掉，凌晨重讀時這裡也刪 |
 | `church_posts` | LINE 公布欄貼過的表單作答網址和時間，不存訊息內容；`quizResponses.ts` | `http.ts` 收 LINE | `quizResponses.ts` | 不含會員資料，保留 |
 | `church_facts` | 森林排樹用的隨機字串，讓順序看不出是哪一組；`quizResponses.ts` | `quizResponses.ts` | `quizResponses.ts` | 不含會員資料，保留 |
+| `tester_retakes` | 測試者「再答一次」：那一天、那個人在這個時間以前的答案不算 (2027 起不能用)；`quizResponses.ts` | `routes.ts` (`/api/quiz/link/retake`) | `quizResponses.ts` | 跟帳號一起刪。要刪這張表，先拿掉 `quizResponses.ts` 讀它的兩處；刪了以後 2026 年 12 月會算回第一次的答案 |
 | `answer_reminders` | 會員有沒有關掉「答題提醒」；`answerPush.ts` | `routes.ts` (`/api/me/answer-reminder`) | `answerPush.ts` | 跟帳號一起刪 |
 | `answer_pushes` | 哪一天已經通知過「今日答題已開放」；`answerPush.ts` | `answerPush.ts` | `answerPush.ts` | 不含會員資料，保留 |
 | `quiz_group_renames` | 管理者貼表單時回答的組名對應：舊名、新名、生效日 (那份表單的日期)、套用時間；`quiz.ts` | `quiz.ts` 管理者按「確認對應」(一次整份)、到期套用；重貼或拿掉那天的表單時刪掉還沒生效的；生效時新名字不在那天表單的選項裡也刪掉 | `quiz.ts` 到生效日把成員和答題紀錄的舊組名改成新組名；列表單清單時讀出已存的對應 | 公共內容保留 (不含會員 ID) |

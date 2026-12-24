@@ -16,3 +16,6 @@ export async function keepScorePage(memberId: string, date: string, url: string)
 export async function scorePageOf(memberId: string, date: string): Promise<string | null> {
   try { return await (await import('expo-secure-store')).getItemAsync(keyOf(memberId, date)); } catch { return null; }
 }
+export async function forgetScorePage(memberId: string, date: string): Promise<void> {
+  try { await (await import('expo-secure-store')).deleteItemAsync(keyOf(memberId, date)); } catch { /* it is only looked at after an answer */ }
+}

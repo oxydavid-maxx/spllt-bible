@@ -68,6 +68,8 @@ export function createQuizClient(options: QuizClientOptions) {
     async getLink(date: string): Promise<QuizLinkView> { const view = readQuizLinkView(await request(`/api/quiz/link?date=${date}`, { timeoutMs: 10_000 })); if (!view) throw invalid(); return view; },
     /** Back from the form: the server has it read now, then answers the same way. */
     async checkLink(date: string): Promise<QuizLinkView> { const view = readQuizLinkView(await request('/api/quiz/link', { method: 'POST', body: { date }, timeoutMs: 30_000 })); if (!view) throw invalid(); return view; },
+    /** A tester's own answer of today is left out, so the day opens again. */
+    async retakeToday(): Promise<QuizLinkView> { const view = readQuizLinkView(await request('/api/quiz/link/retake', { method: 'POST', body: {} })); if (!view) throw invalid(); return view; },
     async getDays(year: string): Promise<QuizYear> { const body = object(await request(`/api/quiz/days?year=${year}`, { timeoutMs: 10_000 })), days = readQuizDays(body?.days); if (!days) throw invalid(); return { days, since: typeof body?.since === 'string' ? body.since : '' }; },
     async getPoints(month: string): Promise<QuizPointsMonth> { const view = readQuizPointsMonth(await request(`/api/quiz/points?month=${month}`)); if (!view) throw invalid(); return view; },
     /** 答題提醒: on unless turned off. */
