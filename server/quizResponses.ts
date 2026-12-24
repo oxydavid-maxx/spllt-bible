@@ -230,12 +230,14 @@ function readLink(form: FormRow, link: string): string | null {
 
 /**
  * Each person's answer on each day. One person is one name in one small group; their first answer of the day counts, and
- * on a day with two open forms the corrected one's answer is used when they gave one.
+ * on a day with two open forms the corrected one's answer is used when they gave one. From 2027 an answer sent earlier than
+ * the day before (whoever wrote the questions trying the form) is in no number.
  */
 const ANSWERS = `SELECT a.task_date, a.name_key, a.name, a.small_group, a.group_key, a.score, a.max_score, a.answered_at,
     ROW_NUMBER() OVER (PARTITION BY a.task_date, a.name_key, a.group_key ORDER BY ${LATEST}, a.answered_at, a.response_id) AS turn
   FROM church_answers a JOIN church_forms f ON f.form_id = a.form_id
-  WHERE f.posted_at IS NOT NULL AND a.task_date >= ? AND a.task_date <= ?`;
+  WHERE f.posted_at IS NOT NULL AND a.task_date >= ? AND a.task_date <= ?
+    AND (a.task_date < '2027-01-01' OR a.answered_at >= strftime('%Y-%m-%dT16:00:00', a.task_date, '-2 days'))`;
 
 /** A day on the reader's 答題: closed until the form is posted, then the link, then the score once the form has it. */
 export function quizLinkView(db: DatabaseSync, me: Me, date: string, today: string): QuizLinkView {
@@ -244,7 +246,7 @@ export function quizLinkView(db: DatabaseSync, me: Me, date: string, today: stri
   const mine = me.group ? db.prepare(`SELECT score, max_score FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1`)
     .get(date, date, nameKey(me.name), groupKey(me.group)) as { score: number | null; max_score: number | null } | undefined : undefined;
   const url = prefilledLink(form, me);
-  return { date, status: mine ? 'answered' : 'open', url, readUrl: readLink(form, url), signIn: form.sign_in === 1, who: form.prefill_url && me.group ? `${me.name}・${groupLabel(me.group)}` : '', score: mine?.score ?? null, maxScore: mine?.max_score ?? null, needsGroup: me.group === null };
+  return { date, status: mine ? 'answered' : 'open', url, readUrl: readLink(form, url), signIn: form.sign_in === 1, who: !form.prefill_url ? '' : me.group && optionFor(JSON.parse(form.groups_json) as string[], me.group) ? `${me.name}・${groupLabel(me.group)}` : `${me.name}。小組請自己選`, score: mine?.score ?? null, maxScore: mine?.max_score ?? null, needsGroup: me.group === null };
 }
 
 /** Which days from `from` to `to` have an open form, and mine on them. */

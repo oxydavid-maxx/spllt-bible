@@ -85,6 +85,15 @@ describe('答題 2027: the church form is opened and added up', () => {
     expect([since(Date.parse('2027-06-01T20:00:00Z')), since('2027-06-01T10:00:00.000Z'), since('2026-10-01T00:00:00Z')]).toEqual(['2027-06-02', '2027-06-01', '']);
   });
 
+  it('leaves out the answers of whoever tried a 2027 form before its day', async () => {
+    const { database, get, push } = setup();
+    await push('2027-01-06', [['光佑', '應許小組', 3, '2026-12-24T12:00:00Z'], ['王媽媽', '應許小組', 10, '2026-12-24T12:00:00Z']]); markPosted(database.db, url('F2027-01-06'), new Date());
+    expect((await get('/api/quiz/link')).status).toBe('open');
+    await push('2027-01-06', [['光佑', '應許小組', 3, '2026-12-24T12:00:00Z'], ['光佑', '應許小組', 9, '2027-01-05T23:00:00Z']]);
+    expect(await get('/api/quiz/link')).toMatchObject({ status: 'answered', score: 9 });
+    expect((await get('/api/quiz/points?month=2027-01')).groupPoints).toBe(9);
+  });
+
   it('asks Google once when everybody opens the day together', async () => {
     const { database, push } = setup();
     await push('2027-01-06', []); markPosted(database.db, url('F2027-01-06'), new Date());

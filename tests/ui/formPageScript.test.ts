@@ -12,3 +12,8 @@ it('keeps only Google’s own score page', () => {
   const page = 'https://docs.google.com/forms/d/e/1FAIpQLSd_x-y/viewscore?viewscore=AE0zAgB';
   expect([page, 'https://evil.example/forms/d/e/x/viewscore?a', `${page.replace('viewscore?', 'viewform?')}`].map((url) => readScorePage(`qingmu:score ${url}`))).toEqual([page, null, null]);
 });
+it('looks at the page itself, never at a frame inside it, and never calls an error page ready', () => {
+  const run = (href: string, framed: boolean) => { const said: string[] = []; const window: Record<string, unknown> = { ReactNativeWebView: { postMessage: (text: string) => said.push(text) }, scrollBy() {} }; window.top = framed ? {} : window;
+    new Script(FORM_PAGE_SCRIPT).runInNewContext({ window, location: new URL(href), document: { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] }, setTimeout: (next: () => void) => next() }); return said; };
+  expect([run('https://accounts.google.com/x', true), run('https://accounts.google.com/x', false), run('chrome-error://chromewebdata/', false), run('https://docs.google.com/forms/d/e/x/viewform', false)]).toEqual([[], ['qingmu:signin'], [], ['qingmu:ready']]);
+});

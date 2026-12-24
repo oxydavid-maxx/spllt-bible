@@ -94,6 +94,8 @@ function FriendScanner({ atOnce = false, onScan, scanning, setScanning, error, o
     let finish = onActivityStart?.();
     try {
       const result = await requestPermission();
+      // iPhone's own question puts the app behind it for a moment: look again once it is back in front.
+      for (let wait = 0; wait < 20 && AppState.currentState !== 'active'; wait += 1) await new Promise((next) => setTimeout(next, 100));
       const current = finish?.() ?? true; finish = undefined;
       if (mounted.current && current && result.granted) setScanning(true);
     } catch { /* permission remains denied/unknown */ }

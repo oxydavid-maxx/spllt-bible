@@ -37,6 +37,8 @@ function OpenForm({ form, close, openInBrowser, keepScore, back }: { form: NonNu
     Alert.alert('還沒送出', '現在離開，這次選的答案不會留下來。', [{ text: '先離開', style: 'destructive', onPress: () => close(false) }, { text: '繼續答', style: 'cancel' }]);
   }, [close]);
   back.current = leave;
+  // The phone ran out of memory and closed the page: a sent answer is sent; anything else starts again when asked.
+  const lost = () => { if (sentRef.current || form.answered) close(sentRef.current); else { touched.current = false; setShown(false); setSlow(true); } };
   const onMessage = (event: { nativeEvent: { data: string } }) => {
     const what = readFormPageEvent(event.nativeEvent.data);
     if (what === 'signin') { openInBrowser(); return; }
@@ -54,9 +56,9 @@ function OpenForm({ form, close, openInBrowser, keepScore, back }: { form: NonNu
     </View>
     {form.who && !sent ? <Text style={styles.filled}>{`已填好：${form.who}`}</Text> : null}
     <View style={styles.page}>
-      <DomWebView source={{ uri: form.url }} injectedJavaScript={FORM_PAGE_SCRIPT} onMessage={onMessage} onContentProcessDidTerminate={openInBrowser} onRenderProcessGone={openInBrowser} containerStyle={styles.web} style={styles.web} />
+      <DomWebView source={{ uri: form.url }} injectedJavaScript={FORM_PAGE_SCRIPT} onMessage={onMessage} onContentProcessDidTerminate={lost} onRenderProcessGone={lost} containerStyle={styles.web} style={styles.web} />
       {shown ? null : <View style={styles.wait}>
-        {slow ? <><Text style={styles.waitText}>表單還沒打開，請檢查網路。</Text>
+        {slow ? <><Text style={styles.waitText}>表單沒有打開，請檢查網路。</Text>
           <Pressable accessibilityRole="button" onPress={openInBrowser} style={styles.done}><Text style={styles.doneText}>改用瀏覽器打開</Text></Pressable></>
           : <><ActivityIndicator color={theme.colors.primary} /><Text style={styles.waitText}>正在打開教會的表單…</Text></>}
       </View>}

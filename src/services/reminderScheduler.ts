@@ -145,6 +145,7 @@ export function createReminderScheduler(adapter: ReminderNotificationAdapter = n
     );
   }
 
+  const titleOf = (date: unknown) => typeof date === 'string' && date >= QUIZ_YEAR && answersToo() ? '今日讀經與答題' : '今日讀經';
   async function cancelForMember(memberId: string): Promise<void> {
     const scheduled = await list();
     await Promise.all(scheduled.filter((request) => request.memberId === memberId).map((request) => cancel(request.reminderId)));
@@ -177,7 +178,7 @@ export function createReminderScheduler(adapter: ReminderNotificationAdapter = n
     await adapter.scheduleNotificationAsync({
       content: {
         // Short and plain (光佑 2026-12-24): what, then which chapters.
-        title: spec.taskDate && spec.taskDate >= QUIZ_YEAR && answersToo() ? '今日讀經與答題' : '今日讀經',
+        title: titleOf(spec.taskDate),
         body: (spec.taskDate && passagesOf(spec.taskDate)) || '打開就是今天的進度',
         data: { reminderId: spec.reminderId, kind: spec.kind, memberId: spec.memberId, targetId: spec.targetId, taskDate: spec.taskDate ?? null, scheduleRevision: spec.scheduleRevision, route: spec.route, triggerAt: triggerDate.toISOString() },
       },
@@ -197,7 +198,8 @@ export function createReminderScheduler(adapter: ReminderNotificationAdapter = n
         kind: 'READING' as const,
         targetId: typeof data.targetId === 'string' ? data.targetId : data.reminderId,
         ...(typeof data.taskDate === 'string' ? { taskDate: data.taskDate } : {}),
-        scheduleRevision: typeof data.scheduleRevision === 'number' ? data.scheduleRevision : 0,
+        // Written in other words (before the member had 答題, or by an older app): not the reminder that is wanted now.
+        scheduleRevision: request.content.title !== titleOf(data.taskDate) ? -1 : typeof data.scheduleRevision === 'number' ? data.scheduleRevision : 0,
         triggerAt: triggerDate && Number.isFinite(triggerDate.getTime()) ? triggerDate.toISOString() : new Date(0).toISOString(),
         route: data.route,
         status: 'ACTIVE' as const,

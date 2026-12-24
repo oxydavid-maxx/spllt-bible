@@ -10,9 +10,13 @@
  */
 export type FormPageEvent = 'ready' | 'touched' | 'submitted' | 'score' | 'signin';
 export const FORM_PAGE_SCRIPT = `(function () {
+if (window.top !== window) return;
 if (window.__qingmuForm === location.href) return; window.__qingmuForm = location.href;
 var say = function (what) { try { window.ReactNativeWebView.postMessage('qingmu:' + what); } catch (e) {} };
+if (!/^(docs|accounts)\\.google\\.com$/.test(location.hostname)) return;
 if (location.hostname === 'accounts.google.com') { say('signin'); return; }
+// The form's own pages only: a link in its text would open a page here with no address bar and no way back.
+document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a && !/^https:\\/\\/docs\\.google\\.com\\/forms\\//.test(a.href)) { e.preventDefault(); e.stopPropagation(); } }, true);
 if (/\\/viewscore/.test(location.pathname)) { say('score ' + location.href); return; }
 if (/\\/formResponse/.test(location.pathname) && !document.querySelector('form[action*="formResponse"]')) {
   say('submitted');
@@ -30,8 +34,6 @@ var tries = 0;
   if (chosen && items[at + 1]) { items[at + 1].scrollIntoView({ block: 'start' }); window.scrollBy(0, -12); }
   say('ready');
 })();
-// The form's own pages only: a link in its text would open a page here with no address bar and no way back.
-document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a && !/^https:\\/\\/docs\\.google\\.com\\/forms\\//.test(a.href)) { e.preventDefault(); e.stopPropagation(); } }, true);
 document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[role=radio],[role=checkbox],[role=option]')) say('touched'); }, true);
 document.addEventListener('input', function () { say('touched'); }, true);
 })();`;

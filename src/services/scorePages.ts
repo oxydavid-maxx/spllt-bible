@@ -5,8 +5,13 @@
  */
 // SecureStore keys take only alphanumerics, '.', '-' and '_'; member IDs include ':'.
 const keyOf = (memberId: string, date: string) => `qingmu.score.v1.${Array.from(memberId, (character) => character.codePointAt(0)!.toString(16)).join('_')}.${date}`;
+const formOf = (url: string) => url.split('/viewscore')[0];
+/** The first answer on a form is the one that counts, so its page stays; only a corrected form's takes its place. */
 export async function keepScorePage(memberId: string, date: string, url: string): Promise<void> {
-  try { await (await import('expo-secure-store')).setItemAsync(keyOf(memberId, date), url); } catch { /* the score itself is still shown */ }
+  try {
+    const seen = await scorePageOf(memberId, date);
+    if (seen === null || formOf(seen) !== formOf(url)) await (await import('expo-secure-store')).setItemAsync(keyOf(memberId, date), url);
+  } catch { /* the score itself is still shown */ }
 }
 export async function scorePageOf(memberId: string, date: string): Promise<string | null> {
   try { return await (await import('expo-secure-store')).getItemAsync(keyOf(memberId, date)); } catch { return null; }
