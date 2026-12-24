@@ -22,6 +22,7 @@ import { JoinGate } from '@app/src/ui/quiz/JoinGate';
 import { QuizGroupAsk } from '@app/src/ui/quiz/QuizGroupAsk';
 import { QuizFormSheet } from '@app/src/ui/quiz/QuizFormSheet';
 import { AnnouncementBoard } from '@app/src/ui/AnnouncementBoard';
+import { SUNDAY_SLOTS } from '@app/src/ui/announcementModel';
 import { PLACES, PlacePin } from '@app/src/ui/PlacePin';
 import { Segments } from '@app/src/ui/Segments';
 import { ReadAnswerIcon } from '@app/src/ui/quiz/ReadAnswerIcon';
@@ -77,7 +78,7 @@ function Invite() { useEffect(() => { askInvite(); }, []); return <InviteSheet /
 function Wheel() { useEffect(() => { const timer = setTimeout(() => (document.querySelector('[aria-label^="每日讀經時間："]') as HTMLElement | null)?.click(), 400); return () => clearTimeout(timer); }, []); return <View style={frame}><AccountScreen /></View>; }
 const Toast = () => { const [event, show] = useState<object | null>(null); useEffect(() => { const timer = setTimeout(() => show({ operationId: 'x', taskDate: '2027-02-04', pointsDelta: 0 }), 1_800); return () => clearTimeout(timer); }, []); return <CompletionAwardFeedback event={event as never} leaf bottomOffset={130} onFinished={nothing} />; };
 const Form = ({ answered = false }: { answered?: boolean }) => <QuizFormSheet quiz={{ form: { client: {} as never, date: today, url: 'x', browserUrl: 'x', who: '王小明・豐盛小組', answered }, closeForm: nothing, openInBrowser: nothing, keepScore: nothing, keepDraft: nothing }} />;
-const NEWS = { week: '2027-02-14', next: { date: '2/21', topic: '', owner: null, signup: null, sessions: [{ label: '第一堂', kind: null, title: '大堂參加受洗典禮', owner: null }, { label: '第二堂', kind: null, title: '吃喝玩樂躺平系列：出遊或桌遊', owner: null }] }, standing: null, sermon: { title: '聖誕節交換 party', speaker: '聖誕主日：第一堂參加成人崇拜', slides: 'https://docs.google.com/x' }, past: [] };
+const NEWS = { week: '2027-02-14', next: { date: '2/21', topic: '', owner: null, signup: null, sessions: [{ label: '第一堂', kind: '全體去大堂', title: '大堂參加受洗典禮', owner: null }, { label: '第二堂', kind: null, title: '吃喝玩樂躺平系列：出遊或桌遊', owner: null }], slots: SUNDAY_SLOTS.map((slot) => slot.note ? { ...slot, note: '有老師輔導' } : slot) }, standing: null, sermon: { title: '聖誕節交換 party', speaker: '聖誕主日：第一堂參加成人崇拜', slides: 'https://docs.google.com/x' }, past: [] };
 const NO = { status: 'none', score: null } as const, OPEN = { status: 'open', score: null } as const, EIGHT = { status: 'answered', score: 8 } as const;
 const pages: Record<string, () => ReactNode> = {
   a2: () => <View style={frame}><SignInScreen baseUrl="" /></View>, a4: () => <JoinGate />,
