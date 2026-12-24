@@ -1,13 +1,13 @@
 {
   "week": "2026-12-20",
-  "generatedAt": "2026-12-21T01:01:33.489Z",
+  "generatedAt": "2026-12-24T01:01:07.676Z",
   "sermon": {
     "label": "第一堂",
     "title": "聖誕節交換party",
     "speaker": "聖誕主日：第一堂參加成人崇拜",
     "passage": null,
     "audio": null,
-    "slides": "https://docs.google.com/document/d/1PXubtssApEj6CF8QA9M1XpdHXWDKSE-XNCuXfzBxrlQ/view",
+    "slides": "https://drive.google.com/file/d/1ppst44X7WOgX7H2iwsR0233p9Tuhy8Z3/view",
     "sermonSlides": null,
     "transcript": null,
     "youtube": null
@@ -19,7 +19,7 @@
       "speaker": "聖誕主日：第一堂參加成人崇拜",
       "passage": null,
       "audio": null,
-      "slides": "https://docs.google.com/document/d/1PXubtssApEj6CF8QA9M1XpdHXWDKSE-XNCuXfzBxrlQ/view",
+      "slides": "https://drive.google.com/file/d/1ppst44X7WOgX7H2iwsR0233p9Tuhy8Z3/view",
       "sermonSlides": null,
       "transcript": null,
       "youtube": null
@@ -31,34 +31,34 @@
       "passage": null,
       "audio": null,
       "slides": null,
-      "sermonSlides": null,
+      "sermonSlides": "https://home.luminexhealthbiohack.com/public/xmas-talk-20261220/",
       "transcript": null,
       "youtube": null
     }
   ],
   "next": {
     "date": "12/27",
-    "topic": "受洗典禮：第一堂在大堂",
+    "topic": "大堂參加受洗典禮",
     "owner": "竹科靈糧堂 慈雲路65號",
     "signup": null,
     "sessions": [
       {
         "label": "第一堂",
         "kind": "全體去大堂",
-        "title": "受洗典禮：第一堂在大堂",
+        "title": "大堂參加受洗典禮",
         "owner": "竹科靈糧堂 慈雲路65號"
       },
       {
         "label": "第二堂",
         "kind": null,
-        "title": "玩桌遊",
+        "title": "吃喝玩樂躺平系列: 出遊或桌遊",
         "owner": "小丁"
       }
     ],
     "roles": [
       {
         "label": "講員",
-        "value": "第一堂全體去大堂"
+        "value": "主日學全體去大堂"
       },
       {
         "label": "主領(報告)",
@@ -119,7 +119,7 @@
           "speaker": "中亮",
           "passage": "創15-18:15",
           "audio": null,
-          "slides": "https://docs.google.com/document/d/1Vh1joxbkmWokzbLhgQ16DRQ08SO_VUYE2315Ae7Tgeo/view",
+          "slides": "https://drive.google.com/file/d/1bDhAltXUzTX4-5vJfGlgX6t5c7XKHUw3/view",
           "sermonSlides": null,
           "transcript": null,
           "youtube": null
@@ -137,7 +137,7 @@
         }
       ],
       "audio": null,
-      "slides": "https://docs.google.com/document/d/1Vh1joxbkmWokzbLhgQ16DRQ08SO_VUYE2315Ae7Tgeo/view",
+      "slides": "https://drive.google.com/file/d/1bDhAltXUzTX4-5vJfGlgX6t5c7XKHUw3/view",
       "transcript": null
     },
     {
