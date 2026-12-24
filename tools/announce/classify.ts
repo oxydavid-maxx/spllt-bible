@@ -83,6 +83,7 @@ export function parseClassification(raw: string, input: ClassificationInput): Cl
   return value;
 }
 
+const FALLBACK_MODEL = 'claude-haiku-5-5';
 let binding: Promise<{ model: string; effort: string; executable: string }> | undefined;
 async function cheapBinding() {
   // Reuse the project's tool-free Claude CLI. 查找 is the capability table's inexpensive extraction
@@ -90,9 +91,11 @@ async function cheapBinding() {
   binding ??= (async () => {
     const { stdout } = await run('pwsh', ['-NoProfile', '-Command', 'skill-brain dispatch plan --type 查找 --json'], { timeout: 30000, maxBuffer: 1 << 20, windowsHide: true });
     const plan = JSON.parse(stdout.replace(/^\uFEFF/, ''));
-    const selected = plan.types?.['查找']?.bindings?.['claude-haiku'];
+    // The table names a model per kind of work and changes without notice: on 2026-11-07 查找 dropped claude-haiku, this threw
+    // every morning and nobody saw it until 12/24. The table's choice is used when present, else the same small model by name.
+    const selected = plan.types?.['查找']?.bindings?.['claude-haiku'] ?? { model: FALLBACK_MODEL, effort: 'low' };
     const route = plan.route_health?.['claude-haiku'];
-    if (!selected?.model || !selected?.effort || !route?.usable || !route?.executable || !plan.types?.['查找']?.order?.includes('claude-haiku')) throw new Error('CLASSIFY_BINDING_UNAVAILABLE');
+    if (!selected?.model || !selected?.effort || !route?.usable || !route?.executable) throw new Error('CLASSIFY_BINDING_UNAVAILABLE');
     return { model: String(selected.model), effort: String(selected.effort), executable: String(route.executable) };
   })();
   return binding;

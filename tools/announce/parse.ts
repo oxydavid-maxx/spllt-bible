@@ -92,9 +92,12 @@ export function classifyFile(name: string, mimeType?: string): FileKind {
   if (/逐字稿/.test(name)) return 'transcript';
   // 20260920 青崇講道｜先 is the sermon's deck when it is a deck, and the manuscript (which only
   // lends the week its title) when it is a document. Only the listing's file type tells them apart.
-  if (/講道/.test(name)) return isDeck(name, mimeType) ? 'sermonSlides' : 'sermonDoc';
-  if (/\.(mp4|mov|m4v)$/.test(lower)) return 'video';
+  // The sermon recording arrives as an mp4 named 錄音 (20261115 第一堂 錄音 …主日信息….mp4): sound, not an opening film.
+  if (/\.(mp4|mov|m4v)$/.test(lower)) return /錄音/.test(name) ? 'audio' : 'video';
   if (/\.(mp3|m4a|wav)$/.test(lower)) return 'audio';
+  // People also call the sermon 信息, 講章 or 分享 (青崇信息1206.pptx, 20261101 青崇講章….pptx, 20261018青崇分享：舵.pptx).
+  // From 11/08 to 12/24 only 講道 was known here while the content classifier was down, and seven weeks lost their deck.
+  if (/講道|信息|講章|分享/.test(name) && !/報告/.test(name)) return isDeck(name, mimeType) ? 'sermonSlides' : /講道|講章/.test(name) ? 'sermonDoc' : 'other';
   if (/ppt$|\.pptx$|投影片|簡報/.test(lower) || /PPT$/.test(name)) return 'slides';
   if (mimeType === GOOGLE_SLIDES || (mimeType && /presentationml|powerpoint/.test(mimeType))) return 'slides';
   // A PDF is a poster unless it is the whole-service deck, 20261004青崇(全).pdf.
