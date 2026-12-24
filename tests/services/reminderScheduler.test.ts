@@ -140,7 +140,7 @@ describe('local reminder scheduler', () => {
     const reading = spec({ taskDate: '2027-01-02', triggerAt: '2027-01-01T23:00:00.000Z' });
     const fake = fakeAdapter(); let answers = false;
     const scheduler = createReminderScheduler(fake.adapter, () => '創世記 3–4', () => answers), reconciler = createReminderReconciler(scheduler);
-    const run = () => reconciler.reconcile({ memberId: reading.memberId, readingEnabled: true, meetingEnabled: false, remoteDeliveryStatus: 'LOCAL_ONLY', reading, meetings: [] });
+    const run = () => reconciler.reconcile({ memberId: reading.memberId, readingEnabled: true, meetingEnabled: false, remoteDeliveryStatus: 'LOCAL_ONLY', reading, meeting: null });
     await run(); expect((await run()).unchanged).toEqual([reading.reminderId]);
     answers = true;
     expect((await run()).created).toEqual([reading.reminderId]);
