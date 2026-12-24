@@ -121,6 +121,12 @@ describe('答題 2027: the church form is opened and added up', () => {
     const fetchPage = vi.fn(async () => ({ ok: true, status: 200, url: `${url('Short-form-of-the-day')}viewform?usp=send_form`, headers: { get: () => null }, text: async () => '' }));
     expect(await formLinksIn(`平安 1/6 讀經答題 https://forms.gle/abc123 ${url('Long-form-of-the-day')}viewform`, fetchPage as never)).toEqual([url('Short-form-of-the-day'), url('Long-form-of-the-day')]);
     expect(await formLinksIn('https://example.com/forms.gle/x', fetchPage as never)).toEqual([]);
+    // What a phone or the form's maker copies: a second Google account in the address, or the maker's own link.
+    expect(await formLinksIn(url('Long-form-of-the-day').replace('/forms/d/', '/forms/u/1/d/') + 'viewform', fetchPage as never)).toEqual([url('Long-form-of-the-day')]);
+    const asked: string[] = [];
+    const slow = async (link: string) => { asked.push(link); if (asked.length === 1) throw new Error('timeout'); return { url: `${url('Short-form-of-the-day')}viewform` }; };
+    expect(await formLinksIn('https://docs.google.com/forms/d/1AbCdEfGhIjKlMn/edit', slow as never)).toEqual([url('Short-form-of-the-day')]);
+    expect(asked).toEqual(Array(2).fill('https://docs.google.com/forms/d/1AbCdEfGhIjKlMn/viewform'));
   });
 
   it('says a member has no small group yet, so the app asks once', async () => {

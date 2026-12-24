@@ -3,10 +3,10 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** 答題 on the reader (光佑 2026-12-24): finishing the reading opens the church's form by itself, once. */
-const shared = vi.hoisted(() => ({ active: new Set<() => void>(), client: { getLink: vi.fn(), checkLink: vi.fn() } as { getLink: ReturnType<typeof vi.fn>; checkLink: ReturnType<typeof vi.fn> }, open: vi.fn(), alert: vi.fn(), access: { quiz: true } }));
+const shared = vi.hoisted(() => ({ active: new Set<() => void>(), client: { getLink: vi.fn(), checkLink: vi.fn() } as { getLink: ReturnType<typeof vi.fn>; checkLink: ReturnType<typeof vi.fn> }, hidden: false, open: vi.fn(), alert: vi.fn(), access: { quiz: true } }));
 vi.mock('react-native', () => ({ Alert: { alert: shared.alert } }));
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: shared.open }));
-vi.mock('../../src/services/appVisibility', () => ({ subscribeAppActive: (listener: () => void) => { shared.active.add(listener); return () => shared.active.delete(listener); } }));
+vi.mock('../../src/services/appVisibility', () => ({ isAppHidden: () => shared.hidden, subscribeAppActive: (listener: () => void) => { shared.active.add(listener); return () => shared.active.delete(listener); } }));
 vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: shared.access }), useQuizClient: () => shared.client }));
 import { useDayQuiz, type DayQuiz } from '../../src/ui/quiz/useDayQuiz';
 
@@ -34,6 +34,13 @@ describe('the form inside the app (光佑 2026-12-24)', () => {
     shared.client.checkLink.mockResolvedValue({ ...inside('answered'), score: 9 });
     await act(async () => quiz.open()); await act(async () => quiz.closeForm(true));
     expect(quiz.view).toMatchObject({ status: 'answered', score: 9 });
+  });
+  it('finished by listening with the screen off: waits, and opens once the member is looking', async () => {
+    shared.client.getLink.mockResolvedValue(inside()); shared.hidden = true;
+    await show(); await act(async () => quiz.openAfterReading());
+    expect(quiz.form).toBeNull();
+    shared.hidden = false; await comeBack();
+    expect(quiz.form?.date).toBe(DAY);
   });
   it('ticks 已經完成 only for a day finished in the app', async () => {
     shared.client.getLink.mockResolvedValue(inside());

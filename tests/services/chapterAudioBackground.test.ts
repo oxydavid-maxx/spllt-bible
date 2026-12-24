@@ -15,7 +15,7 @@ import {
 import { configureChapterAudio } from '../../src/services/chapterAudioStartup';
 
 // 光佑 2026-09-28 (mock jhuke-audio-bg-mock-0928): narration keeps going across tabs, other apps and a
-// locked screen, like YouTube, and the notification shade and lock screen carry a 竹科聖經 media card.
+// locked screen, like YouTube, and the notification shade and lock screen carry a 竹科靈糧堂聖經 media card.
 describe('background chapter audio', () => {
   beforeEach(() => { setChapterAudioArtwork(Promise.resolve(undefined)); });
 
@@ -26,10 +26,10 @@ describe('background chapter audio', () => {
 
   it('names the card after the chapter, the version and the app, and shows the app icon', () => {
     expect(chapterAudioCardMetadata('JHN.3', 46, 'file:///cache/icon.png')).toEqual({
-      title: '約翰福音 3 章', artist: '和合本（神版，繁體） · 竹科聖經', artworkUrl: 'file:///cache/icon.png',
+      title: '約翰福音 3 章', artist: '和合本（神版，繁體） · 竹科靈糧堂聖經', artworkUrl: 'file:///cache/icon.png',
     });
-    expect(chapterAudioCardMetadata('PSA.23', 40, undefined)).toEqual({ title: '詩篇 23 篇', artist: '新譯本（繁體） · 竹科聖經' });
-    expect(chapterAudioCardMetadata('JHN.3', null, undefined)).toEqual({ title: '約翰福音 3 章', artist: '竹科聖經' });
+    expect(chapterAudioCardMetadata('PSA.23', 40, undefined)).toEqual({ title: '詩篇 23 篇', artist: '新譯本（繁體） · 竹科靈糧堂聖經' });
+    expect(chapterAudioCardMetadata('JHN.3', null, undefined)).toEqual({ title: '約翰福音 3 章', artist: '竹科靈糧堂聖經' });
   });
 
   it('puts pause/play between a step back and a step forward on the card', () => {

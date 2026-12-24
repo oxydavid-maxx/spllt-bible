@@ -4,5 +4,5 @@
  * (server/friendPush.ts), because the system, not the app, shows an iOS alert.
  */
 export function friendAddedNotificationText(friendName: string): { title: string; body: string } {
-  return { title: '竹科聖經', body: `${friendName} 已加你為好友` };
+  return { title: '竹科靈糧堂聖經', body: `${friendName} 已加你為好友` };
 }

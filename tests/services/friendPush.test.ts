@@ -140,7 +140,7 @@ describe('the notification a backgrounded phone shows', () => {
     const { source, scheduled } = notifications();
     await presentFriendAddedNotification({ friendMemberId: 'member-scanner', friendName: '小明' }, { notifications: source, secureStore: store({ [REMINDER_DEVICE_OWNER_RECEIPT_KEY]: receipt }) });
     expect(scheduled).toEqual([{
-      content: { title: '竹科聖經', body: '小明 已加你為好友', data: { kind: 'FRIEND_ADDED', memberId: 'member-owner', friendMemberId: 'member-scanner' } },
+      content: { title: '竹科靈糧堂聖經', body: '小明 已加你為好友', data: { kind: 'FRIEND_ADDED', memberId: 'member-owner', friendMemberId: 'member-scanner' } },
       trigger: { channelId: FRIEND_NOTIFICATION_CHANNEL_ID },
     }]);
   });

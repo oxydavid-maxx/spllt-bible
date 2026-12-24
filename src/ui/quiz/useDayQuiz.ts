@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import type { QuizLinkView, QuizYear } from '../../domain/quiz';
-import { subscribeAppActive } from '../../services/appVisibility';
+import { isAppHidden, subscribeAppActive } from '../../services/appVisibility';
 import type { QuizClient } from '../../services/quizClient';
 import { useAccessSnapshot, useQuizClient } from './accessStore';
 
@@ -61,8 +61,9 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
   const away = useRef<{ client: QuizClient; date: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const offered = useRef(new Set<string>());
+  const waiting = useRef<(() => void) | null>(null);
   const stop = useCallback(() => { if (timer.current) clearTimeout(timer.current); timer.current = null; }, []);
-  useEffect(() => () => { stop(); away.current = null; offered.current.clear(); }, [client, stop]);
+  useEffect(() => () => { stop(); away.current = null; waiting.current = null; offered.current.clear(); }, [client, stop]);
   useEffect(() => () => { live.current = { ...live.current, client: null }; }, []);
 
   const check = useCallback((asked: QuizClient, day: string, turn = 0) => {
@@ -86,9 +87,10 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
   useEffect(() => {
     if (!client) return;
     return subscribeAppActive(() => {
-      const back = away.current;
-      away.current = null;
-      if (back) check(back.client, back.date);
+      const back = away.current, held = waiting.current;
+      away.current = null; waiting.current = null;
+      if (held) held();
+      else if (back) check(back.client, back.date);
       else if (live.current.focused) client.getLink(live.current.date).then((link) => keep(client, link)).catch(() => undefined);
     });
   }, [client, check, keep]);
@@ -131,6 +133,8 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
       if (!client || offered.current.has(date)) return;
       const offer = (link: QuizLinkView) => {
         if (link.status !== 'open' || !mine(client) || live.current.date !== link.date || !live.current.focused || offered.current.has(link.date)) return;
+        // Finished by listening with the screen off: the form waits until the member is looking.
+        if (isAppHidden()) { waiting.current = () => offer(link); return; }
         offered.current.add(link.date);
         show(client, link);
       };

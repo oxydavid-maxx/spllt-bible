@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { groupLabel, QUIZ_ANSWERS_MEAN_POSTED, YOUTH_GROUP, type DayPeople, type DayPoints, type QuizDayStatus, type QuizFriend, type QuizLinkView, type QuizPointsMonth } from '../src/domain/quiz';
 import { readReadingDays, totalEarned } from './gamification';
-import { formBaseUrl, isShortFormLink, loadForm, parseFormPage, type FormFetch } from './quizForm';
+import { formBaseUrl, linkToFollow, loadForm, parseFormPage, type FormFetch } from './quizForm';
 
 /**
  * 答題 2027 (光佑 2026-12-24): the church's Google Form is the only system. The app opens it and adds up what it holds.
@@ -120,16 +120,16 @@ export function applyQuizForm(db: DatabaseSync, form: QuizFormPush, complete: bo
   } catch (error) { db.exec('ROLLBACK'); throw error; }
 }
 
-const LINK = /https:\/\/(?:forms\.gle\/[\w-]+|docs\.google\.com\/forms\/d\/e\/[\w-]+[^\s]*)/g;
-/** Every form link in a 公布欄 message, as the address members answer at. A short link is followed once. */
+const LINK = /https:\/\/(?:forms\.gle\/[\w-]+|docs\.google\.com\/forms\/(?:u\/\d+\/)?d\/(?:e\/)?[\w-]+[^\s]*)/g;
+/** Every form link in a 公布欄 message, as the address members answer at. A short link is followed; when that fails, once more. */
 export async function formLinksIn(message: string, fetchPage: FormFetch): Promise<string[]> {
   const found = new Set<string>();
   for (const link of message.match(LINK) ?? []) {
-    let target = link;
-    if (isShortFormLink(link)) {
-      try { target = (await fetchPage(link, { redirect: 'follow', signal: AbortSignal.timeout(15_000) })).url; } catch { continue; }
+    const follow = linkToFollow(link);
+    let base = follow ? null : formBaseUrl(link);
+    for (let turn = 0; follow && !base && turn < 2; turn += 1) {
+      try { base = formBaseUrl((await fetchPage(follow, { redirect: 'follow', signal: AbortSignal.timeout(15_000) })).url); } catch { /* asked once more */ }
     }
-    const base = formBaseUrl(target);
     if (base) found.add(base);
   }
   return [...found];
