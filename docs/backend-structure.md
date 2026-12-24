@@ -116,6 +116,8 @@
 | `answer_pushes` | 哪一天已經通知過「今日答題已開放」；`answerPush.ts` | `answerPush.ts` | `answerPush.ts` | 不含會員資料，保留 |
 | `quiz_group_renames` | 管理者貼表單時回答的組名對應：舊名、新名、生效日 (那份表單的日期)、套用時間；`quiz.ts` | `quiz.ts` 管理者按「確認對應」(一次整份)、到期套用；重貼或拿掉那天的表單時刪掉還沒生效的；生效時新名字不在那天表單的選項裡也刪掉 | `quiz.ts` 到生效日把成員和答題紀錄的舊組名改成新組名；列表單清單時讀出已存的對應 | 公共內容保留 (不含會員 ID) |
 | `quiz_members` | 填在表單上的名字和小組、邀請碼狀態 (舊帳號沒有列)；`quiz.ts` | `quiz.ts` 加入頁、邀請碼、改名字小組、上線後新會員 | `quiz.ts` 決定分頁與答題身分、答題人數 | 依 `member_id` 刪本人 |
+| `quiz_former_identities` | 會友以前在表單上的名字、小組和用的期間，換小組或改名字後分數才跟著人走；`quiz.ts` | `quiz.ts` 改名字、換小組、加入頁 | `quizResponses.ts` 算「我」的分數 | 依 `member_id` 刪本人的列 |
+| `quiz_2027_seen` | 開放試用期間，誰的 App 是 2027 版、最近哪一天連線；`quiz.ts` | `routes.ts` (帶 2027 標記的連線) | `answerPush.ts` 的答題提醒 (經 `routes.ts`) | 依 `member_id` 刪本人的列 |
 | `quiz_send_attempts` | 送出中、或沒等到表單回應的那一次 (POST 之前先寫；表單收下或明確退回就刪)；`quiz.ts` | `quiz.ts` 送出 | `quiz.ts` 答題頁的「不確定有沒有收到」、擋住自動重送 | 依 `member_id` 刪本人 |
 | `quiz_submissions` | 每人每天一份答案、分數頁連結、分數、滿分、答錯題，和送出當下的小組 (`small_group`)；`quiz.ts` | `quiz.ts` 送出與讀分 | `quiz.ts` 結果、週/月摘要、答題人數 | 依 `member_id` 刪本人 |
 | `reading_days` | 每日計畫、USFM 章節、來源 revision/digest；`gamification.ts` | `gamification.ts` 建庫種子/新版計畫同步 | `gamification.ts`、`routes.ts`、`devotionProgress.ts` | 公共計畫保留 |

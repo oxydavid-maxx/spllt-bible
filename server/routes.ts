@@ -37,7 +37,7 @@ import { createBulletinPhoneCopies } from './bulletinsResize';
 import { issueBulletinCookie, readBulletinCookie } from './bulletinAccess';
 import { readAdminLinks } from './adminLinks';
 import { JOIN_SCREEN_HEADER, LEGACY_ACCESS, QUIZ_2027_HEADER } from '../src/domain/quiz';
-import { acceptInvite, applyDueGroupRenames, changeQuizName, clearOwnAnswer, dropPracticeAfterLaunch, ensureQuizSchema, fillPracticeForm, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinGroupOptions, joinMember, listQuizForms, memberAccess, nameChangeFrom, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentity, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, retakeAllowed, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
+import { acceptInvite, answeringAs, applyDueGroupRenames, changeQuizName, clearOwnAnswer, dropPracticeAfterLaunch, ensureQuizSchema, fillPracticeForm, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinGroupOptions, joinMember, listQuizForms, memberAccess, quiz2027Members, sawQuiz2027, nameChangeFrom, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, retakeAllowed, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
 import type { FormFetch } from './quizForm';
 import { createDeviceSession, isLegacySessionRevoked, isMemberEnabled, resolveDeviceSession, revokeSession } from './mobileSessions';
 import {
@@ -366,8 +366,8 @@ export function createApiHandler(options: ApiHandlerOptions) {
   const sundayRest = quizSettings.sundayRest !== false;
   /** 今日答題已開放: after anything that may have opened today's form. */
   const tellAnswersOpen = async () => {
-    const date = taipeiDate(now()), row = options.db.db.prepare('SELECT references_json AS refs FROM reading_days WHERE task_date = ? LIMIT 1').get(date) as { refs: string } | undefined;
-    await notifyAnswersOpen(options.db.db, { android: options.pushAlert, ios: options.pushIos }, { date, settings: quizSettings, passages: row ? formatDailyReferenceRangeZhTw(JSON.parse(row.refs) as string[]) : '', nowIso: now().toISOString() });
+    const date = taipeiDate(now()), trying = quizSettings.openTrial === true && !quizSettings.launched && date < '2027-01-01' ? quiz2027Members(options.db.db, date) : [], row = options.db.db.prepare('SELECT references_json AS refs FROM reading_days WHERE task_date = ? LIMIT 1').get(date) as { refs: string } | undefined;
+    await notifyAnswersOpen(options.db.db, { android: options.pushAlert, ios: options.pushIos }, { date, settings: { ...quizSettings, testerMemberIds: [...quizSettings.testerMemberIds, ...trying] }, passages: row ? formatDailyReferenceRangeZhTw(JSON.parse(row.refs) as string[]) : '', nowIso: now().toISOString() });
   };
   if (options.quizOpened) options.quizOpened.tell = () => tellAnswersOpen().catch(() => { console.warn('ANSWER_PUSH_FAILED', 'NOTIFY_ERROR'); });
   const quizFetch: FormFetch = options.quizFetch ?? ((url, init) => fetch(url, init));
@@ -696,6 +696,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
       // list or the maintainer has launched it; an older app never asks for any of these.
       const openTrial = quizSettings.openTrial === true && !quizSettings.launched && taipeiDate(now()) < '2027-01-01';
       const testerIds = openTrial && request.headers[QUIZ_2027_HEADER] === '1' ? [...quizSettings.testerMemberIds, auth.memberId] : quizSettings.testerMemberIds;
+      if (openTrial && request.headers[QUIZ_2027_HEADER] === '1') sawQuiz2027(options.db.db, auth.memberId, taipeiDate(now()));
       const access = () => memberAccess(options.db.db, auth.memberId, { ...quizSettings, testerMemberIds: testerIds }, resolvedAdminMemberIds().includes(auth.memberId));
       const accessJson = () => gamificationJson(200, { access: access() as unknown as Record<string, unknown> });
       // 週日試答 (光佑 2026-12-13, 暫時；2027-01-01 前拿掉): a tester may answer a test form on a Sunday. For everyone else,
@@ -773,31 +774,31 @@ export function createApiHandler(options: ApiHandlerOptions) {
           if (!isQuizDate(date)) return gamificationError({ status: 400, code: 'INVALID_DATE' });
           if (date <= today) // Google is waited for a moment at most; a slow answer is there for the next ask.
             await Promise.race([readFormFacts(options.db.db, date, quizFetch, now()).catch(() => undefined), new Promise((next) => setTimeout(next, 1_500).unref?.())]);
-          return gamificationJson(200, quizLinkView(options.db.db, quizIdentity(options.db.db, auth.memberId), date, today) as unknown as Record<string, unknown>);
+          return gamificationJson(200, quizLinkView(options.db.db, answeringAs(options.db.db, auth.memberId), date, today) as unknown as Record<string, unknown>);
         }
         if (url.pathname === '/api/quiz/link' && request.method === 'POST') {
           const date = parseBody(request.body).date;
           if (!isQuizDate(date)) return gamificationError({ status: 400, code: 'INVALID_DATE' });
           await refreshQuizForm(date);
-          return gamificationJson(200, quizLinkView(options.db.db, quizIdentity(options.db.db, auth.memberId), date, today) as unknown as Record<string, unknown>);
+          return gamificationJson(200, quizLinkView(options.db.db, answeringAs(options.db.db, auth.memberId), date, today) as unknown as Record<string, unknown>);
         }
         if (url.pathname === '/api/quiz/link/retake' && request.method === 'POST') {
           if (!tester) return gamificationError({ status: 403, code: 'TESTER_REQUIRED' });
-          if (!retakeDay(options.db.db, auth.memberId, quizIdentity(options.db.db, auth.memberId), today, now().toISOString())) return gamificationError({ status: 409, code: 'QUIZ_RETAKE_NOT_ALLOWED' });
-          return gamificationJson(200, quizLinkView(options.db.db, quizIdentity(options.db.db, auth.memberId), today, today) as unknown as Record<string, unknown>);
+          if (!retakeDay(options.db.db, auth.memberId, answeringAs(options.db.db, auth.memberId), today, now().toISOString())) return gamificationError({ status: 409, code: 'QUIZ_RETAKE_NOT_ALLOWED' });
+          return gamificationJson(200, quizLinkView(options.db.db, answeringAs(options.db.db, auth.memberId), today, today) as unknown as Record<string, unknown>);
         }
         // The plan list's marks for one year: the days alone.
         if (url.pathname === '/api/quiz/days' && request.method === 'GET') {
           const year = url.searchParams.get('year') ?? '';
-          return /^20\d\d$/.test(year) ? gamificationJson(200, { since: memberSince(options.db.db, auth.memberId, year), days: quizDays(options.db.db, quizIdentity(options.db.db, auth.memberId), `${year}-01-01`, `${year}-12-31` < today ? `${year}-12-31` : today) }) : gamificationError({ status: 400, code: 'INVALID_YEAR' });
+          return /^20\d\d$/.test(year) ? gamificationJson(200, { since: memberSince(options.db.db, auth.memberId, year), days: quizDays(options.db.db, answeringAs(options.db.db, auth.memberId), `${year}-01-01`, `${year}-12-31` < today ? `${year}-12-31` : today) }) : gamificationError({ status: 400, code: 'INVALID_YEAR' });
         }
         if (url.pathname === '/api/quiz/points' && request.method === 'GET') {
-          const month = quizPointsMonth(options.db.db, auth.memberId, quizIdentity(options.db.db, auth.memberId), url.searchParams.get('month') ?? today.slice(0, 7), today);
+          const month = quizPointsMonth(options.db.db, auth.memberId, answeringAs(options.db.db, auth.memberId), url.searchParams.get('month') ?? today.slice(0, 7), today);
           return month ? gamificationJson(200, month as unknown as Record<string, unknown>) : gamificationError({ status: 400, code: 'INVALID_MONTH' });
         }
         if (url.pathname === '/api/quiz/friends' && request.method === 'GET') {
           const friends = getPeople(options.db.db, auth.memberId, 'friends');
-          return gamificationJson(200, { today, friends: Array.isArray(friends) ? quizFriends(options.db.db, friends.map((friend) => ({ memberId: friend.memberId, ...quizIdentity(options.db.db, friend.memberId) })), today) : [] });
+          return gamificationJson(200, { today, friends: Array.isArray(friends) ? quizFriends(options.db.db, friends.map((friend) => ({ memberId: friend.memberId, ...answeringAs(options.db.db, friend.memberId) })), today) : [] });
         }
         // One cheap read for the red dot on the tab: no form is fetched.
         if (url.pathname === '/api/quiz/status' && request.method === 'GET') {
@@ -1177,7 +1178,10 @@ export function createApiHandler(options: ApiHandlerOptions) {
         return gamificationJson(200, {
           // What this member sees (server/quiz.ts); an older app ignores it.
           // A tester who went back to the version everybody has sees what everybody sees, and keeps the switch.
-          access: (access().tester || openTrial) && !quizSettings.launched && request.headers[QUIZ_2027_HEADER] !== '1' ? { ...LEGACY_ACCESS, previewUpdates: true } : access(),
+          // After the launch an app not updated yet keeps its three tabs too: its own 答題 page would be empty.
+          access: request.headers[QUIZ_2027_HEADER] === '1' ? access()
+            : (access().tester || openTrial) && !quizSettings.launched ? { ...LEGACY_ACCESS, previewUpdates: true }
+              : access().quiz ? { ...LEGACY_ACCESS, previewUpdates: access().previewUpdates } : access(),
           memberId: member.id,
           displayName: member.display_name,
           avatarUrl: null,

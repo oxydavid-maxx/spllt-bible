@@ -60,3 +60,17 @@ describe('答題提醒', () => {
     expect((await api({ method: 'PUT', url, headers, body: JSON.stringify({ enabled: 'no' }) })).status).toBe(400);
   });
 });
+
+it('reaches a member of the open trial whose app is the 2027 one, and nobody whose app is not', async () => {
+  const database = createDatabase({ members: ['new', 'old'].map((id) => ({ id, displayName: id, groupId: 'g' })) }); databases.push(database);
+  const to = senders(), quizOpened: { tell?: () => Promise<void> } = {}, day = '2026-12-29';
+  const api = createApiHandler({ db: database, fixtureToken: 't', now: () => new Date(`${day}T01:05:00Z`), quiz: { openTrial: true, testerMemberIds: [] }, pushAlert: to.android as never, quizOpened });
+  for (const id of ['new', 'old']) {
+    database.db.prepare("INSERT INTO device_delivery_tokens(installation_id, member_id, platform, token, created_at, updated_at) VALUES(?, ?, 'ANDROID', ?, '', '')").run(id, id, `token-${id}`);
+    database.db.prepare('INSERT INTO completions VALUES(?,?,?,?,?,?,?)').run(id, 'p', day, 'COMPLETED', 1, 'CONFIRMED', id);
+    await api({ method: 'GET', url: '/api/me/profile', headers: { authorization: 'Bearer t', 'x-qingmu-member-id': id, ...(id === 'new' ? { 'x-qingmu-quiz-2027': '1' } : {}) } });
+  }
+  database.db.prepare("INSERT INTO church_forms(form_id, task_date, title, public_url, groups_json, synced_at, posted_at) VALUES('F', ?, '答題', 'https://docs.google.com/forms/d/e/F/viewform', '[]', '', ?)").run(day, `${day}T01:00:00Z`);
+  await quizOpened.tell?.();
+  expect(to.android.mock.calls.map(([token]) => token)).toEqual(['token-new']);
+});

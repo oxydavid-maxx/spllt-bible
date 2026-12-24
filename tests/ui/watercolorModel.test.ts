@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TREE_KINDS } from '../../src/ui/watercolor/treeKinds';
-import { branchPicture, forestTrees, share, treePicture, YEAR_OF_DAYS } from '../../src/ui/watercolor/watercolorModel';
+import { branchPicture, forestTrees, leavesShown, share, treePicture, YEAR_OF_DAYS } from '../../src/ui/watercolor/watercolorModel';
 
 const count = (picture: { strokes: Array<{ d: string }> }) => picture.strokes.reduce((sum, stroke) => sum + (stroke.d.match(/M/g) ?? []).length, 0);
 describe('我的枝子、小組的樹、全教會的森林', () => {
@@ -44,4 +44,12 @@ describe('我的枝子、小組的樹、全教會的森林', () => {
     expect(pictures.filter((picture) => /NaN|undefined|e-\d/.test(picture))).toEqual([]);
     expect(JSON.stringify(forestTrees([5, 6], 0, [21, 3])[1].strokes)).toContain(TREE_KINDS[21].leaves[0]);
   });
+});
+
+it('a large group’s tree goes on growing leaves all year, and no points is no fruit', () => {
+  const shown = [0, 1, 60, 330, 3_130, 9_390].map((days) => leavesShown(days, 60, 313, 2_500));
+  expect(shown.slice(0, 3)).toEqual([0, 1, 60]);
+  expect(shown.every((count, index) => index === 0 || count > shown[index - 1]) && shown[5] <= 313).toBe(true);
+  const mine = (points: number) => forestTrees([points, 0, 0], 0, [5, 6, 7]).find((tree) => tree.mine)!.strokes.map((stroke) => stroke.fill);
+  expect([mine(0).includes(TREE_KINDS[5].fruits[0]), mine(50).includes(TREE_KINDS[5].fruits[0])]).toEqual([false, true]);
 });

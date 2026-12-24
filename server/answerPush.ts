@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { answersOpenNotificationText } from '../src/domain/friendNotificationText';
-import { memberAccess, quizIdentity, type QuizSettings } from './quiz';
+import { answeringAs, memberAccess, type QuizSettings } from './quiz';
 import { quizLinkView, someoneAnswered } from './quizResponses';
 
 /**
@@ -38,7 +38,7 @@ export async function notifyAnswersOpen(db: DatabaseSync, senders: AnswerPushSen
   let sent = 0, failed = 0;
   for (const { id } of read) {
     if (!memberAccess(db, id, input.settings, false).quiz || !answerReminderOn(db, id)) continue;
-    const me = quizIdentity(db, id);
+    const me = answeringAs(db, id);
     // Without a small group no answer is known to be theirs; one under the same name is taken for it.
     if (quizLinkView(db, me, input.date, input.date).status !== 'open' || (!me.group && someoneAnswered(db, me.name, input.date))) continue;
     const tokens = db.prepare('SELECT token, platform FROM device_delivery_tokens WHERE member_id = ? AND revoked_at IS NULL').all(id) as Array<{ token: string; platform: string }>;
