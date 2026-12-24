@@ -11,7 +11,8 @@ interface Art {
   sage: string[]; fruit: string[]; bark: string; trees: string[];
   branch: { limbs: Array<[number, string]>; leaves: Array<[string, number, number]>; fruits: Array<[number, number, number, number]> };
   tree: { wood: string; wash: Array<[string, number]>; leaves: Array<[string, number]>; fruits: Array<[number, number, number]> };
-  crowns: Crown[]; own: Crown; places: Array<[number, number]>;
+  /** Twelve shapes, and which one each place has. */
+  crowns: Crown[]; shapeOf: number[]; own: Crown; places: Array<[number, number]>;
 }
 interface Crown { wood: string; soft: string[]; spots: Array<[number, number]> }
 const data = art as unknown as Art;
@@ -74,7 +75,7 @@ export function forestTrees(points: readonly number[], mine: number | null): For
   const trees = points.map((score, index): ForestTree => {
     const own = index === mine;
     const place = data.places[own ? 0 : index === wide ? 1 : next++ % data.places.length];
-    const crown = own ? data.own : data.crowns[index % data.crowns.length], fill = own ? OWN_TREE : data.trees[index % data.trees.length];
+    const crown = own ? data.own : data.crowns[data.shapeOf[index % data.shapeOf.length]], fill = own ? OWN_TREE : data.trees[index % data.trees.length];
     const size = share(score), tall = 9 + 74 * size, reach = tall * 0.42 + 6;
     const spots = crown.spots.slice(0, Math.round(15 * size));
     return { key: index, mine: own, scale: tall / 100, x: Math.max(reach, Math.min(330 - reach, place[0])), y: place[1], strokes: [
