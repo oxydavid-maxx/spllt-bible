@@ -92,6 +92,7 @@ const Month = memo(function Month({ month, today, who, view, failed, onMonth, on
         <Step label="下個月" icon="chevron-right" disabled={month >= today.slice(0, 7)} onPress={() => onMonth(shiftBoardMonth(month, 1))} />
       </View>
     </View>
+    <View style={styles.weeks}>
     <View style={styles.week}>{WEEK.map((name) => <Text key={name} style={styles.weekday}>{name}</Text>)}</View>
     {weeks.map((week, index) => <View key={index} style={styles.week}>{week.map((cell, column) => cell === null ? <View key={column} style={styles.blank} /> :
       <Pressable key={cell.date} disabled={!cell.canOpen} accessibilityRole={cell.canOpen ? 'button' : 'text'} accessibilityLabel={cell.label} onPress={() => onOpenDay(cell.date)}
@@ -100,6 +101,7 @@ const Month = memo(function Month({ month, today, who, view, failed, onMonth, on
         <Text style={styles.day}>{cell.day}</Text>
         {cell.mark === 'check' ? <MaterialCommunityIcons name="check" size={16} color={theme.colors.ink} /> : cell.mark ? <Text numberOfLines={1} style={styles.mark}>{cell.mark}</Text> : <View style={styles.noMark} />}
       </Pressable>)}</View>)}
+    </View>
     {failed || who !== 'me' ? <Text style={styles.legend}>{failed ? '這個月沒有讀到，請檢查網路。' : LEGENDS[who as 'group' | 'church']}</Text> : <View style={styles.keys}><View style={styles.keyDone} /><Text style={styles.legend}>答了，寫幾分</Text><View style={styles.keyOpen} /><Text style={styles.legend}>還沒答</Text></View>}
   </View>;
 });
@@ -127,17 +129,17 @@ const styles = StyleSheet.create({
   note: { color: theme.colors.muted, fontSize: 16, textAlign: 'center', padding: theme.spacing.lg },
   retry: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: theme.spacing.xl, borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
   retryText: { color: theme.colors.white, fontSize: 16, fontWeight: '800' },
-  card: { backgroundColor: theme.colors.surface, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, gap: 6 },
+  card: { backgroundColor: theme.colors.surface, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, gap: 4 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
   total: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 7 }, totalLabel: { color: theme.colors.ink, fontSize: 15, fontWeight: '700' },
   totalValue: { flexShrink: 1, color: theme.colors.primaryText, fontSize: 34, lineHeight: 38, fontWeight: '800' }, totalUnit: { fontSize: 16 },
-  empty: { color: theme.colors.muted, fontSize: 16, lineHeight: 25, textAlign: 'center', paddingVertical: 22 },
+  empty: { color: theme.colors.muted, fontSize: 16, lineHeight: 25, textAlign: 'center', paddingVertical: 14 },
   title: { flexShrink: 1, color: theme.colors.primaryText, fontSize: 18, fontWeight: '800' }, link: { minHeight: 32, justifyContent: 'center' }, linkText: { color: theme.colors.primaryText, fontSize: 15, fontWeight: '800' },
   steps: { flexDirection: 'row', gap: theme.spacing.sm }, step: { width: 38, height: 34, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }, stepOff: { opacity: 0.35 },
-  week: { flexDirection: 'row', gap: 4 }, weekday: { flex: 1, textAlign: 'center', color: theme.colors.muted, fontSize: 12 }, blank: { flex: 1 },
+  weeks: { gap: 4 }, week: { flexDirection: 'row', gap: 4 }, weekday: { flex: 1, textAlign: 'center', color: theme.colors.muted, fontSize: 12 }, blank: { flex: 1 },
   cell: { flex: 1, height: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 1.6, borderColor: 'transparent' },
   done: { backgroundColor: theme.colors.primarySoft }, open: { backgroundColor: theme.colors.white, borderColor: theme.colors.borderStrong }, idle: { backgroundColor: theme.colors.surfaceMuted }, today: { position: 'absolute', top: -4, right: -4, bottom: -4, left: -4, borderRadius: 12, borderColor: theme.colors.ink, borderWidth: 2.5 },
   day: { color: theme.colors.muted, fontSize: 10, lineHeight: 12 }, mark: { color: theme.colors.ink, fontSize: 15, lineHeight: 19, fontWeight: '800' }, noMark: { height: 19 },
-  legend: { color: theme.colors.muted, fontSize: 13, lineHeight: 20, paddingTop: 5 },
+  legend: { color: theme.colors.muted, fontSize: 13, lineHeight: 21, paddingTop: 5, paddingBottom: 2 },
   keys: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 2 }, keyDone: { width: 13, height: 13, borderRadius: 4, backgroundColor: theme.colors.primarySoft }, keyOpen: { width: 13, height: 13, borderRadius: 4, marginLeft: 9, borderWidth: 1.4, borderColor: theme.colors.borderStrong },
 });

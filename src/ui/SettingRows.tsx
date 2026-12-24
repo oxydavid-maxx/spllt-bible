@@ -44,7 +44,7 @@ export function SettingSwitch({ icon, title, detail, on, onChange, hint, testID 
 const styles = StyleSheet.create({
   heading: { color: theme.colors.primaryText, fontSize: 14, lineHeight: 20, fontWeight: '800', paddingHorizontal: 4, paddingTop: 8, paddingBottom: 6 },
   card: { backgroundColor: theme.colors.surface, borderRadius: 14, overflow: 'hidden' }, rows: { marginTop: -1, paddingHorizontal: 14 },
-  row: { minHeight: 57, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: theme.colors.border },
+  row: { minHeight: 57, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: theme.colors.border },
   icon: { width: 24, alignItems: 'center' }, text: { flex: 1 },
   title: { color: theme.colors.ink, fontSize: 16, lineHeight: 23, fontWeight: '700' }, detail: { color: theme.colors.muted, fontSize: 14, lineHeight: 19 },
   value: { color: theme.colors.muted, fontSize: 16 }, note: { color: theme.colors.muted, fontSize: 13, lineHeight: 19, paddingHorizontal: 6, paddingTop: 8 },
