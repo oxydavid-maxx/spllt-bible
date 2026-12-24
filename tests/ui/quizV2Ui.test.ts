@@ -58,13 +58,6 @@ describe('我的小組：只顯示，只在我的帳戶改', () => {
     expect(GROUP_STALE_NOTICE).toBe('你的小組名稱改了，先到我的帳戶重選');
   });
 
-  it('答題頁沒有身分面板了：chip 和「去選」都進我的帳戶', () => {
-    const screen = source('src/ui/quiz/QuizScreen.tsx');
-    for (const gone of ['IdentitySheet', 'identityOpen', 'groupChanged', 'GroupPicker', 'TextInput', 'saveIdentity']) expect(screen).not.toContain(gone);
-    expect(screen).toContain("router.push('/account')");
-    expect(screen.match(/onPress=\{openAccount\}/g)).toHaveLength(2);
-  });
-
   it('帳戶頁：「朗讀聽完就算讀完」在提醒卡下面，「我的小組」在「我在哪裡聚會」正下方；面板開著時擋住自動更新', () => {
     const surface = source('src/ui/accountSurfaceComponent.tsx');
     const order = ['<ReminderSettings', '{afterReminders}', '<CongregationSetting />', '{afterCongregation}', '{adminEntry}'].map((tag) => surface.indexOf(tag));
@@ -305,7 +298,7 @@ describe('朗讀聽完就算讀完：接線', () => {
     expect(hook).toContain('if (now.completed) { listenedChapters.markAutoCompleted(now.memberId, now.date, false); return; }');
     expect(hook).toMatch(/if \(!now\.canComplete \|\| listenedChapters\.autoCompleted\(now\.memberId, now\.date\) \|\| !listenedChapters\.dayListened\(now\.memberId, now\.date, now\.references\)\) return;\s+listenedChapters\.markAutoCompleted\(now\.memberId, now\.date\);\s+now\.complete\(\);/);
     const reader = source('app/(tabs)/reader.tsx');
-    expect(reader).toContain('complete: onComplete,');
+    expect(reader).toContain('complete: () => { onComplete(); setListenedQuiz(selectedDate); },');
     expect(reader).toContain('onNarrationStatus={listenCompletion.onNarrationStatus}');
     expect(reader).toContain('date: selectedDate,');
     const controls = source('src/ui/ChapterAudioControls.tsx');

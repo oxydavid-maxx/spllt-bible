@@ -1,95 +1,36 @@
-# .maestro/ios/44-quiz.yaml — 答題 (光佑 2026-12-12, mock t1 t2 x5).
-# scripts/ios/run-flows.sh puts the fixture member on the testers' list for this flow and the next one only, and the
-# fixture backend answers the Google Form's pages from saved copies (server/fixtureQuiz.ts): nothing reaches Google.
-# The saved score page is 18/20 with question 4 wrong, so the flow answers question 4 wrong.
+# .maestro/ios/44-quiz.yaml — 答題 2027 (光佑 2026-12-24): one more chip on the reader, 積分 in one screen.
+# scripts/ios/run-flows.sh puts the fixture member on the testers' list for this flow and the next one only. The church's
+# form itself is not opened here: it is Google's page, and nothing in CI reaches Google.
 appId: org.qingmu.youth
 ---
 - launchApp
 - extendedWaitUntil:
     visible: "更多閱讀工具"
     timeout: 90000
-# Four tabs, and the red dot's words while today's questions wait.
 - extendedWaitUntil:
-    visible: "答題，今天還沒答"
+    visible: "答題，還沒答"
     timeout: 120000
-- takeScreenshot: 44-quiz-tab-dot
-- tapOn: "答題，今天還沒答"
-# The fixture member has no small group yet. It is chosen on 我的帳戶 and nowhere else (光佑 2026-12-13): the 答題 page
-# only says where to go, and shows the group once it is saved.
+- takeScreenshot: 44-quiz-chip
+# The day's 答題 is in the plan list too.
+- tapOn: "整份讀經計畫"
 - extendedWaitUntil:
-    visible: "先到我的帳戶選小組"
+    visible: ".*去答題"
     timeout: 30000
-- tapOn: "去選"
-- extendedWaitUntil:
-    visible: "選我的小組"
-    timeout: 30000
-- takeScreenshot: 44-quiz-account-group
-- tapOn: "選我的小組"
-- extendedWaitUntil:
-    visible: "敞開"
-    timeout: 15000
-- tapOn: "敞開"
-- extendedWaitUntil:
-    visible: "改我的小組"
-    timeout: 15000
-- assertVisible: "我的小組 敞開"
-- tapOn: "返回"
-- extendedWaitUntil:
-    visible: "答題的名字和小組，測試成員甲 · 敞開"
-    timeout: 30000
-# All of the day's questions on one page.
-- tapOn: "高大輝煌"
-- scrollUntilVisible:
-    element: "因為大衛打仗多，流了許多人的血"
-    direction: DOWN
-    timeout: 20000
-- tapOn: "因為大衛打仗多，流了許多人的血"
-- assertVisible: "已選 2 / 10 題"
-- takeScreenshot: 44-quiz-open
-- scrollUntilVisible:
-    element: "三萬六千人管理耶和華殿的事"
-    direction: DOWN
-    timeout: 20000
-- tapOn: "三萬六千人管理耶和華殿的事"
-- assertVisible: "已選 3 / 10 題"
-# Some questions left: the first tap says how many, the second sends.
-- tapOn: "送出"
-- tapOn: "還有 7 題沒選，仍要送出"
-- extendedWaitUntil:
-    visible: "答錯 1 題"
-    timeout: 45000
-- assertVisible: "18 / 20 分"
-- assertVisible: "三萬六千人管理耶和華殿的事，你選的"
-- assertVisible: "六千人作官長和士師，正確答案"
-- assertVisible: "其他 9 題都答對了"
-- assertNotVisible: "答題，今天還沒答"
-- takeScreenshot: 44-quiz-done
-# 積分 (答題 v2): 一起答題 starts on my own side, with 青年堂｜全教會 (no 小組 since 2026-12-14); the chart starts on 答題. The numbers
-# themselves are not asserted: one member answered (under the privacy floor), and a Sunday run counts nothing.
+- takeScreenshot: 44-quiz-plan
+- tapOn: "關閉計畫"
 - tapOn: "積分"
 - extendedWaitUntil:
-    visible: "開啟積分操作"
+    visible: "答題積分"
     timeout: 30000
-- scrollUntilVisible:
-    element: "我的小組 敞開"
-    direction: DOWN
-    timeout: 30000
-- scrollUntilVisible:
-    element: "每天答題的人數"
-    direction: DOWN
-    timeout: 30000
-- assertVisible: "青年堂一起答題"
+- assertVisible: "我 0 分"
+- assertVisible: ".*還沒答，去答題"
 - takeScreenshot: 44-quiz-points
-- tapOn: "全教會"
+- tapOn: "讀經積分"
 - extendedWaitUntil:
-    visible: "全教會一起答題"
-    timeout: 20000
-- tapOn: "青年堂"
-- extendedWaitUntil:
-    visible: "青年堂一起答題"
-    timeout: 20000
+    visible: ".*靈修.*天"
+    timeout: 15000
+- takeScreenshot: 44-reading-points
 - scrollUntilVisible:
-    element: '答題積分 \d+ 分'
+    element: "好友"
     direction: DOWN
-    timeout: 30000
-- takeScreenshot: 44-quiz-score-card
+    timeout: 20000

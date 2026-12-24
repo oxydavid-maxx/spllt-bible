@@ -12,6 +12,7 @@ const { auth, appListeners, store } = vi.hoisted(() => ({
   appListeners: [] as Array<(state: string) => void>,
   store: new Map<string, string>(),
 }));
+vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn() }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: (props: any) => props.children, SafeAreaView: (props: any) => props.children }));
 // Empty unless a test saves a profile first: 00-smoke runs on a fresh install.
 vi.mock('expo-secure-store', () => ({ getItemAsync: async (key: string) => store.get(key) ?? null, setItemAsync: async (key: string, value: string) => { store.set(key, value); }, deleteItemAsync: async (key: string) => { store.delete(key); } }));

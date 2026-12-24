@@ -1,0 +1,70 @@
+import React, { createElement } from 'react';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+/** 答題 on the reader (光佑 2026-12-24): finishing the reading opens the church's form by itself, once. */
+const shared = vi.hoisted(() => ({ active: new Set<() => void>(), client: { getLink: vi.fn(), checkLink: vi.fn() }, open: vi.fn(), access: { quiz: true } }));
+vi.mock('expo-web-browser', () => ({ openBrowserAsync: shared.open }));
+vi.mock('../../src/services/appVisibility', () => ({ subscribeAppActive: (listener: () => void) => { shared.active.add(listener); return () => shared.active.delete(listener); } }));
+vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: shared.access }), useQuizClient: () => shared.client }));
+import { useDayQuiz, type DayQuiz } from '../../src/ui/quiz/useDayQuiz';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const DAY = '2027-01-06', URL = 'https://docs.google.com/forms/d/e/x/viewform';
+const link = (status: 'none' | 'open' | 'answered', score: number | null = null, date = DAY) => ({ date, status, url: status === 'none' ? null : URL, score, maxScore: null });
+let quiz: DayQuiz, tree: ReactTestRenderer | null = null;
+const Probe = ({ date, focused }: { date: string; focused: boolean }) => { quiz = useDayQuiz(date, focused); return null; };
+const show = async (date = DAY, focused = true) => { await act(async () => { const node = createElement(Probe, { date, focused }); if (tree) tree.update(node); else tree = create(node); }); };
+const comeBack = async () => { await act(async () => { shared.active.forEach((listener) => listener()); }); };
+
+beforeEach(() => { vi.clearAllMocks(); shared.access.quiz = true; shared.open.mockResolvedValue({ type: 'opened' }); shared.client.getLink.mockImplementation(async (date: string) => link('open', null, date)); });
+afterEach(() => { act(() => tree?.unmount()); tree = null; shared.active.clear(); });
+
+describe('the form after the reading', () => {
+  it('opens by itself once, and turns green only when the form has the answer', async () => {
+    await show();
+    await act(async () => { quiz.openAfterReading(); quiz.openAfterReading(); });
+    expect(shared.open.mock.calls).toEqual([[URL]]);
+    shared.client.checkLink.mockResolvedValue(link('open'));
+    await comeBack();
+    expect(quiz.view?.status).toBe('open');
+    await act(async () => quiz.open());
+    shared.client.checkLink.mockResolvedValue(link('answered', 9));
+    await comeBack();
+    expect(quiz.view).toMatchObject({ status: 'answered', score: 9 });
+  });
+  it.each(['none', 'answered'] as const)('stays closed when the day is %s', async (status) => {
+    shared.client.getLink.mockResolvedValue(link(status));
+    await show(); await act(async () => quiz.openAfterReading());
+    expect(shared.open).not.toHaveBeenCalled();
+  });
+  it('checks at once when the iPhone sheet is closed, where the app never left the front', async () => {
+    shared.open.mockResolvedValue({ type: 'cancel' }); shared.client.checkLink.mockResolvedValue(link('answered', 7));
+    await show(); await act(async () => quiz.open());
+    expect(shared.client.checkLink).toHaveBeenCalledTimes(1);
+    expect(quiz.view?.score).toBe(7);
+  });
+  it('opens another day from the calendar, checks it on coming back, and keeps the day on screen', async () => {
+    await show(DAY, false); await act(async () => quiz.openDate('2027-01-02'));
+    shared.client.checkLink.mockResolvedValue(link('answered', 5, '2027-01-02'));
+    await comeBack();
+    expect(shared.client.checkLink.mock.calls).toEqual([['2027-01-02']]);
+    expect(quiz.view).toBeNull();
+  });
+  it('asks again for about a minute, and stops as soon as the answer is there', async () => {
+    vi.useFakeTimers();
+    try {
+      shared.client.checkLink.mockResolvedValue(link('open'));
+      await show(); await act(async () => quiz.open()); await comeBack();
+      await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+      expect(shared.client.checkLink).toHaveBeenCalledTimes(2);
+      shared.client.checkLink.mockResolvedValue(link('answered', 6));
+      await act(async () => { await vi.advanceTimersByTimeAsync(300_000); });
+      expect([shared.client.checkLink.mock.calls.length, quiz.view?.score]).toEqual([3, 6]);
+    } finally { vi.useRealTimers(); }
+  });
+  it('asks nothing for a member without 答題', async () => {
+    shared.access.quiz = false; await show(); await act(async () => { quiz.open(); quiz.openAfterReading(); });
+    expect([quiz.view, shared.client.getLink.mock.calls.length, shared.open.mock.calls.length]).toEqual([null, 0, 0]);
+  });
+});

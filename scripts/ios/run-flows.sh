@@ -76,11 +76,11 @@ run_flow() {
 }
 # The fixture member is on the testers' list only while the 答題 flows run, so every other flow sees the app as
 # members have it today (three tabs, 全教會一起讀經).
-quiz_tester() { curl -s -m 20 -X POST -H 'content-type: application/json' -d "{\"tester\":$1}" http://127.0.0.1:8787/api/fixture/quiz >> "$OUT/maestro/fixture-quiz.txt" 2>&1; echo " <- tester=$1 before/after $2" >> "$OUT/maestro/fixture-quiz.txt"; }
+quiz_tester() { curl -s -m 20 -X POST -H 'content-type: application/json' -d "{\"tester\":$1,\"replay\":${3:-false}}" http://127.0.0.1:8787/api/fixture/quiz >> "$OUT/maestro/fixture-quiz.txt" 2>&1; echo " <- tester=$1 before/after $2" >> "$OUT/maestro/fixture-quiz.txt"; }
 for flow in .maestro/ios/*.yaml; do
   # Where this flow's requests start in the log, for checks that read only what the flow caused.
   FROM=$(wc -l < "$OUT/requests.log")
-  case "$(basename "$flow" .yaml)" in 44-quiz|44-reading-only) quiz_tester true "$(basename "$flow" .yaml)" ;; esac
+  case "$(basename "$flow" .yaml)" in 44-quiz) quiz_tester true 44-quiz ;; 44-reading-only) quiz_tester true 44-reading-only true ;; esac
   run_flow "$flow"
   case "$(basename "$flow" .yaml)" in 44-quiz|44-reading-only) quiz_tester false "$(basename "$flow" .yaml)" ;; esac
   case "$(basename "$flow" .yaml)" in

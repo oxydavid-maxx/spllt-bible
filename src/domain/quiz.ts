@@ -216,3 +216,39 @@ export function shortDateLabel(date: string): string {
   const [year, month, day] = date.split('-').map(Number);
   return `${month}/${day} (${WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]})`;
 }
+
+/** 答題 2027 (光佑 2026-12-24): the church's form is opened, never answered inside the app (server/quizResponses.ts). */
+export type QuizDayStatus = 'none' | 'open' | 'answered';
+export interface QuizLinkView { date: string; status: QuizDayStatus; url: string | null; score: number | null; maxScore: number | null }
+export interface QuizPointsMonth {
+  month: string; today: string; group: string | null;
+  /** Only days whose form is open; every other day has no 答題. */
+  days: Record<string, { status: QuizDayStatus; score: number | null }>;
+  /** Since 1 January. */
+  myPoints: number; groupPoints: number | null;
+  church: Array<{ date: string; people: number }>;
+  /** 積分 → 讀經, on the same page: what 讀經積分 and the calendar already say, and my small group's sum. */
+  reading: { myPoints: number; groupPoints: number | null; days: Record<string, { devotion: boolean }>; devotions: number };
+}
+const record = (value: unknown): Record<string, unknown> | null => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
+const amount = (value: unknown): number | null => typeof value === 'number' && Number.isFinite(value) ? value : null;
+export function readQuizLinkView(value: unknown): QuizLinkView | null {
+  const item = record(value);
+  if (!item || typeof item.date !== 'string' || (item.status !== 'none' && item.status !== 'open' && item.status !== 'answered')) return null;
+  const url = typeof item.url === 'string' && item.url.startsWith('https://docs.google.com/forms/') ? item.url : null;
+  return { date: item.date, status: item.status, url, score: amount(item.score), maxScore: amount(item.maxScore) };
+}
+export function readQuizPointsMonth(value: unknown): QuizPointsMonth | null {
+  const item = record(value), days = record(item?.days), reading = record(item?.reading), readingDays = record(reading?.days);
+  if (!item || !days || !reading || !readingDays || typeof item.month !== 'string' || typeof item.today !== 'string' || !Array.isArray(item.church)) return null;
+  return {
+    month: item.month, today: item.today, group: typeof item.group === 'string' ? item.group : null,
+    days: Object.fromEntries(Object.entries(days).flatMap(([date, day]) => { const entry = record(day); return entry && (entry.status === 'open' || entry.status === 'answered') ? [[date, { status: entry.status, score: amount(entry.score) }]] : []; })),
+    myPoints: amount(item.myPoints) ?? 0, groupPoints: amount(item.groupPoints),
+    church: item.church.flatMap((day) => { const entry = record(day), people = amount(entry?.people); return entry && typeof entry.date === 'string' && people !== null ? [{ date: entry.date, people }] : []; }),
+    reading: { myPoints: amount(reading.myPoints) ?? 0, groupPoints: amount(reading.groupPoints), devotions: amount(reading.devotions) ?? 0,
+      days: Object.fromEntries(Object.entries(readingDays).map(([date, day]) => [date, { devotion: record(day)?.devotion === true }])) },
+  };
+}
+/** This many answers mean the link was posted in LINE, even when the bot missed the post. */
+export const QUIZ_ANSWERS_MEAN_POSTED = 10;

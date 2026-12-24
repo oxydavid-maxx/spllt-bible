@@ -20,6 +20,8 @@ def read_quiz_environment(path):
         launched = config.get('launched', False)
         # 練習表單 (2026-12-14, 暫時；2027-01-01 前拿掉): test copies of past forms, answer links only.
         practice = config.get('practiceForms', [])
+        # 答題 2027: the owner's script answers here and reads one day's form when asked (tools/quiz/quiz-responses.gs).
+        refresh = config.get('refreshUrl')
         if not isinstance(testers, list) or not all(isinstance(t, str) and t.strip() and ',' not in t for t in testers):
             raise ValueError('INVALID_TESTERS')
         if invite is not None and (not isinstance(invite, str) or not invite.strip()):
@@ -28,7 +30,11 @@ def read_quiz_environment(path):
             raise ValueError('INVALID_LAUNCHED')
         if not isinstance(practice, list) or not all(isinstance(u, str) and u.startswith('https://docs.google.com/forms/d/e/') and ',' not in u for u in practice):
             raise ValueError('INVALID_PRACTICE')
+        if refresh is not None and (not isinstance(refresh, str) or not refresh.startswith('https://script.google.com/macros/s/')):
+            raise ValueError('INVALID_REFRESH')
         env = {}
+        if refresh:
+            env['QINGMU_QUIZ_REFRESH_URL'] = refresh.strip()
         if testers:
             env['QINGMU_QUIZ_TESTER_MEMBER_IDS'] = ','.join(t.strip() for t in testers)
         if invite:
@@ -37,6 +43,6 @@ def read_quiz_environment(path):
             env['QINGMU_QUIZ_LAUNCHED'] = 'true'
         if practice:
             env['QINGMU_QUIZ_PRACTICE_FORMS'] = ','.join(u.strip() for u in practice)
-        return env, f'CONFIGURED testers={len(testers)} invite={"yes" if invite else "no"} launched={"yes" if launched else "no"} practice={len(practice)}'
+        return env, f'CONFIGURED testers={len(testers)} invite={"yes" if invite else "no"} launched={"yes" if launched else "no"} practice={len(practice)} refresh={"yes" if refresh else "no"}'
     except (OSError, ValueError, TypeError):
         return {}, 'INVALID_OPTIONAL_CONFIG'

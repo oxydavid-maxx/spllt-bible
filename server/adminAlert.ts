@@ -56,6 +56,11 @@ export function devotionalPartialText(partial: { date: string; missing: string[]
   return { title: `${Number(partial.date.slice(5, 7))}/${Number(partial.date.slice(8, 10))} 靈修只收到部分段落`, body: `缺${partial.missing.join('、')}，已照傳道的原文顯示。如果是段落標題打錯，請更正後重貼。` };
 }
 
+/** 答題 2027 (光佑 2026-12-24): the bot missed the LINE post, and ten answers opened the day's form instead. */
+export function quizOpenedByAnswersText(date: string): { title: string; body: string } {
+  return { title: `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))} 的答題自動放上去了`, body: '機器人沒收到公布欄的連結，但已經有 10 個人以上作答。' };
+}
+
 /** Monday to Saturday, the day's 靈修 is expected by 08:00 Taipei; Sunday has none. */
 export function devotionalMissingText(date: string): { title: string; body: string } {
   return { title: `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))} 靈修 08:00 還沒進 App`, body: '公布欄群組今天還沒收到靈修貼文，或 LINE 沒有送到後台。' };

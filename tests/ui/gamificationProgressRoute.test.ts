@@ -1,6 +1,7 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn() }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: (props: any) => props.children, SafeAreaView: (props: any) => props.children }));
 
 const { primitive, api, auth, ApiError, appListeners } = vi.hoisted(() => ({

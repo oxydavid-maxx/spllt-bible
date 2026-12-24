@@ -1,6 +1,6 @@
 import { notifyAuthExpired } from './authState';
 import { withClientHeaders } from './clientInfo';
-import { readGroupAnswering, readMemberAccess, readQuizDay, readQuizGroupMismatches, readQuizIdentitySetting, type GroupAnsweringView, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting } from '../domain/quiz';
+import { readGroupAnswering, readMemberAccess, readQuizDay, readQuizLinkView, readQuizPointsMonth, type QuizLinkView, type QuizPointsMonth, readQuizGroupMismatches, readQuizIdentitySetting, type GroupAnsweringView, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting } from '../domain/quiz';
 
 /**
  * 答題, the 加入 screen and the invitation code (光佑 2026-12-12): the app's side of server/quiz.ts. The app never
@@ -65,6 +65,11 @@ export function createQuizClient(options: QuizClientOptions) {
     async join(name: string, group: string, inviteCode: string): Promise<MemberAccess> { return accessOf(await request('/api/me/join', { method: 'PUT', body: { name, group, inviteCode } })); },
     async enterInviteCode(inviteCode: string): Promise<MemberAccess> { return accessOf(await request('/api/me/invite', { method: 'POST', body: { inviteCode } })); },
     async replayJoin(): Promise<MemberAccess> { return accessOf(await request('/api/me/join/replay', { method: 'POST', body: {} })); },
+    /** 答題 2027: the day's form with my name and small group filled in, and my score once the form has it. */
+    async getLink(date: string): Promise<QuizLinkView> { const view = readQuizLinkView(await request(`/api/quiz/link?date=${date}`, { timeoutMs: 10_000 })); if (!view) throw invalid(); return view; },
+    /** Back from the form: the server has it read now, then answers the same way. */
+    async checkLink(date: string): Promise<QuizLinkView> { const view = readQuizLinkView(await request('/api/quiz/link', { method: 'POST', body: { date }, timeoutMs: 30_000 })); if (!view) throw invalid(); return view; },
+    async getPoints(month: string): Promise<QuizPointsMonth> { const view = readQuizPointsMonth(await request(`/api/quiz/points?month=${month}`)); if (!view) throw invalid(); return view; },
     async getToday(): Promise<QuizDayView> { return day(await request('/api/quiz/today')); },
     /** 再答一次 (測試): a tester's own answer for the day is cleared; the day comes back open. */
     async retake(date: string): Promise<QuizDayView> { return day(await request(`/api/quiz/${date}/retake`, { method: 'POST', body: {} })); },

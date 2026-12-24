@@ -25,7 +25,7 @@ export default function TabsLayout() {
   // 答題 and the invitation code (光佑 2026-12-12). The server says which tabs this member has: four with 答題,
   // the three there always were, or the reader alone for a member without the code, whose tab bar is one line
   // asking for it. A hidden tab is `href: null`, the same as the reader's own hidden routes.
-  const { access, waiting, status } = useMemberAccess();
+  const { access, status } = useMemberAccess();
   // Just signed in and the server never said what this member sees: the reader, and a line to try again (accessStore).
   const unreadable = status === 'unreadable';
   const onlyReading = unreadable || readingOnly(access);
@@ -80,15 +80,6 @@ export default function TabsLayout() {
         },
         tabBarLabel: ({ color }) => <Text style={{ color: readerRouteSelected ? theme.colors.primary : color, fontSize: 12, fontWeight: '600' }}>讀經</Text>,
         tabBarIcon: ({ color, size }) => <MaterialCommunityIcons name="book-open-page-variant-outline" color={readerRouteSelected ? theme.colors.primary : color} size={size} />,
-      }} />
-      {/* A small red dot while today's questions wait for an answer; the label says the same to a screen reader. */}
-      <Tabs.Screen name="quiz" options={{
-        ...(access.quiz ? {} : { href: null }),
-        title: '答題',
-        tabBarAccessibilityLabel: waiting ? '答題，今天還沒答' : '答題',
-        tabBarBadge: waiting ? '' : undefined,
-        tabBarBadgeStyle: { minWidth: 10, maxWidth: 10, height: 10, borderRadius: 5, backgroundColor: theme.colors.danger },
-        tabBarIcon: ({ color, size }) => <MaterialCommunityIcons name="checkbox-marked-outline" color={color} size={size} />,
       }} />
       <Tabs.Screen name="progress" options={{ ...hiddenWhenReading, title: '積分', tabBarAccessibilityLabel: '積分', tabBarIcon: ({ color, size }) => <MaterialCommunityIcons name="chart-line" color={color} size={size} /> }} />
       {/* Over Reader the tab bar floats, so hiding it while immersed never resizes the scripture (a resize can jump it to the chapter top). */}

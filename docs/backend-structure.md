@@ -49,6 +49,7 @@
 | `server/devotionalAudio.ts` | Azure Speech 合成段落、以內容雜湊快取 MP3、全程序串行佇列、雙聲音預熱 | `http.ts` 啟動/收文預熱；`routes.ts` 音訊 API |
 | `server/devotionProgress.ts` | 靈修完成讀寫、群體每日讀經人數/團體獎與歷史分數；靈修不寫積分帳 | `routes.ts`；`rewardSheetStats.ts` 取每月讀經天數 |
 | `server/eventRegistrations.ts` | 驗表單同步 key 或 Google 身分與 audience；解析日期、比對姓名、替換報名與總數，只回自己的好友 | `http.ts` 組裝同步身分；`routes.ts` 同步/會員報名 API |
+| `server/quizResponses.ts` | 答題 2027：收教會表單的回覆、LINE 貼出連結才開放、預填連結、每天和每月的分數、小組和全教會加總、組長用的答題統計 | `routes.ts` 同步/會員答題 API；`http.ts` 的 LINE 連結、叫腳本重讀 |
 | `server/fcmAuth.ts` | 讀服務帳號、簽 JWT 換 Google OAuth access token 並快取 | `remoteConfiguration.ts` |
 | `server/fcmSender.ts` | 呼叫 FCM HTTP v1，傳聚會或一般 data-only 訊息並要求 provider message ID | `remoteConfiguration.ts` |
 | `server/fixtureQuiz.ts` | 假資料後端的答題表單：用 `tests/fixtures/quiz` 存好的三個頁面回答讀題、送出、讀分，不連 Google | `http.ts` 的 fixture 分支 (`QINGMU_FIXTURE_QUIZ=canned`) |
@@ -105,6 +106,9 @@
 | `reminder_deliveries` | 聚會送達 claim、狀態、provider ID、分類錯誤；`db.ts`/`meetingSchedules.ts` | `remoteReminders.ts`；保留 `reminders.ts` 有另一實作 | `remoteReminders.ts` 防重送；`reminders.ts` | 依 `member_id` 刪本人 |
 | `auth_sessions` | 裝置 token 雜湊或舊 session 撤銷紀錄；`mobileSessions.ts` | `mobileSessions.ts` | `mobileSessions.ts`，由認證/路由呼叫 | 依 `member_id` 刪本人 |
 | `quiz_forms` | 日期對應的表單網址、讀到的題目 JSON 與讀取時間；`quiz.ts` | `quiz.ts` 管理者貼網址、重讀表單 | `quiz.ts` 答題頁、送出、月摘要 | 公共內容保留 (不含會員 ID) |
+| `church_forms` | 教會每天的表單：日期、作答網址、預填網址、小組選項、何時開放；`quizResponses.ts` | `quizResponses.ts` 同步、LINE 連結 | `quizResponses.ts`；`quiz.ts` 的小組選項 | 公共內容保留 (不含會員 ID) |
+| `church_answers` | 每份回覆的姓名、小組、分數、時間 (不存每一題的答案)；`quizResponses.ts` | `quizResponses.ts` 同步 | `quizResponses.ts` | 是教會表單的副本，不是 App 會員資料；教會在表單上刪掉，凌晨重讀時這裡也刪 |
+| `church_posts` | LINE 公布欄貼過的表單作答網址和時間，不存訊息內容；`quizResponses.ts` | `http.ts` 收 LINE | `quizResponses.ts` | 不含會員資料，保留 |
 | `quiz_group_renames` | 管理者貼表單時回答的組名對應：舊名、新名、生效日 (那份表單的日期)、套用時間；`quiz.ts` | `quiz.ts` 管理者按「確認對應」(一次整份)、到期套用；重貼或拿掉那天的表單時刪掉還沒生效的；生效時新名字不在那天表單的選項裡也刪掉 | `quiz.ts` 到生效日把成員和答題紀錄的舊組名改成新組名；列表單清單時讀出已存的對應 | 公共內容保留 (不含會員 ID) |
 | `quiz_members` | 填在表單上的名字和小組、邀請碼狀態 (舊帳號沒有列)；`quiz.ts` | `quiz.ts` 加入頁、邀請碼、改名字小組、上線後新會員 | `quiz.ts` 決定分頁與答題身分、答題人數 | 依 `member_id` 刪本人 |
 | `quiz_send_attempts` | 送出中、或沒等到表單回應的那一次 (POST 之前先寫；表單收下或明確退回就刪)；`quiz.ts` | `quiz.ts` 送出 | `quiz.ts` 答題頁的「不確定有沒有收到」、擋住自動重送 | 依 `member_id` 刪本人 |
@@ -165,6 +169,7 @@
 |---|---|---|
 | `tools/rewards/reward-sheet.gs` → `POST /api/integrations/reward-sheet` | `routes.ts` → 同步專用 key 或指定 Google 身分/audience 檢查 → `rewardSheet.ts` 交易套用獎品/兌換、分配標籤、`sheetAdmins.ts` 處理管理勾選 | 回傳各邊姓名標籤、拒絕列、舊獎品與 `rewardSheetStats.ts` 統計；腳本寫回試算表。App 從獎品/目標/領取紀錄/個人積分 API 讀 SQLite 投影 |
 | 表單同步腳本 → `POST /api/integrations/form-registrations` | 相同整合授權邊界 → `eventRegistrations.ts` 姓名/日期匹配、替換昨天起的資料 | 寫會員報名與日期總數；`GET /api/me/event-registrations?date=...` 只回本人狀態、總數、好友姓名 |
+| 答題同步腳本 → `POST /api/integrations/quiz-form`、`quiz-stats` | 相同整合授權邊界 → `quizResponses.ts` | 寫表單和回覆；會員讀 `GET /api/quiz/link`、`/api/quiz/points`，回到 App 時 `POST /api/quiz/link` 叫腳本重讀那一天 |
 
 一般管理者 session 不能替代整合授權。`form_sync_audience` 只釘選腳本 audience；不是會員管理名單。缺少一邊的獎品同步不覆寫那邊；未傳 admins 的舊腳本也不改管理權限。
 
