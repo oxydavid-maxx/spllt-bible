@@ -216,3 +216,17 @@ export function shortDateLabel(date: string): string {
   const [year, month, day] = date.split('-').map(Number);
   return `${month}/${day} (${WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]})`;
 }
+
+/** 答題 2027 (光佑 2026-12-24): the church's form is opened, never answered inside the app (server/quizResponses.ts). */
+export type QuizDayStatus = 'none' | 'open' | 'answered';
+export interface QuizLinkView { date: string; status: QuizDayStatus; url: string | null; score: number | null; maxScore: number | null }
+export interface QuizPointsMonth {
+  month: string; today: string; group: string | null;
+  /** Only days whose form is open; every other day has no 答題. */
+  days: Record<string, { status: QuizDayStatus; score: number | null }>;
+  /** Since 1 January. */
+  myPoints: number; groupPoints: number | null;
+  church: Array<{ date: string; people: number }>;
+}
+/** This many answers mean the link was posted in LINE, even when the bot missed the post. */
+export const QUIZ_ANSWERS_MEAN_POSTED = 10;

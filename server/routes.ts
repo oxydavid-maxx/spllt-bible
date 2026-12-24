@@ -13,6 +13,7 @@ import { createSessionToken } from './session';
 import { parseCapabilityQuery } from './contentCapabilities';
 import { createChapterAudioResolver, prewarmChapterAudio } from './genericChapterAudio';
 import { getMemberGroupProfile } from './groups';
+import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, quizLinkView, quizPointsMonth, quizStats, readQuizFormPush } from './quizResponses';
 import { ensureEventRegistrationSchema, formRegistrationKeyMatches, formSyncIdentityMatches, getEventRegistrationView, readFormRegistrationPush, replaceEventRegistrations, type FormSyncIdentity } from './eventRegistrations';
 import { getCommunityProgress } from './communityProgress';
 import { readReminderPreferences, saveReminderPreferences, registerDeviceDeliveryToken, revokeDeviceDeliveryToken } from './reminderPreferences';
@@ -34,7 +35,7 @@ import { createBulletinPhoneCopies } from './bulletinsResize';
 import { issueBulletinCookie, readBulletinCookie } from './bulletinAccess';
 import { readAdminLinks } from './adminLinks';
 import { JOIN_SCREEN_HEADER } from '../src/domain/quiz';
-import { acceptInvite, applyDueGroupRenames, changeQuizName, clearOwnAnswer, dropPracticeAfterLaunch, ensureQuizSchema, fillPracticeForm, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinGroupOptions, joinMember, listQuizForms, memberAccess, nameChangeFrom, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, retakeAllowed, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
+import { acceptInvite, applyDueGroupRenames, changeQuizName, clearOwnAnswer, dropPracticeAfterLaunch, ensureQuizSchema, fillPracticeForm, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinGroupOptions, joinMember, listQuizForms, memberAccess, nameChangeFrom, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentity, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, retakeAllowed, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
 import type { FormFetch } from './quizForm';
 import { createDeviceSession, isLegacySessionRevoked, isMemberEnabled, resolveDeviceSession, revokeSession } from './mobileSessions';
 import {
@@ -123,6 +124,10 @@ export interface ApiHandlerOptions {
   quiz?: Partial<QuizSettings>;
   /** How the day's Google Form is reached; tests pass pages so nothing reaches Google. */
   quizFetch?: FormFetch;
+  /** Asks the owner's script to read one day's form now (server/quizResponses.ts). Absent: its own timer alone. */
+  quizRefresh?: (date: string) => Promise<void>;
+  /** A form opened by its answers because the LINE post was missed; the owner is told. */
+  onQuizOpenedByAnswers?: (date: string) => void;
   /**
    * Fixture backend only (server/fixtureQuiz.ts): POST /api/fixture/quiz puts this member on the testers' list, or
    * takes them off, and gives today the saved form. The simulator flows turn it on for the 答題 flows alone, so
@@ -339,6 +344,8 @@ export function createApiHandler(options: ApiHandlerOptions) {
   ensureCongregationSchema(options.db.db);
   ensureClientInstallSchema(options.db.db);
   ensureQuizSchema(options.db.db);
+  ensureQuizResponsesSchema(options.db.db);
+  const refreshQuizForm = createQuizRefresh(options.quizRefresh, () => now());
   const envList = (value: string | undefined) => value?.split(',').map((item) => item.trim()).filter(Boolean) ?? [];
   // Private settings only: who tests first, whether it is launched, and the church's invitation code.
   const quizSettings: QuizSettings = {
@@ -615,6 +622,22 @@ export function createApiHandler(options: ApiHandlerOptions) {
       if (!push) return json(400, { error: 'INVALID_REGISTRATIONS' });
       return json(200, { ok: true, events: replaceEventRegistrations(options.db.db, push, now()) });
     }
+    // 答題 2027 (光佑 2026-12-24): one of the church's forms and its answers, and the leaders' 答題統計; server/quizResponses.ts.
+    if (request.method === 'POST' && url.pathname === '/api/integrations/quiz-form' && (options.formRegistrationKey || options.formSyncIdentity)) {
+      if (!await integrationAuthorized()) return json(401, { error: 'AUTH_INVALID' });
+      let body: Record<string, unknown>;
+      try { body = parseBody(request.body); } catch { return json(400, { error: 'INVALID_JSON' }); }
+      const form = readQuizFormPush(body.form);
+      if (!form) return json(400, { error: 'INVALID_QUIZ_FORM' });
+      const kept = applyQuizForm(options.db.db, form, body.complete === true, now());
+      if (kept.opened === 'answers') options.onQuizOpenedByAnswers?.(form.date);
+      return json(200, { ok: true, ...kept });
+    }
+    if (request.method === 'POST' && url.pathname === '/api/integrations/quiz-stats' && (options.formRegistrationKey || options.formSyncIdentity)) {
+      if (!await integrationAuthorized()) return json(401, { error: 'AUTH_INVALID' });
+      const today = taipeiDate(now());
+      return json(200, { ok: true, today, rows: quizStats(options.db.db, today.slice(0, 4), today) });
+    }
     // A 週刊 page asked for without a bearer token (Android's Image drops it): the list cookie opens the pages only.
     const cookiePage = request.method === 'GET' && !request.headers.authorization ? url.pathname.match(bulletinPagePath) : null;
     if (cookiePage) {
@@ -715,6 +738,21 @@ export function createApiHandler(options: ApiHandlerOptions) {
           // Nothing to clear (already open, or a send still in flight) answers with the day as it is.
           clearOwnAnswer(options.db.db, auth.memberId, today);
           return dayJson();
+        }
+        // 答題 2027: the day's form to open, my days and points, and 「看看我送出了沒」 on coming back from the form.
+        if (url.pathname === '/api/quiz/link' && request.method === 'GET') {
+          const date = url.searchParams.get('date') ?? today;
+          return isQuizDate(date) ? gamificationJson(200, quizLinkView(options.db.db, quizIdentity(options.db.db, auth.memberId), date, today) as unknown as Record<string, unknown>) : gamificationError({ status: 400, code: 'INVALID_DATE' });
+        }
+        if (url.pathname === '/api/quiz/link' && request.method === 'POST') {
+          const date = parseBody(request.body).date;
+          if (!isQuizDate(date)) return gamificationError({ status: 400, code: 'INVALID_DATE' });
+          await refreshQuizForm(date);
+          return gamificationJson(200, quizLinkView(options.db.db, quizIdentity(options.db.db, auth.memberId), date, today) as unknown as Record<string, unknown>);
+        }
+        if (url.pathname === '/api/quiz/points' && request.method === 'GET') {
+          const month = quizPointsMonth(options.db.db, quizIdentity(options.db.db, auth.memberId), url.searchParams.get('month') ?? today.slice(0, 7), today);
+          return month ? gamificationJson(200, month as unknown as Record<string, unknown>) : gamificationError({ status: 400, code: 'INVALID_MONTH' });
         }
         // One cheap read for the red dot on the tab: no form is fetched.
         if (url.pathname === '/api/quiz/status' && request.method === 'GET') {

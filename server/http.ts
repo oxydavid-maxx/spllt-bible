@@ -12,7 +12,7 @@ import { seedMemberInvite, type MemberInviteSeed } from './membership';
 import type { PointPolicy } from '../src/domain/points';
 import { seedMemberGroupProfile, type MemberGroupProfileSeed } from './groups';
 import { createRemoteConfiguration } from './remoteConfiguration';
-import { createAdminAlert, devotionalPartialText, devotionalRejectedText } from './adminAlert';
+import { createAdminAlert, devotionalPartialText, devotionalRejectedText, quizOpenedByAnswersText } from './adminAlert';
 import { createDevotionalWatch } from './devotionalWatch';
 import { createReminderWorker, type ReminderWorkerTimer } from './reminderWorker';
 import type { PushDataSender } from './friendPush';
@@ -22,6 +22,7 @@ import { createOfficialBibleAdapter } from './officialBibleAdapter';
 import { taipeiDate } from '../src/domain/gamificationV1';
 import { createDevotionalAudio, latestDevotionalDate, readAzureSpeechConfig, warmDevotionalAudio } from './devotionalAudio';
 import { devotionalPlayerResponse } from './devotional';
+import { formLinksIn, markPosted } from './quizResponses';
 import { createLineWebhook, LINE_WEBHOOK_BODY_LIMIT, LINE_WEBHOOK_PATH, readLineChannelSecret } from './lineWebhook';
 import { createBulletinCollector, type LineImage } from './bulletins';
 import { createLineClient, readLineChannelIdFile } from './lineContent';
@@ -155,7 +156,11 @@ export function createHttpServer(options: { fixtureToken?: string; database?: Se
   const appleTeamId = process.env.QINGMU_APPLE_SIGNIN_TEAM_ID;
   const appleTokens = appleKeyFile && appleKeyId && appleTeamId
     ? createAppleTokenClient({ privateKey: readFileSync(appleKeyFile, 'utf8'), keyId: appleKeyId, teamId: appleTeamId }) : null;
+  // Private setting: the owner's script answers at this address and reads one day's form when asked (tools/quiz).
+  const quizRefreshUrl = process.env.QINGMU_QUIZ_REFRESH_URL?.trim();
   const handle = createApiHandler({
+    ...(quizRefreshUrl ? { quizRefresh: async (date: string) => { await fetch(`${quizRefreshUrl}${quizRefreshUrl.includes('?') ? '&' : '?'}date=${date}`, { signal: AbortSignal.timeout(20_000) }); } } : {}),
+    onQuizOpenedByAnswers: (date) => { void adminAlert({ ...quizOpenedByAnswersText(date), key: `quiz-opened:${date}` }); },
     remoteReminderStatus: remoteStatus,
     prewarmChapterAudio: true,
     db: database,
@@ -241,6 +246,9 @@ export function createHttpServer(options: { fixtureToken?: string; database?: Se
       ...(devotionalAudio ? { onSaved: (date: string) => { void warmDevotionalAudio(devotionalAudio, devotionalDir, date); } } : {}),
       onPartial: (partial) => { void adminAlert({ ...devotionalPartialText(partial), key: `devotional-partial:${partial.date}` }); },
       onRejected: (rejection) => { void adminAlert({ ...devotionalRejectedText(rejection), key: `devotional-rejected:${rejection.date ?? 'unknown'}` }); },
+      onFormLink: async (message) => {
+        for (const link of await formLinksIn(message, (url, init) => fetch(url, init))) console.log(`LINE_QUIZ_LINK ${markPosted(database.db, link, new Date())}`);
+      },
       ...(bulletins ? { onImage: (image: LineImage) => bulletins.receive(image) } : {}) })
     : null;
   const server = createServer(async (request, response) => {

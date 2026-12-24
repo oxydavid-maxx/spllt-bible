@@ -11,7 +11,8 @@ import type { LineGroupDirectory } from './lineGroups';
  * 7:30 every morning), instead of someone copying it by hand. LINE forwards every message in every group the bot
  * is in; only the 「竹科靈糧堂訊息公布欄」 group's are taken (server/lineGroups.ts, 2026-10-20). From that group, a
  * text that the 靈修 reader parses (server/devotional.ts) is written as that day's YYYYMMDD.txt, and a photo goes
- * to the 週刊 collector (server/bulletins.ts), which keeps only a set of A4 pages. A photo from any other group is
+ * to the 週刊 collector (server/bulletins.ts), which keeps only a set of A4 pages. A Google Form link opens the day's
+ * 答題 when it is one of the church's quiz forms (2026-12-24); only the form's address is kept. A photo from any other group is
  * never downloaded and its text never stored. Everything else is dropped: not stored, not logged. The bot never
  * replies or posts.
  *
@@ -40,6 +41,8 @@ export interface LineWebhookConfig {
    * files and this tells the admins at once, instead of a reader noticing the day is missing; not awaited.
    */
   onRejected?: (rejection: { reason: DevotionalRejection | 'UNREADABLE'; date: string | null }) => void;
+  /** A 公布欄 text carrying a Google Form link: the day's 答題 (server/quizResponses.ts); not awaited. */
+  onFormLink?: (message: string) => Promise<void>;
   /** A day saved with fewer than the usual three sections: shown as posted, and the admins hear which are missing. */
   onPartial?: (partial: { date: string; missing: string[] }) => void;
 }
@@ -137,6 +140,7 @@ export function createLineWebhook(config: LineWebhookConfig) {
       const image = config.onImage ? groupImage(event) : null;
       if (image) { void config.onImage!(image).catch(() => log('LINE_BULLETIN_FAILED')); continue; }
       if (event.type !== 'message' || event.message?.type !== 'text' || typeof event.message.text !== 'string') continue;
+      if (config.onFormLink && /https:\/\/(?:forms\.gle|docs\.google\.com\/forms)\//.test(event.message.text)) void config.onFormLink(event.message.text).catch(() => log('LINE_QUIZ_LINK_FAILED'));
       if (!LOOKS_LIKE_DEVOTIONAL.test(event.message.text)) continue;
       await save(event.message.text);
     }

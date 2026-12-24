@@ -220,6 +220,11 @@ export function saveQuizIdentity(db: DatabaseSync, memberId: string, identity: {
  * or rename a group; Sunday's test forms are left out), otherwise the list the 加入 screen offers. Never empty.
  */
 export function quizGroupOptions(db: DatabaseSync, date: string): readonly string[] {
+  // 答題 2027: the church's own forms come first (server/quizResponses.ts); a database without them yet reads as before.
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'church_forms'").get()) {
+    const church = db.prepare("SELECT groups_json FROM church_forms WHERE task_date <= ? AND groups_json <> '[]' ORDER BY task_date DESC LIMIT 1").get(date) as { groups_json: string } | undefined;
+    if (church) return JSON.parse(church.groups_json) as string[];
+  }
   const rows = db.prepare(`SELECT task_date, form_url, form_json, read_at FROM quiz_forms WHERE task_date <= ? AND ${notSunday('task_date')} ORDER BY task_date DESC LIMIT 14`).all(date) as unknown as FormRow[];
   for (const row of rows) {
     const form = parsedForm(row);
