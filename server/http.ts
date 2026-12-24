@@ -14,6 +14,7 @@ import { seedMemberGroupProfile, type MemberGroupProfileSeed } from './groups';
 import { createRemoteConfiguration } from './remoteConfiguration';
 import { createAdminAlert, devotionalPartialText, devotionalRejectedText, quizOpenedByAnswersText, quizWithoutScoresText } from './adminAlert';
 import { createDevotionalWatch } from './devotionalWatch';
+import { createJoinedNotice } from './joinedNotice';
 import { createReminderWorker, type ReminderWorkerTimer } from './reminderWorker';
 import type { PushDataSender } from './friendPush';
 import type { ApnsAlertSender } from './apnsSender';
@@ -311,12 +312,16 @@ export function createHttpServer(options: { fixtureToken?: string; database?: Se
   });
   if (worker && autostart) worker.start();
   devotionalWatch?.start();
+  // After the handler, whose tables it reads; only where a phone can be reached.
+  const joinedNotice = !options.fixtureToken && (remoteConfig.pushAlert || pushIos) ? createJoinedNotice({ db: database.db, alert: adminAlert }) : null;
+  joinedNotice?.start();
   // The sheet calls only when there is a new answer, so seven o'clock is looked at from here (server/answerPush.ts).
   const answerClock = remoteConfig.pushAlert || pushIos ? setInterval(() => { void quizOpened.tell?.(); }, 60_000) as unknown as NodeJS.Timeout : null;
   answerClock?.unref();
   let databaseClosing: Promise<void> | null = null;
   const closeDatabase = () => {
     devotionalWatch?.stop();
+    joinedNotice?.stop();
     if (answerClock) clearInterval(answerClock);
     databaseClosing ??= Promise.allSettled([worker?.stop()]).then(() => { database.close(); });
     return databaseClosing;

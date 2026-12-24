@@ -34,6 +34,7 @@
 | `server/bibleCacheBackfill.ts` | 照書卷清單把一個譯本的每一章經由 `officialBibleAdapter.ts` 讀一次，寫進後端讀的 `bible-cache/<譯本>/`；已存的不問 bible.com，每抓一章停一下，連續失敗就停 | `scripts/bible-cache-backfill.ts` (手動跑一次，不在 HTTP 請求內) |
 | `server/bulletinAccess.ts` | 簽發與驗證週刊相容 cookie，供不帶圖片 Bearer 的舊版 App 使用 | `routes.ts` 的週刊清單/圖片路徑 |
 | `server/adminAlert.ts` | 推播給設定檔裡的管理員 (Android 一般通知、iPhone APNs)；靈修收不進來、早上還沒進來的提醒文字 | `http.ts`、`devotionalWatch.ts`、`remoteConfiguration.ts` 引用型別 |
+| `server/joinedNotice.ts` | 每天 20:00 推播一則給設定檔裡的管理員：上一則之後第一次登入的人 (名字、小組)；沒有新人就不送 |
 | `server/bulletins.ts` | 聚合同發送者、時間相近的 A4 圖為週刊；檔案儲存、保留最近 8 週、讀清單與原圖 | `http.ts`、`routes.ts`、`bulletinsResize.ts`；`lineWebhook.ts` 引用圖片型別；`scripts/ios/make-bulletin-fixture.ts`、`scripts/ios/check-bulletin-requests.ts` |
 | `server/bulletinsImage.ts` | 尋找與載入純 JS `jimp-compact`，提供週刊圖片工具型別 | `bulletinsResize.ts` 尋找套件；`scripts/ios/make-bulletin-fixture.ts`、`scripts/ios/check-bulletin-viewer.ts` 載入工具 |
 | `server/bulletinsResize.ts` | 以 worker thread 串行製作 720/1080/1440 寬週刊副本，存原圖旁；等待超時或不可解碼退回原圖 | `routes.ts`；`scripts/ios/make-bulletin-fixture.ts` 預製 fixture 副本 |
