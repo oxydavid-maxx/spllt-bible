@@ -14,6 +14,7 @@ import { RedemptionList } from '../../src/ui/gamification/RedemptionList';
 import { GroupReadingCard } from '../../src/ui/gamification/GroupReadingCard';
 import { useAccessSnapshot, useQuizClient } from '../../src/ui/quiz/accessStore';
 import { PointsBoard } from '../../src/ui/gamification/PointsBoard';
+import { QuizGroupAsk } from '../../src/ui/quiz/QuizGroupAsk';
 import { useDayQuiz } from '../../src/ui/quiz/useDayQuiz';
 import { ScoreHistoryCard } from '../../src/ui/gamification/ScoreHistoryCard';
 import { DevotionTodayButton } from '../../src/ui/gamification/DevotionTodayButton';
@@ -73,12 +74,13 @@ function MyPoints({ onLists }: { onLists: () => void }) {
     return () => setFocused(false);
   }, [onLists]));
   useEffect(() => { const stops = [subscribeOpenFriendsList(onLists), subscribeOpenAllScores(onLists)]; return () => stops.forEach((stop) => stop()); }, [onLists]);
-  const { openDate, checked } = useDayQuiz(today, false);
+  const quiz = useDayQuiz(today, false);
   // Covered in the app switcher, as the full page is.
   const [front, setFront] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
   useEffect(() => { const listener = AppState.addEventListener('change', (state) => setFront(state === 'active')); return () => listener.remove(); }, []);
-  return <View style={styles.screen} accessibilityElementsHidden={!front} importantForAccessibility={front ? 'auto' : 'no-hide-descendants'}><PointsBoard client={useQuizClient()} today={today} active={focused} checked={checked} onOpenQuiz={openDate} onFriends={requestOpenFriendsList}
+  return <View style={styles.screen} accessibilityElementsHidden={!front} importantForAccessibility={front ? 'auto' : 'no-hide-descendants'}><PointsBoard client={useQuizClient()} today={today} active={focused} checked={quiz.checked} onOpenQuiz={quiz.openDate} onFriends={requestOpenFriendsList}
     onOpenReading={(date) => { setSelectedReadingDate(date); router.navigate('/reader'); }} />
+    <QuizGroupAsk quiz={quiz} />
     {!front ? <View pointerEvents="auto" style={styles.inactiveCover} /> : null}</View>;
 }
 

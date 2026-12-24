@@ -25,6 +25,11 @@ export interface DayQuiz {
   open(): void;
   openAfterReading(): void;
   openDate(date: string): void;
+  /** Just back from the form and looking for the answer: a minute at most. */
+  looking: boolean;
+  /** The form waits for a small group: once, the first time (27 of the 28 members had none, 2026-12-24). */
+  ask: { client: QuizClient; date: string } | null;
+  answerAsk(chosen: boolean): void;
   /** Goes up when a form just answered was looked for, so a page of points knows to read again. */
   checked: number;
 }
@@ -35,6 +40,8 @@ export function useDayQuiz(date: string, focused: boolean): DayQuiz {
   const client = access.quiz ? signedIn : null;
   const [kept, setKept] = useState<Kept | null>(null);
   const [checked, setChecked] = useState(0);
+  const [looking, setLooking] = useState<{ client: QuizClient; date: string } | null>(null);
+  const [ask, setAsk] = useState<{ client: QuizClient; date: string } | null>(null);
   const live = useRef({ client, date, focused });
   live.current = { client, date, focused };
   const mine = useCallback((asked: QuizClient) => live.current.client === asked, []);
@@ -50,11 +57,17 @@ export function useDayQuiz(date: string, focused: boolean): DayQuiz {
 
   const check = useCallback((asked: QuizClient, day: string, turn = 0) => {
     stop();
-    const again = () => { const wait = CHECK_AGAIN_MS[turn]; if (wait !== undefined && mine(asked)) timer.current = setTimeout(() => check(asked, day, turn + 1), wait); };
+    if (!mine(asked)) return;
+    if (turn === 0) setLooking({ client: asked, date: day });
+    const again = () => {
+      if (!mine(asked)) return;
+      const wait = CHECK_AGAIN_MS[turn];
+      if (wait === undefined) setLooking(null); else timer.current = setTimeout(() => check(asked, day, turn + 1), wait);
+    };
     asked.checkLink(day).then((link) => {
       if (!mine(asked)) return;
       keep(asked, link);
-      if (link.status === 'answered' && link.score !== null) setChecked((count) => count + 1); else again();
+      if (link.status === 'answered' && link.score !== null) { setLooking(null); setChecked((count) => count + 1); } else again();
     }).catch(again);
   }, [keep, mine, stop]);
 
@@ -73,6 +86,7 @@ export function useDayQuiz(date: string, focused: boolean): DayQuiz {
   const show = useCallback((asked: QuizClient, link: QuizLinkView) => {
     if (!mine(asked)) return;
     if (!link.url) { Alert.alert('答題', NOT_YET); return; }
+    if (link.needsGroup) { setAsk({ client: asked, date: link.date }); return; }
     const opened = { client: asked, date: link.date };
     away.current = opened;
     // iPhone's sheet keeps the app in front, so closing it is the only sign; Android answers at once and the app comes back to the front.
@@ -90,6 +104,9 @@ export function useDayQuiz(date: string, focused: boolean): DayQuiz {
   const view = kept && kept.client === client && kept.link.date === date ? kept.link : null;
   return {
     view, checked, openDate,
+    looking: looking !== null && looking.client === client && looking.date === date && view?.status !== 'answered',
+    ask: ask && ask.client === client ? ask : null,
+    answerAsk: (chosen) => { setAsk(null); if (chosen && ask) openDate(ask.date); },
     open: () => { if (client && view?.url) show(client, view); else openDate(date); },
     openAfterReading: () => {
       if (!client || offered.current.has(date)) return;

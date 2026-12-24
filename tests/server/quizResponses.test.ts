@@ -123,6 +123,14 @@ describe('答題 2027: the church form is opened and added up', () => {
     expect(await formLinksIn('https://example.com/forms.gle/x', fetchPage as never)).toEqual([]);
   });
 
+  it('says a member has no small group yet, so the app asks once', async () => {
+    const { database, get, push } = setup();
+    await push('2027-01-06', []); markPosted(database.db, url('F2027-01-06'), new Date());
+    expect((await get('/api/quiz/link')).needsGroup).toBe(false);
+    database.db.prepare("UPDATE quiz_members SET small_group = NULL WHERE member_id = 'me'").run();
+    expect((await get('/api/quiz/link')).needsGroup).toBe(true);
+  });
+
   it('knows 豐盛 on the account is 豐盛小組 on this year’s form, in the form and in the points', async () => {
     const { database, get, push } = setup();
     database.db.prepare("UPDATE quiz_members SET small_group = '應許' WHERE member_id = 'me'").run();

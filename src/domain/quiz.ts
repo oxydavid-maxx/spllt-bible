@@ -219,7 +219,7 @@ export function shortDateLabel(date: string): string {
 
 /** 答題 2027 (光佑 2026-12-24): the church's form is opened, never answered inside the app (server/quizResponses.ts). */
 export type QuizDayStatus = 'none' | 'open' | 'answered';
-export interface QuizLinkView { date: string; status: QuizDayStatus; url: string | null; score: number | null; maxScore: number | null }
+export interface QuizLinkView { date: string; status: QuizDayStatus; url: string | null; score: number | null; maxScore: number | null; /** No small group chosen yet: neither the form nor the points can know it. */ needsGroup: boolean }
 export type QuizDays = Record<string, { status: QuizDayStatus; score: number | null }>;
 export interface QuizPointsMonth {
   month: string; today: string; group: string | null;
@@ -237,7 +237,7 @@ export function readQuizLinkView(value: unknown): QuizLinkView | null {
   const item = record(value);
   if (!item || typeof item.date !== 'string' || (item.status !== 'none' && item.status !== 'open' && item.status !== 'answered')) return null;
   const url = typeof item.url === 'string' && item.url.startsWith('https://docs.google.com/forms/') ? item.url : null;
-  return { date: item.date, status: item.status, url, score: amount(item.score), maxScore: amount(item.maxScore) };
+  return { date: item.date, status: item.status, url, score: amount(item.score), maxScore: amount(item.maxScore), needsGroup: item.needsGroup === true };
 }
 export function readQuizDays(value: unknown): QuizDays | null {
   const days = record(value);

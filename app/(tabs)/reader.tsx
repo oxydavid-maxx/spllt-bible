@@ -30,6 +30,7 @@ import { CompletionAwardFeedback, LISTEN_COMPLETION_NOTE } from '../../src/ui/Co
 import { useListenCompletion } from '../../src/ui/useListenCompletion';
 import { useReaderRetrySignal } from '../../src/ui/readerRetrySignal';
 import { ReadingPlanSheet } from '../../src/ui/ReadingPlanSheet';
+import { QuizGroupAsk } from '../../src/ui/quiz/QuizGroupAsk';
 import { useDayQuiz, useQuizDays } from '../../src/ui/quiz/useDayQuiz';
 import { listenedChapters } from '../../src/ui/listenCompletionStores';
 import { useReaderDevotion } from '../../src/ui/devotion/useReaderDevotion';
@@ -436,7 +437,7 @@ export default function ReaderScreen() {
           completionFailed={completionFailed}
           completionLabel={completionLabel}
           onComplete={() => { const again = completionFailed; onComplete(); if (!again) quiz.openAfterReading(); }}
-          quiz={quiz.view && (quiz.view.status !== 'none' || (day && selectedDate === taipeiDate())) ? { status: quiz.view.status, score: quiz.view.score, onPress: quiz.open } : null}
+          quiz={quiz.view && (quiz.view.status !== 'none' || (day && selectedDate === taipeiDate())) ? { status: quiz.view.status, score: quiz.view.score, looking: quiz.looking, onPress: quiz.open } : null}
           readReferences={references.map(reference => completed || (memberId !== null && listenedChapters.dayListened(memberId, selectedDate, [reference])))}
           onUndo={requestUndo}
           noPlanMessage={!day ? `這一天沒有排定讀經。${formatReadingDateLabel(selectedDate)}仍可自由閱讀。` : undefined}
@@ -460,6 +461,7 @@ export default function ReaderScreen() {
         />
       )}
     />
+    <QuizGroupAsk quiz={quiz} />
     <ReadingPlanSheet visible={planOpen && chrome.focused} onClose={() => setPlanOpen(false)} onSelectDate={setSelectedReadingDate} quizDays={quizDays} onOpenQuiz={quiz.openDate} />
   </>);
 }

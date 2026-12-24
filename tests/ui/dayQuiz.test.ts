@@ -12,7 +12,7 @@ import { useDayQuiz, type DayQuiz } from '../../src/ui/quiz/useDayQuiz';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const DAY = '2027-01-06', URL = 'https://docs.google.com/forms/d/e/x/viewform';
-const link = (status: 'none' | 'open' | 'answered', score: number | null = null, date = DAY) => ({ date, status, url: status === 'none' ? null : URL, score, maxScore: null });
+const link = (status: 'none' | 'open' | 'answered', score: number | null = null, date = DAY) => ({ date, status, url: status === 'none' ? null : URL, score, maxScore: null, needsGroup: false });
 let quiz: DayQuiz, tree: ReactTestRenderer | null = null;
 const Probe = ({ date, focused }: { date: string; focused: boolean }) => { quiz = useDayQuiz(date, focused); return null; };
 const show = async (date = DAY, focused = true) => { await act(async () => { const node = createElement(Probe, { date, focused }); if (tree) tree.update(node); else tree = create(node); }); };
@@ -101,5 +101,25 @@ describe('the form after the reading', () => {
     shared.client.getLink.mockRejectedValue(new Error('offline')); await act(async () => quiz.openDate('2027-01-02'));
     shared.client.getLink.mockResolvedValue(link('none')); await act(async () => quiz.openDate(DAY));
     expect(shared.alert.mock.calls.map((call) => call[1])).toEqual([expect.stringContaining('網路'), expect.stringContaining('還沒放上來')]);
+  });
+  it('asks for the small group once, before the first form, then opens it', async () => {
+    await show();
+    shared.client.getLink.mockResolvedValue({ ...link('open'), needsGroup: true });
+    await act(async () => quiz.openDate(DAY));
+    expect([shared.open.mock.calls.length, quiz.ask?.date]).toEqual([0, DAY]);
+    shared.client.getLink.mockResolvedValue(link('open'));
+    await act(async () => quiz.answerAsk(true));
+    expect([shared.open.mock.calls.length, quiz.ask]).toEqual([1, null]);
+  });
+  it('says it is looking after the form, and stops saying so after a minute without an answer', async () => {
+    vi.useFakeTimers();
+    try {
+      shared.client.checkLink.mockResolvedValue(link('open'));
+      await show(); expect(quiz.looking).toBe(false);
+      await act(async () => quiz.open()); await comeBack();
+      expect(quiz.looking).toBe(true);
+      await act(async () => { await vi.advanceTimersByTimeAsync(80_000); });
+      expect(quiz.looking).toBe(false);
+    } finally { vi.useRealTimers(); }
   });
 });

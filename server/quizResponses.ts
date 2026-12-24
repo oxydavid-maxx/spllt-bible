@@ -190,10 +190,10 @@ const ANSWERS = `SELECT a.task_date, a.name_key, a.name, a.small_group, a.group_
 /** A day on the reader's 答題: closed until the form is posted, then the link, then the score once the form has it. */
 export function quizLinkView(db: DatabaseSync, me: Me, date: string, today: string): QuizLinkView {
   const form = date <= today ? openForm(db, date) : undefined;
-  if (!form) return { date, status: 'none', url: null, score: null, maxScore: null };
+  if (!form) return { date, status: 'none', url: null, score: null, maxScore: null, needsGroup: false };
   const mine = me.group ? db.prepare(`SELECT score, max_score FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1`)
     .get(date, date, nameKey(me.name), groupKey(me.group)) as { score: number | null; max_score: number | null } | undefined : undefined;
-  return { date, status: mine ? 'answered' : 'open', url: prefilledLink(form, me), score: mine?.score ?? null, maxScore: mine?.max_score ?? null };
+  return { date, status: mine ? 'answered' : 'open', url: prefilledLink(form, me), score: mine?.score ?? null, maxScore: mine?.max_score ?? null, needsGroup: me.group === null };
 }
 
 /** Which days from `from` to `to` have an open form, and mine on them. */

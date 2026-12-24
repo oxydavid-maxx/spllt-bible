@@ -216,7 +216,7 @@ export interface FullscreenReaderLayoutProps {
   onSelectNarrationSpeed?: (speed: number) => void;
   devotion?: ReaderDevotion;
   /** 答題 (光佑 2026-12-24): the day's church form, one chip after 靈修. Absent: the member has no 答題 yet. */
-  quiz?: { status: 'none' | 'open' | 'answered'; score: number | null; onPress: () => void } | null;
+  quiz?: { status: 'none' | 'open' | 'answered'; score: number | null; looking?: boolean; onPress: () => void } | null;
   /** Which of the day's chapters are read: every one once the day is completed, each as it is listened to before that. */
   readReferences?: readonly boolean[];
 }
@@ -357,8 +357,8 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
           </ScrollView>
           {/* Outside the scroller: three chapters and 靈修 already fill the row, and 答題 must be in sight. */}
           {quiz ? <View style={styles.quizChip}><ReaderChip
-            label={quiz.status === 'answered' && quiz.score !== null ? `答題 ${quiz.score}分` : '答題'}
-            accessibilityLabel={quiz.status === 'answered' ? `答題，已經答了${quiz.score === null ? '' : `，${quiz.score}分`}` : quiz.status === 'open' ? '答題，還沒答' : '答題，題目還沒放上來'}
+            label={quiz.looking ? '查分數中' : quiz.status === 'answered' && quiz.score !== null ? `答題 ${quiz.score}分` : '答題'}
+            accessibilityLabel={quiz.status === 'answered' ? `答題，已經答了${quiz.score === null ? '' : `，${quiz.score}分`}` : quiz.looking ? '答題，正在查你的分數' : quiz.status === 'open' ? '答題，還沒答' : '答題，題目還沒放上來'}
             accessibilityHint={quiz.status === 'none' ? undefined : '打開教會的表單'}
             selected={false} done={quiz.status === 'answered'} tick={quiz.score === null} onPress={quiz.onPress} /></View> : null}
           <Pressable accessibilityRole="button" accessibilityLabel="更多閱讀工具" onPress={chrome.openMore} android_ripple={{ color: theme.colors.primarySoft }} style={styles.iconButton}>
