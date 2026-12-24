@@ -6,7 +6,7 @@ import { shortDateLabel, type QuizLinkView, type QuizYear } from '../../domain/q
 import { isAppHidden, subscribeAppActive } from '../../services/appVisibility';
 import type { QuizClient } from '../../services/quizClient';
 import { getAuthSnapshot } from '../../services/authSession';
-import { keepScorePage, scorePageOf } from '../../services/scorePages';
+import { forgetScorePage, keepScorePage, scorePageOf } from '../../services/scorePages';
 import { keepDraft, withDraft } from './formDraft';
 import { askChoice } from '../ChoiceSheet';
 import { useAccessSnapshot, useQuizClient } from './accessStore';
@@ -116,6 +116,8 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
       check(asked, day);
     }).catch(() => { away.current = null; });
   }, [check]);
+  const tester = useRef(false); tester.current = access.tester;
+  const again = useRef<(asked: QuizClient, day: string) => void>(() => undefined);
   const show = useCallback((asked: QuizClient, link: QuizLinkView) => {
     if (!mine(asked)) return;
     if (!link.url) {
@@ -127,7 +129,13 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
     if (link.status === 'answered') {
       void scorePageOf(memberOf(), link.date).then((url) => {
         if (!mine(asked)) return;
-        if (url) setForm({ client: asked, date: link.date, url, browserUrl: url, who: '', answered: true }); else askChoice({ title: link.score === null ? `${dayName(link.date)}答過了` : `${dayName(link.date)} ${link.score} 分`, body: link.score === null ? '分數等一下就會出來。' : '這份是在 LINE 答的，對錯請看 LINE 的表單。', primary: '好' });
+        const look = () => { if (url && mine(asked)) setForm({ client: asked, date: link.date, url, browserUrl: url, who: '', answered: true }); };
+        const title = link.score === null ? `${dayName(link.date)}答過了` : `${dayName(link.date)} ${link.score} 分`;
+        const body = link.score === null ? '分數等一下就會出來。' : '這支手機沒有這份的對錯。在 LINE 答的，請看 LINE 的表單。';
+        // 測試者 (光佑 2026-12-24「如何重新測試，你有給方法了嗎？」), gone from 2027: answering today again starts where the score is.
+        if (tester.current && link.date === taipeiDate() && link.date < '2027-01-01') askChoice({ title, body: '測試用：再答一次，今天的分數會清掉重算。', primary: '再答一次', onPrimary: () => again.current(asked, link.date), secondary: url ? '看對錯' : '關閉', onSecondary: look });
+        else if (url) look();
+        else askChoice({ title, body, primary: '好' });
       });
       return;
     }
@@ -142,6 +150,9 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
     if (asked) asked.getLink(day).then((link) => { keep(asked, link); show(asked, link); }).catch(() => { if (mine(asked)) askChoice({ title: '沒有連上網路', body: '連上以後再按一次。', primary: '再試一次', onPrimary: () => retry.current(day), secondary: '關閉' }); });
   }, [keep, mine, show]);
   retry.current = openDate;
+  // The kept score page goes before and after: the server may have opened the day although its answer never arrived.
+  again.current = (asked, day) => { void forgetScorePage(memberOf(), day).then(() => asked.retakeToday()).then(async (link) => { await forgetScorePage(memberOf(), link.date); keep(asked, link); setChecked((count) => count + 1); show(asked, link); })
+    .catch(() => { if (mine(asked)) askChoice({ title: '沒有清掉', body: '請選好小組、連上網路再按一次。', primary: '好' }); }); };
 
   const view = kept && kept.client === client && kept.link.date === date ? kept.link : null;
   return {

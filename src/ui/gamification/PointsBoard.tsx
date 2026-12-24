@@ -80,7 +80,7 @@ const Score = memo(function Score({ view, who, byMonth, onChange }: { view: Quiz
   </View>;
 });
 
-const LEGENDS = { group: '每格：小組那天一共幾分', church: '每格：那天幾個人答題　上面：同一個人只算一次' };
+const GROUP_LEGEND = '每格：小組那天一共幾分';
 const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 const Month = memo(function Month({ month, today, who, view, failed, onMonth, onOpenDay }: { month: string; today: string; who: BoardWho; view: QuizPointsMonth | undefined; failed: boolean; onMonth: (month: string) => void; onOpenDay: (date: string) => void }) {
   const weeks = useMemo(() => boardCells(month, today, who, view), [month, today, who, view]);
@@ -102,7 +102,7 @@ const Month = memo(function Month({ month, today, who, view, failed, onMonth, on
         {cell.mark === 'check' ? <MaterialCommunityIcons name="check" size={16} color={theme.colors.ink} /> : cell.mark ? <Text numberOfLines={1} style={styles.mark}>{cell.mark}</Text> : <View style={styles.noMark} />}
       </Pressable>)}</View>)}
     </View>
-    {failed || who !== 'me' ? <Text style={styles.legend}>{failed ? '這個月沒有讀到，請檢查網路。' : LEGENDS[who as 'group' | 'church']}</Text> : <View style={styles.keys}><View style={styles.keyDone} /><Text style={[styles.legend, styles.keyText]}>答了，寫幾分</Text><View style={styles.keyOpen} /><Text style={[styles.legend, styles.keyText]}>還沒答</Text></View>}
+    {failed || who === 'group' ? <Text style={styles.legend}>{failed ? '這個月沒有讀到，請檢查網路。' : GROUP_LEGEND}</Text> : who === 'church' ? null : <View style={styles.keys}><View style={styles.keyDone} /><Text style={[styles.legend, styles.keyText]}>答了，寫幾分</Text><View style={styles.keyOpen} /><Text style={[styles.legend, styles.keyText]}>還沒答</Text></View>}
   </View>;
 });
 

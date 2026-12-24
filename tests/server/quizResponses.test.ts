@@ -243,15 +243,15 @@ describe('答題 2027: the church form is opened and added up', () => {
     expect((await get('/api/me/quiz-identity')).groupOptions).toEqual(['應許小組', '青年部', '尚未加入小組']);
     // The kinds of tree were drawn once: a new group takes one nobody has, and no other group's tree changes.
     const drawn = (await get('/api/quiz/points?month=2027-01')).forest as { mine: number; kinds: number[] };
-    expect(drawn.kinds).toEqual([0, 1]);
+    expect(drawn.kinds).toEqual([0, 3]); // 青年部 is 梅, chosen by 光佑
     database.db.prepare("UPDATE church_forms SET groups_json = ?").run(JSON.stringify(['應許小組', '蒙愛', '青少', '尚未加入小組']));
     const later = (await get('/api/quiz/points?month=2027-01')).forest as { mine: number; kinds: number[] };
-    expect([later.kinds[later.mine], [...later.kinds].sort()]).toEqual([1, [0, 1, 2]]);
+    expect([later.kinds[later.mine], [...later.kinds].sort()]).toEqual([3, [0, 1, 3]]);
     // 「其他...」 is a choice on the form and no group; two groups that hold one kind end with two.
     database.db.prepare("UPDATE church_forms SET groups_json = ?").run(JSON.stringify(['應許小組', '蒙愛', '青少', '尚未加入小組', '其他...']));
     database.db.exec("UPDATE church_facts SET value = '0' WHERE name LIKE 'tree:%'");
     const apart = (await get('/api/quiz/points?month=2027-01')).forest as { kinds: number[] };
-    expect(new Set(apart.kinds).size).toBe(3); expect(apart.kinds).toHaveLength(3);
+    expect(new Set(apart.kinds).size).toBe(3); expect(apart.kinds).toHaveLength(3); expect(apart.kinds.at(-1)).toBe(3);
   });
 
   it('fills in 已經完成 for a day read in the app, and says when Google wants a sign-in', async () => {

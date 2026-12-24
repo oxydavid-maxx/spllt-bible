@@ -25,6 +25,8 @@ interface Art {
 interface Crown { wood: string; soft: string[]; spots: Array<[number, number]> }
 const data = art as unknown as Art;
 export const YEAR_OF_DAYS = data.branch.leaves.length;
+/** A year of fruit is not a wall of it (光佑 2026-12-24「結滿有點爆掉」): past forty they are drawn smaller, and leaves show between them. */
+const crowded = (count: number): number => Math.min(1, (40 / Math.max(1, count)) ** 0.34);
 const SHADE = '#8E2F33', OWN_WOOD = '#8A5A12', OWN_LEAF = '#E3A622';
 /** `(score / a whole year) ** .32`: 0 to about 1. The heights differ a little by it, leaves and fruit a lot (光佑 2026-12-24). */
 const YEAR_OF_POINTS = 60_000;
@@ -56,16 +58,19 @@ function fruit(kind: TreeKind, items: ReadonlyArray<{ x: number; y: number; r: n
 export function branchPicture(daysRead: number, scores: readonly number[], kind: number = PLAIN_KIND): Picture {
   const { limbs, leaves, fruits } = data.branch, tree = kindAt(kind);
   const shownLeaves = leaves.slice(0, Math.max(0, daysRead)), shownFruit = fruits.slice(0, scores.length);
+  const small = crowded(scores.length), slim = Math.min(1, (90 / Math.max(1, daysRead)) ** 0.22), over = scores.length > 40 ? shownLeaves.filter((_, index) => index % 3 === 0) : [];
   const limb = new Set<number>([0]);
   for (const at of [...shownLeaves.map((leaf) => leaf[5]), ...shownFruit.map((item) => item[3])]) for (let k = at; k >= 0 && !limb.has(k); k = limbs[k][0]) limb.add(k);
   return { width: 336, height: 214, strokes: [
     { d: limbs.filter((_, index) => limb.has(index)).map((item) => item[1]).join(''), fill: data.bark, opacity: 0.9 },
     ...joined(shownLeaves, tree.leaves, (leaf) => leaf[4], ([x, y]) => disc(x, y, 9 + (x * 7) % 8), 0.1),
-    ...joined(shownLeaves, tree.leaves, (leaf) => leaf[4], ([x, y, turn, length]) => leafPath(tree.leaf, x, y, turn, length), 0.85),
-    ...fruit(tree, shownFruit.map(([x, y, colour], index) => ({ x, y, colour, r: 2.4 + 3.4 * ratio(scores[index]) ** 1.8 }))),
+    ...joined(shownLeaves, tree.leaves, (leaf) => leaf[4], ([x, y, turn, length]) => leafPath(tree.leaf, x, y, turn, length * slim), 0.85),
+    ...fruit(tree, shownFruit.map(([x, y, colour], index) => ({ x, y, colour, r: (2.4 + 3.4 * ratio(scores[index]) ** 1.8) * small }))),
+    ...joined(over, tree.leaves, (leaf) => leaf[4], ([x, y, turn, length]) => leafPath(tree.leaf, x, y, turn, length * slim), 0.92),
   ] };
 }
 
+/** Its crown reaches a fifth above 200: at the top score it just fits the picture. */
 const TREE = 200;
 /**
  * A small group: a little taller for its points, a leaf for a day somebody read, a fruit for each day it answered. One
@@ -73,15 +78,15 @@ const TREE = 200;
  */
 export function treePicture(points: number, daysRead: number, scores: readonly number[], myDays = 0, kind: number = PLAIN_KIND): { picture: Picture; scale: number; x: number; y: number; tip: [number, number] } {
   const tree = kindAt(kind), big = data.bigs[tree.shape === 'round' ? 0 : tree.shape === 'fir' ? 1 : 2];
-  const size = share(points), tall = 118 + 74 * size, scale = tall / TREE;
+  const size = share(points), tall = 118 + 42 * size, scale = tall / TREE;
   const wash = big.wash.slice(0, Math.round(8 + 100 * size)), own = big.own, mine = own.leaves.slice(0, Math.max(0, myDays));
-  return { scale, x: 168, y: 202, tip: own.tip, picture: { width: 336, height: 214, strokes: [
+  return { scale, x: 152, y: 202, tip: own.tip, picture: { width: 336, height: 214, strokes: [
     // Its shade on the ground.
     { d: `M-72 0a72 ${n1(7 / scale)} 0 1 0 144 0a72 ${n1(7 / scale)} 0 1 0 -144 0Z`, fill: '#4A4030', opacity: 0.14 },
     { d: big.wood, fill: data.bark, opacity: 0.88 },
     ...joined(wash, tree.leaves, (item) => item[2], ([x, y]) => disc(x, y + 6, (tree.shape === 'round' ? 18 : 9) + (Math.abs(x) * 7) % 8), 0.24),
     ...joined(big.leaves.slice(0, Math.max(0, daysRead - mine.length)), tree.leaves, (leaf) => leaf[4], ([x, y, turn, length]) => leafPath(tree.leaf, x, y, turn, length), 0.85),
-    ...fruit(tree, big.fruits.slice(0, scores.length).map(([x, y, colour], index) => ({ x, y, colour, r: (2.4 + 3.6 * ratio(scores[index])) * 0.8 / Math.max(scale, 0.45) }))),
+    ...fruit(tree, big.fruits.slice(0, scores.length).map(([x, y, colour], index) => ({ x, y, colour, r: (2.4 + 3.6 * ratio(scores[index])) * 0.8 * crowded(scores.length) / Math.max(scale, 0.45) }))),
     // Over the fruit, in gold.
     { d: own.wood, fill: OWN_WOOD, opacity: 1 },
     ...(mine.length ? [{ d: mine.map(([x, y, turn, length]) => leafPath(tree.leaf, x, y, turn, length)).join(''), fill: OWN_LEAF, opacity: 0.95 }] : []),

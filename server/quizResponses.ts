@@ -372,11 +372,14 @@ function forestSalt(db: DatabaseSync): string {
  * above is the draw. A group keeps the kind it drew when the form's list changes; a new group takes one nobody has.
  */
 const TREE_KIND_COUNT = 27;
+/** Chosen, not drawn: 青年部 is 梅 (光佑 2026-12-24). Whoever had drawn it draws again. */
+const CHOSEN_KINDS: Readonly<Record<string, number>> = { [YOUTH_GROUP]: 3 };
 function treeKinds(db: DatabaseSync, keys: readonly string[]): number[] {
   const kept = new Map((db.prepare("SELECT substr(name, 6) AS key, value FROM church_facts WHERE name LIKE 'tree:%'").all() as Array<{ key: string; value: string }>).map((row) => [row.key, Number(row.value)]));
   // Two groups of today's list never share a kind: the first keeps it, the other draws again.
   const taken = new Set<number>(), keeps = new Map<string, number>();
-  for (const key of keys) { const own = kept.get(key); if (own !== undefined && !taken.has(own)) { taken.add(own); keeps.set(key, own); } }
+  for (const key of keys) { const chosen = CHOSEN_KINDS[key]; if (chosen !== undefined) { taken.add(chosen); keeps.set(key, chosen); } }
+  for (const key of keys) { const own = kept.get(key); if (own !== undefined && !keeps.has(key) && !taken.has(own)) { taken.add(own); keeps.set(key, own); } }
   return keys.map((key, index) => {
     const own = keeps.get(key);
     if (own !== undefined) return own;
