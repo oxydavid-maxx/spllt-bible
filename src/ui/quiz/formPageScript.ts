@@ -9,11 +9,11 @@
  *   signin    — Google wants an account: the phone's browser takes over
  */
 export type FormPageEvent = 'ready' | 'touched' | 'submitted' | 'score' | 'signin';
-export const FORM_PAGE_SCRIPT = `
+export const FORM_PAGE_SCRIPT = `(function () {
 if (window.__qingmuForm === location.href) return; window.__qingmuForm = location.href;
 var say = function (what) { try { window.ReactNativeWebView.postMessage('qingmu:' + what); } catch (e) {} };
 if (location.hostname === 'accounts.google.com') { say('signin'); return; }
-if (/\\/viewscore/.test(location.pathname)) { say('score'); return; }
+if (/\\/viewscore/.test(location.pathname)) { say('score ' + location.href); return; }
 if (/\\/formResponse/.test(location.pathname) && !document.querySelector('form[action*="formResponse"]')) {
   say('submitted');
   var link = document.querySelector('a[href*="/viewscore?"]');
@@ -30,10 +30,17 @@ var tries = 0;
   if (chosen && items[at + 1]) { items[at + 1].scrollIntoView({ block: 'start' }); window.scrollBy(0, -12); }
   say('ready');
 })();
+// The form's own pages only: a link in its text would open a page here with no address bar and no way back.
+document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a && !/^https:\\/\\/docs\\.google\\.com\\/forms\\//.test(a.href)) { e.preventDefault(); e.stopPropagation(); } }, true);
 document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[role=radio],[role=checkbox],[role=option]')) say('touched'); }, true);
 document.addEventListener('input', function () { say('touched'); }, true);
-`;
+})();`;
 export function readFormPageEvent(data: unknown): FormPageEvent | null {
-  const what = typeof data === 'string' && data.startsWith('qingmu:') ? data.slice(7) : '';
+  const what = typeof data === 'string' && data.startsWith('qingmu:') ? data.slice(7).split(' ')[0] : '';
   return (['ready', 'touched', 'submitted', 'score', 'signin'] as const).find((event) => event === what) ?? null;
+}
+/** The address of one's own 查看分數 page, to look at again; Google's own form host only. */
+export function readScorePage(data: unknown): string | null {
+  const url = typeof data === 'string' && data.startsWith('qingmu:score ') ? data.slice(13) : '';
+  return /^https:\/\/docs\.google\.com\/forms\/(u\/\d+\/)?d\/e\/[\w-]+\/viewscore\?/.test(url) && url.length < 1500 ? url : null;
 }

@@ -44,7 +44,9 @@ describe('積分 第十七版 (光佑 2026-12-24)', () => {
     const year = monthBars(Array.from({ length: 12 }, (_, index) => ({ month: `2027-${String(index + 1).padStart(2, '0')}`, value: index * 20 })));
     expect([year.bars.length, new Set(year.bars.map((bar) => bar.width)).size, year.many]).toEqual([12, 1, true]);
     expect(year.bars.every((bar) => bar.left >= 0 && bar.left + bar.width <= 336 && bar.y >= 12)).toBe(true);
-    expect(fruitSizes(view.trend.mine)).toEqual([0.67, 1, 0.75]);
+    expect(fruitSizes(view.trend.mine)).toEqual([0.86, 1, 0.9]);
+    // A better day later never makes an earlier fruit smaller.
+    expect(fruitSizes([{ date: 'a', points: 5 }, { date: 'b', points: 40 }])[0]).toBe(fruitSizes([{ date: 'a', points: 5 }])[0]);
     expect([shiftBoardMonth('2027-01', -1), shiftBoardMonth('2027-12', 1)]).toEqual(['2026-12', '2028-01']);
   });
 });

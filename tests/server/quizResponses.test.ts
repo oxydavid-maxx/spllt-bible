@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDatabase } from '../../server/db';
 import { createApiHandler } from '../../server/routes';
-import { createQuizRefresh, formLinksIn, markPosted, NAME_MARK, openFromLink, titleDate } from '../../server/quizResponses';
+import { createQuizRefresh, formLinksIn, markPosted, NAME_MARK, openFromLink, titleDate, optionFor, memberSince, readFormFacts } from '../../server/quizResponses';
 
 /** 答題 2027 (光佑 2026-12-24): the church's form is the only system; answers from LINE and from the app are the same rows. */
 const databases: Array<{ close: () => void }> = [];
@@ -68,8 +68,29 @@ describe('答題 2027: the church form is opened and added up', () => {
     const month = await get('/api/quiz/points?month=2027-01');
     expect(month.days).toEqual({ '2027-01-04': { status: 'answered', score: 8 }, '2027-01-05': { status: 'answered', score: 9 }, '2027-01-06': { status: 'open', score: null } });
     expect([month.myPoints, month.groupPoints]).toEqual([17, 27]);
-    expect(month.church).toEqual([{ date: '2027-01-04', people: 3 }, { date: '2027-01-05', people: 2 }, { date: '2027-01-06', people: 1 }]);
+    expect(month.church).toEqual([{ date: '2027-01-04', people: 3 }, { date: '2027-01-05', people: 2 }]);
+    expect(month.people.trend.at(-1).people).toBe(4);
     expect(JSON.stringify(month)).not.toContain('王媽媽');
+  });
+
+  it('fills in the form’s own words for a group, and the one the church answers under when several are 青年部', () => {
+    const listed = ['應許小組', '[青年] 甲', '[青年] 乙', '青少'];
+    expect(['[青年] 乙', '青年部', '應許'].map((group) => optionFor(listed, group))).toEqual(['[青年] 乙', '青少', '應許小組']);
+    expect(optionFor(['[青年] 甲', '[青年] 乙'], '青年部')).toBeUndefined();
+  });
+
+  it('knows the day of joining from a Google sign-in and from an Apple one', () => {
+    const { database } = setup();
+    const since = (at: string | number) => { database.db.exec('DROP TABLE IF EXISTS identity_bindings; CREATE TABLE identity_bindings(member_id TEXT, created_at TEXT)'); database.db.prepare('INSERT INTO identity_bindings VALUES(?, ?)').run('me', at); return memberSince(database.db, 'me', '2027'); };
+    expect([since(Date.parse('2027-06-01T20:00:00Z')), since('2027-06-01T10:00:00.000Z'), since('2026-10-01T00:00:00Z')]).toEqual(['2027-06-02', '2027-06-01', '']);
+  });
+
+  it('asks Google once when everybody opens the day together', async () => {
+    const { database, push } = setup();
+    await push('2027-01-06', []); markPosted(database.db, url('F2027-01-06'), new Date());
+    const fetchPage = vi.fn(async () => { await new Promise((done) => setTimeout(done, 5)); throw new Error('slow'); });
+    await Promise.all(Array.from({ length: 50 }, () => readFormFacts(database.db, '2027-01-06', fetchPage as never, new Date())));
+    expect(fetchPage).toHaveBeenCalledTimes(1);
   });
 
   it('counts a late answer on its own day, and an unread score is not a zero', async () => {
@@ -185,7 +206,9 @@ describe('答題 2027: the church form is opened and added up', () => {
     const month = await get('/api/quiz/points?month=2027-02');
     expect(month.people).toEqual({ total: 3, trend: [{ date: '2027-01-04', people: 2 }, { date: '2027-01-05', people: 3 }], months: [{ month: '2027-01', people: 3 }, { month: '2027-02', people: 1 }] });
     expect(month.trend.mine).toEqual([{ date: '2027-01-04', points: 8 }, { date: '2027-01-05', points: 9 }, { date: '2027-02-03', points: 9 }]);
-    expect(month.forest).toEqual({ points: [36, 7, 0], mine: 0 });
+    // In an order the form's own list does not give away; mine is still mine, and 青年部 is last.
+    expect([[...month.forest.points].sort((a, b) => b - a), month.forest.points[month.forest.mine], month.forest.points[2]]).toEqual([[36, 7, 0], 36, 0]);
+    expect((await get('/api/quiz/points?month=2027-02')).forest).toEqual(month.forest);
     expect(JSON.stringify(month)).not.toMatch(/王媽媽|李伯伯|晨光/);
   });
 

@@ -84,7 +84,7 @@ export function AccountSurface({ adminEntry, afterReminders, afterCongregation, 
         <Pressable accessibilityRole="button" accessibilityLabel="登出" onPress={signOut} style={styles.secondary}><Text style={styles.secondaryText}>登出</Text></Pressable>
       </> : model.mode === 'loading' || model.mode === 'error' || model.mode === 'empty' ? <>
         <Text style={styles.title}>{model.mode === 'error' ? '暫時無法載入帳戶資料' : model.mode === 'empty' ? '尚未取得帳戶資料' : '正在載入帳戶資料'}</Text>
-        <Text style={styles.body}>{model.mode === 'loading' ? '身份已確認，正在取得個人資料；若網路不穩，請重試。' : '身份已確認，可以重新載入個人資料。'}</Text>
+        <Text style={styles.body}>{model.mode === 'loading' ? '正在載入你的資料。' : '身份已確認，可以重新載入個人資料。'}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="重試載入帳戶資料" disabled={profileRetrying} onPress={() => { setProfileRetrying(true); void retryAuthProfile().catch(() => undefined).finally(() => setProfileRetrying(false)); }} style={styles.secondary}><Text style={styles.secondaryText}>{profileRetrying ? '載入中…' : '重試載入'}</Text></Pressable>
       </> : <>
         <Text style={styles.title}>{model.mode === 'reauthenticate' ? '登入狀態已過期' : '竹科靈糧堂聖經帳戶'}</Text>

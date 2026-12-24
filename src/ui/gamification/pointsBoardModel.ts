@@ -90,8 +90,10 @@ export function monthBars(months: BoardNumbers['months']) {
   const largest = Math.max(1, ...months.map((item) => item.value)), base = height - CHART.bottom;
   return { base, many, bars: months.map((item, index) => { const x = 4 + slot * (index + 0.5), tall = item.value / largest * (height - 44); return { month: item.month, x: Math.round(x * 10) / 10, left: Math.round((x - bar / 2) * 10) / 10, width: Math.round(bar * 10) / 10, y: Math.round((base - tall) * 10) / 10, height: Math.round(tall * 10) / 10, label: shortNumber(item.value), name: many ? String(index + 1) : `${index + 1} 月` }; }) };
 }
-/** Each answered day's score as a share of that member's or group's best day: the size of its fruit. */
-export function fruitSizes(days: readonly DayPoints[]): number[] {
-  const best = Math.max(1, ...days.map((day) => day.points));
-  return days.map((day) => Math.round(day.points / best * 100) / 100);
+/**
+ * The size of each answered day's fruit, 0 to 1, from that day's score alone (`half` is the score of a half-grown one), so
+ * a better day later never makes an earlier fruit smaller.
+ */
+export function fruitSizes(days: readonly DayPoints[], half = 6): number[] {
+  return days.map((day) => Math.round(Math.min(1, Math.max(0, day.points) / (Math.max(0, day.points) + half) * 1.5) * 100) / 100);
 }

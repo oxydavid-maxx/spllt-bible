@@ -108,16 +108,16 @@ const Month = memo(function Month({ month, today, who, view, failed, onMonth, on
 });
 
 const Grown = memo(function Grown({ view, who, onExport }: { view: QuizPointsMonth; who: BoardWho; onExport: () => void }) {
-  const mine = useMemo(() => fruitSizes(view.trend.mine), [view.trend.mine]), ours = useMemo(() => fruitSizes(view.trend.group), [view.trend.group]);
+  const mine = useMemo(() => fruitSizes(view.trend.mine), [view.trend.mine]), ours = useMemo(() => fruitSizes(view.trend.group, 40), [view.trend.group]);
   const title = who === 'me' ? '我的枝子' : who === 'group' ? `${view.group?.replace(/小組$/, '')}的樹` : '全教會的森林';
   return <View style={styles.card}>
     <View style={styles.row}>
       <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-      {who === 'me' ? <Pressable accessibilityRole="button" accessibilityLabel="匯出讀經卡" hitSlop={8} onPress={onExport} style={styles.link}><Text style={styles.linkText}>匯出讀經卡 ›</Text></Pressable> : null}
+      {who === 'me' ? <Pressable accessibilityRole="button" accessibilityLabel="匯出讀經卡" hitSlop={8} onPress={onExport} style={styles.link}><Text style={styles.linkText}>匯出讀經卡 ›</Text></Pressable> : <Text style={styles.linkText}>{view.today.slice(0, 4)}</Text>}
     </View>
     {who === 'me' ? <BranchArt daysRead={view.leaves.mine} scores={mine} /> : who === 'group' ? <TreeArt name={view.group ?? ''} points={view.groupPoints ?? 0} daysRead={view.leaves.group} scores={ours} />
       : <ForestArt points={view.forest.points} mine={view.forest.mine} name={view.group} />}
-    <Text style={styles.legend}>{who === 'me' ? `葉子：讀經 ${view.leaves.mine} 天　果子：答題 ${mine.length} 天，分數越高越大` : who === 'group' ? '樹：小組一共幾分　葉子：大家讀經　果子：一天一顆，那天分數越高越大' : '一棵樹是一個小組，分數越高，樹越高'}</Text>
+    <Text style={styles.legend}>{who === 'me' ? `葉子：讀經 ${view.leaves.mine} 天　果子：答題 ${mine.length} 天，分數越高越大` : who === 'group' ? '樹：小組一共幾分　葉子：大家讀經\n果子：一天一顆，分數越高越大' : '一棵樹是一個小組，分數越高，樹越高'}</Text>
   </View>;
 });
 

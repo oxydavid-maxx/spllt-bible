@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { groupLabel, QUIZ_ANSWERS_MEAN_POSTED, YOUTH_GROUP, type DayPeople, type DayPoints, type QuizDayStatus, type QuizFriend, type QuizLinkView, type QuizPointsMonth } from '../src/domain/quiz';
 import { readReadingDays, totalEarned } from './gamification';
@@ -60,6 +61,7 @@ export function ensureQuizResponsesSchema(db: DatabaseSync): void {
       public_url TEXT PRIMARY KEY,
       posted_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS church_facts (name TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
   // The first trial database (2026-12-24) has no group_key.
   if (!db.prepare("SELECT 1 FROM pragma_table_info('church_answers') WHERE name = 'group_key'").get()) db.exec("ALTER TABLE church_answers ADD COLUMN group_key TEXT NOT NULL DEFAULT ''");
@@ -140,6 +142,7 @@ export function markPosted(db: DatabaseSync, publicUrl: string, at: Date): 'open
   const iso = at.toISOString();
   db.prepare('INSERT INTO church_posts(public_url, posted_at) VALUES(?, ?) ON CONFLICT(public_url) DO UPDATE SET posted_at = MAX(posted_at, excluded.posted_at)').run(publicUrl, iso);
   db.prepare("UPDATE church_forms SET posted_at = ?, posted_by = 'line' WHERE public_url = ? AND (posted_at IS NULL OR posted_by = 'answers' OR posted_at < ?)").run(iso, publicUrl, iso);
+  years.delete(db);
   return db.prepare('SELECT 1 FROM church_forms WHERE public_url = ?').get(publicUrl) ? 'opened' : 'waiting';
 }
 
@@ -170,12 +173,21 @@ interface FormRow { form_id: string; task_date: string; public_url: string; pref
 const LATEST = "(f.posted_by = 'line') DESC, f.posted_at DESC, f.form_id";
 const openForm = (db: DatabaseSync, date: string) => db.prepare('SELECT form_id, task_date, public_url, prefill_url, groups_json, read_entry, sign_in, facts_at FROM church_forms f WHERE task_date = ? AND posted_at IS NOT NULL ORDER BY ' + LATEST + ' LIMIT 1').get(date) as FormRow | undefined;
 
+/**
+ * The form's own option for a member's small group: the same words first. 青年部 stands for several options on a form that
+ * still lists them (青少, [青年] …): 青少 is the one the church answers under, and with no such option the member chooses.
+ */
+export function optionFor(options: readonly string[], group: string): string | undefined {
+  if (options.includes(group)) return group;
+  const same = options.filter((option) => groupKey(option) === groupKey(group));
+  return same.length === 1 ? same[0] : same.find((option) => /^(青少|青年部)/.test(option.replace(/\s+/g, '')));
+}
 /** The form with the member's name and small group filled in. A group the form does not list is left for them to choose. */
 export function prefilledLink(form: Pick<FormRow, 'public_url' | 'prefill_url' | 'groups_json'>, me: Me): string {
   if (!form.prefill_url) return `${form.public_url}viewform`;
   const url = new URL(form.prefill_url);
   const groups = JSON.parse(form.groups_json) as string[];
-  const mine = me.group === null ? undefined : groups.find((group) => groupKey(group) === groupKey(me.group!));
+  const mine = me.group === null ? undefined : optionFor(groups, me.group);
   for (const [key, value] of [...url.searchParams]) {
     if (value === NAME_MARK) url.searchParams.set(key, me.name);
     else if (key.startsWith('entry.') && groups.includes(value)) { if (mine) url.searchParams.set(key, mine); else url.searchParams.delete(key); }
@@ -191,6 +203,13 @@ const READ_QUESTION = /讀經.*(完成|進度)/, READ_DONE = /^已經?完成/;
 export async function readFormFacts(db: DatabaseSync, date: string, fetchPage: FormFetch, now: Date): Promise<void> {
   const form = openForm(db, date);
   if (!form || (form.facts_at !== null && (form.sign_in === 0 || now.getTime() - Date.parse(form.facts_at) < 60_000))) return;
+  // Everybody opens the day in the same minutes: Google is asked once, and all wait for that answer.
+  const asked = asking.get(form.form_id) ?? askFacts(db, form, fetchPage, now).finally(() => asking.delete(form.form_id));
+  asking.set(form.form_id, asked);
+  await asked;
+}
+const asking = new Map<string, Promise<void>>();
+async function askFacts(db: DatabaseSync, form: FormRow, fetchPage: FormFetch, now: Date): Promise<void> {
   const keep = db.prepare('UPDATE church_forms SET read_entry = ?, sign_in = ?, facts_at = ? WHERE form_id = ?');
   try {
     const page = await fetchPage(`${form.public_url}viewform?hl=zh-TW`, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(6_000) });
@@ -268,8 +287,10 @@ function wholeYear(db: DatabaseSync, year: string, today: string): WholeYear {
 }
 /** The day a member first signed in, for the days before it: nobody missed those. Empty when it is not known or was before this year. */
 export function memberSince(db: DatabaseSync, memberId: string, year: string): string {
-  const row = db.prepare('SELECT MIN(created_at) AS at FROM identity_bindings WHERE member_id = ?').get(memberId) as { at: string | null } | undefined;
-  const joined = row?.at && !Number.isNaN(Date.parse(row.at)) ? new Date(Date.parse(row.at) + 8 * 3_600_000).toISOString().slice(0, 10) : '';
+  const row = db.prepare('SELECT MIN(created_at) AS at FROM identity_bindings WHERE member_id = ?').get(memberId) as { at: string | number | null } | undefined;
+  // A Google sign-in is kept as milliseconds, an Apple one as a date.
+  const at = row?.at == null ? Number.NaN : Number.isFinite(Number(row.at)) ? Number(row.at) : Date.parse(String(row.at));
+  const joined = Number.isNaN(at) ? '' : new Date(at + 8 * 3_600_000).toISOString().slice(0, 10);
   return joined > `${year}-01-01` ? joined : '';
 }
 /** 積分: my days and points, my small group's points, and how many people in the church answered. */
@@ -281,11 +302,14 @@ export function quizPointsMonth(db: DatabaseSync, memberId: string, me: Me, mont
   const church = wholeYear(db, year, end);
   const mine = me.group ? (db.prepare(`SELECT task_date AS date, score AS points FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1 AND score IS NOT NULL ORDER BY task_date`)
     .all(year, end, nameKey(me.name), groupKey(me.group)) as unknown as DayPoints[]).map((row) => ({ date: row.date, points: Number(row.points) })) : [];
-  const ours = me.group ? church.groups.get(groupKey(me.group)) ?? [] : [];
-  return { month, today, group: me.group === null ? null : groupLabel(me.group), days: quizDays(db, me, first, until), since: memberSince(db, memberId, month.slice(0, 4)),
-    church: church.days.filter((day) => day.date >= first && day.date <= until),
+  // 尚未加入小組 is no group: nobody has a tree with the others who chose it.
+  const grouped = me.group !== null && !groupKey(me.group).startsWith(NO_GROUP);
+  const ours = grouped && me.group ? church.groups.get(groupKey(me.group)) ?? [] : [];
+  return { month, today, group: grouped && me.group ? groupLabel(me.group) : null, days: quizDays(db, me, first, until), since: memberSince(db, memberId, month.slice(0, 4)),
+    // One person alone in the church that day is not shown as a number.
+    church: church.days.filter((day) => day.date >= first && day.date <= until && day.people >= 2),
     people: { total: church.trend.at(-1)?.people ?? 0, trend: church.trend, months: church.months },
-    myPoints: sum(mine), groupPoints: me.group ? sum(ours) : null, trend: { mine, group: ours },
+    myPoints: sum(mine), groupPoints: grouped ? sum(ours) : null, trend: { mine, group: ours },
     leaves: leavesSince(db, memberId, me.group, year, end), forest: forestOf(db, me.group, church.groups, today),
     points2026: Number((db.prepare("SELECT COALESCE(SUM(amount), 0) AS points FROM daily_point_entitlements WHERE active = 1 AND member_id = ? AND task_date < '2027-01-01'").get(memberId) as { points: number }).points),
     reading: readingMonth(db, memberId, me.group, month, today) };
@@ -312,12 +336,18 @@ function leavesSince(db: DatabaseSync, memberId: string, group: string | null, y
 }
 
 /**
- * The church's forest: every group on the newest form, in the form's order, and 青年部 last so that the largest tree keeps
- * its own place in the picture. Points alone: nobody is told whose tree is whose but their own.
+ * The church's forest: every group on the newest form, in an order only this server knows (the app also has the form's
+ * list of names, and the same order would say whose points are whose), and 青年部 last so that the largest tree keeps its
+ * own place in the picture. Points alone: nobody is told whose tree is whose but their own.
  */
+function forestSalt(db: DatabaseSync): string {
+  db.prepare('INSERT OR IGNORE INTO church_facts(name, value) VALUES(?, ?)').run('forest', randomBytes(16).toString('hex'));
+  return (db.prepare('SELECT value FROM church_facts WHERE name = ?').get('forest') as { value: string }).value;
+}
 function forestOf(db: DatabaseSync, group: string | null, groups: WholeYear['groups'], today: string): QuizPointsMonth['forest'] {
   const newest = db.prepare("SELECT groups_json FROM church_forms WHERE task_date <= ? AND posted_at IS NOT NULL AND groups_json <> '[]' ORDER BY task_date DESC LIMIT 1").get(today) as { groups_json: string } | undefined;
-  const keys = [...new Set((newest ? JSON.parse(newest.groups_json) as string[] : []).map(groupKey))].filter((key) => key && !key.startsWith(NO_GROUP) && key !== YOUTH_GROUP);
+  const keys = [...new Set((newest ? JSON.parse(newest.groups_json) as string[] : []).map(groupKey))].filter((key) => key && !key.startsWith(NO_GROUP) && key !== YOUTH_GROUP)
+    .map((key) => ({ key, place: createHmac('sha256', forestSalt(db)).update(key).digest('hex') })).sort((one, two) => one.place < two.place ? -1 : 1).map(({ key }) => key);
   if (newest) keys.push(YOUTH_GROUP);
   const mine = group === null ? -1 : keys.indexOf(groupKey(group));
   return { points: keys.map((key) => sum(groups.get(key) ?? [])), mine: mine < 0 ? null : mine };

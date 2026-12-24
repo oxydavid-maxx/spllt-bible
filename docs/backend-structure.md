@@ -109,6 +109,7 @@
 | `church_forms` | 教會每天的表單：日期、作答網址、預填網址、小組選項、何時開放；`quizResponses.ts` | `quizResponses.ts` 同步、LINE 連結 | `quizResponses.ts`；`quiz.ts` 的小組選項 | 公共內容保留 (不含會員 ID) |
 | `church_answers` | 每份回覆的姓名、小組、分數、時間 (不存每一題的答案)；`quizResponses.ts` | `quizResponses.ts` 同步 | `quizResponses.ts` | 是教會表單的副本，不是 App 會員資料；教會在表單上刪掉，凌晨重讀時這裡也刪 |
 | `church_posts` | LINE 公布欄貼過的表單作答網址和時間，不存訊息內容；`quizResponses.ts` | `http.ts` 收 LINE | `quizResponses.ts` | 不含會員資料，保留 |
+| `church_facts` | 森林排樹用的隨機字串，讓順序看不出是哪一組；`quizResponses.ts` | `quizResponses.ts` | `quizResponses.ts` | 不含會員資料，保留 |
 | `quiz_group_renames` | 管理者貼表單時回答的組名對應：舊名、新名、生效日 (那份表單的日期)、套用時間；`quiz.ts` | `quiz.ts` 管理者按「確認對應」(一次整份)、到期套用；重貼或拿掉那天的表單時刪掉還沒生效的；生效時新名字不在那天表單的選項裡也刪掉 | `quiz.ts` 到生效日把成員和答題紀錄的舊組名改成新組名；列表單清單時讀出已存的對應 | 公共內容保留 (不含會員 ID) |
 | `quiz_members` | 填在表單上的名字和小組、邀請碼狀態 (舊帳號沒有列)；`quiz.ts` | `quiz.ts` 加入頁、邀請碼、改名字小組、上線後新會員 | `quiz.ts` 決定分頁與答題身分、答題人數 | 依 `member_id` 刪本人 |
 | `quiz_send_attempts` | 送出中、或沒等到表單回應的那一次 (POST 之前先寫；表單收下或明確退回就刪)；`quiz.ts` | `quiz.ts` 送出 | `quiz.ts` 答題頁的「不確定有沒有收到」、擋住自動重送 | 依 `member_id` 刪本人 |

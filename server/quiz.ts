@@ -1,7 +1,7 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { timingSafeEqual } from 'node:crypto';
 import { groupLabel, SMALL_GROUPS, type GroupAnsweringView, type JoinState, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting, type QuizMonthSummary, type QuizResultView, type QuizScoreHistory, type QuizWeekView } from '../src/domain/quiz';
-import { groupKey } from './quizResponses';
+import { groupKey, optionFor } from './quizResponses';
 import { leftOutOf, type Congregation } from './congregation';
 import { loadForm, readScore, sendFormResponse, QuizFormError, type FormFetch, type QuizForm, type QuizScore } from './quizForm';
 
@@ -418,7 +418,9 @@ export function retakeAllowed(db: DatabaseSync, settings: QuizSettings, date: st
 }
 /** On a practice day the copy's groups may be old names: a group the copy does not list is sent as 尚未加入小組 (or its first group). */
 function sendGroup(db: DatabaseSync, date: string, form: QuizForm, group: string): string | null {
-  if (!form.groupEntry || form.groupOptions.includes(group)) return group;
+  if (!form.groupEntry) return group;
+  const option = optionFor(form.groupOptions, group);
+  if (option) return option;
   if (!practiceDay(db, date)) return null;
   return form.groupOptions.includes('尚未加入小組') ? '尚未加入小組' : form.groupOptions[0] ?? null;
 }
@@ -522,7 +524,7 @@ export async function quizDay(db: DatabaseSync, fetchPage: FormFetch, memberId: 
   const formGroups = form.groupEntry && form.groupOptions.length > 0 ? form.groupOptions : null;
   // A saved group the day's form does not list (a teacher renamed it) cannot be sent. `groupStale` says so to the app
   // that sends the member to 我的帳戶; the group itself goes out empty, which is what an app from before asks again on.
-  const groupStale = Boolean(formGroups && base.identity.group && !formGroups.includes(base.identity.group)) && !practiceDay(db, date);
+  const groupStale = Boolean(formGroups && base.identity.group && optionFor(formGroups, base.identity.group) === undefined) && !practiceDay(db, date);
   const identity = groupStale ? { ...base.identity, group: null } : base.identity;
   return {
     ...base, state: 'open', scope: form.scope, identity, groupStale,

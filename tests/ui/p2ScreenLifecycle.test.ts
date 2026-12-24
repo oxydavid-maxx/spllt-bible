@@ -332,7 +332,7 @@ describe('Android system friend scanner', () => {
     const tree = await openScanner();
     await act(async () => scannerListeners.at(-1)?.({ data: 'https://elsewhere.invalid' }));
     expect(api.claimFriendQr).not.toHaveBeenCalled();
-    expect(tree.root.findAll((node) => node.props.accessibilityRole === 'alert').map((node) => node.props.children).join(' ')).toContain('這不是青牧好友碼');
+    expect(tree.root.findAll((node) => node.props.accessibilityRole === 'alert').map((node) => node.props.children).join(' ')).toContain('這不是好友的 QR code');
     api.claimFriendQr.mockRejectedValueOnce(Error('private network detail'));
     await press(tree, '開啟相機掃描好友碼');
     await act(async () => scannerListeners.at(-1)?.({ data: 'qingmu://friend/add?token=network' }));

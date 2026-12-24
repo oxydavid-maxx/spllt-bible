@@ -3,8 +3,10 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** 答題 on the reader (光佑 2026-12-24): finishing the reading opens the church's form by itself, once. */
-const shared = vi.hoisted(() => ({ active: new Set<() => void>(), client: { getLink: vi.fn(), checkLink: vi.fn() } as { getLink: ReturnType<typeof vi.fn>; checkLink: ReturnType<typeof vi.fn> }, hidden: false, open: vi.fn(), alert: vi.fn(), access: { quiz: true } }));
-vi.mock('react-native', () => ({ Alert: { alert: shared.alert } }));
+const shared = vi.hoisted(() => ({ active: new Set<() => void>(), client: { getLink: vi.fn(), checkLink: vi.fn() } as { getLink: ReturnType<typeof vi.fn>; checkLink: ReturnType<typeof vi.fn> }, hidden: false, pages: new Map<string, string>(), os: 'android', open: vi.fn(), alert: vi.fn(), access: { quiz: true } }));
+vi.mock('react-native', () => ({ Alert: { alert: shared.alert }, Platform: { get OS() { return shared.os; } } }));
+vi.mock('../../src/services/authSession', () => ({ getAuthSnapshot: () => ({ session: { memberId: 'self' } }) }));
+vi.mock('../../src/services/scorePages', () => ({ scorePageOf: async (_member: string, date: string) => shared.pages.get(date) ?? null, keepScorePage: async (_member: string, date: string, url: string) => { shared.pages.set(date, url); } }));
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: shared.open }));
 vi.mock('../../src/services/appVisibility', () => ({ isAppHidden: () => shared.hidden, subscribeAppActive: (listener: () => void) => { shared.active.add(listener); return () => shared.active.delete(listener); } }));
 vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: shared.access }), useQuizClient: () => shared.client }));
@@ -19,7 +21,7 @@ const Probe = ({ date, focused }: { date: string; focused: boolean }) => { quiz 
 const show = async (date = DAY, focused = true) => { await act(async () => { const node = createElement(Probe, { date, focused }); if (tree) tree.update(node); else tree = create(node); }); };
 const comeBack = async () => { await act(async () => { shared.active.forEach((listener) => listener()); }); };
 
-beforeEach(() => { vi.clearAllMocks(); finished = false; shared.access.quiz = true; shared.open.mockResolvedValue({ type: 'opened' }); shared.client.getLink.mockImplementation(async (date: string) => link('open', null, date)); });
+beforeEach(() => { vi.clearAllMocks(); finished = false; shared.pages.clear(); shared.os = 'android'; shared.access.quiz = true; shared.open.mockResolvedValue({ type: 'opened' }); shared.client.getLink.mockImplementation(async (date: string) => link('open', null, date)); });
 afterEach(() => { act(() => tree?.unmount()); tree = null; shared.active.clear(); });
 
 describe('the form inside the app (光佑 2026-12-24)', () => {
@@ -41,6 +43,23 @@ describe('the form inside the app (光佑 2026-12-24)', () => {
     expect(quiz.form).toBeNull();
     shared.hidden = false; await comeBack();
     expect(quiz.form?.date).toBe(DAY);
+  });
+  it('never opens an empty form for a day already answered: its own score page, or the score alone', async () => {
+    shared.client.getLink.mockResolvedValue({ ...inside('answered'), score: 8 });
+    await show(); await act(async () => quiz.open());
+    expect([quiz.form, shared.open.mock.calls.length, shared.alert.mock.calls.at(-1)]).toEqual([null, 0, ['答題', '1/6 (三) 答過了，8 分。']]);
+    await act(async () => quiz.keepScore(DAY, `${URL}/viewscore?viewscore=x`)); await act(async () => quiz.open());
+    expect(quiz.form).toMatchObject({ url: `${URL}/viewscore?viewscore=x`, answered: true });
+  });
+  it('iPhone: the browser comes only after the sheet has gone down', async () => {
+    shared.os = 'ios'; vi.useFakeTimers();
+    try {
+      shared.client.getLink.mockResolvedValue(inside());
+      await show(); await act(async () => quiz.open()); act(() => quiz.openInBrowser());
+      expect([quiz.form, shared.open.mock.calls.length]).toEqual([null, 0]);
+      await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
+      expect(shared.open.mock.calls).toEqual([[URL]]);
+    } finally { vi.useRealTimers(); }
   });
   it('ticks 已經完成 only for a day finished in the app', async () => {
     shared.client.getLink.mockResolvedValue(inside());

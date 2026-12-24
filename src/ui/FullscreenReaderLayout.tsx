@@ -399,7 +399,7 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
           accessibilityState={{ disabled: completionActionDisabled, busy: completionPending, checked: completed }}
           disabled={completionActionDisabled}
           onPress={completionFailed ? onComplete : completed ? onUndo : onComplete}
-          onLongPress={() => Alert.alert('讀經完成狀態', completed ? '已完成所選日期的讀經。點按可依確認流程撤銷。' : completionPending ? '完成記錄正在同步。同步成功前不會顯示加分。' : completionDisabled ? completionLabel ?? '目前無法完成此日期。' : '點按圓圈完成所選日期的讀經。')}
+          onLongPress={() => Alert.alert('讀經完成狀態', completed ? '已完成所選日期的讀經。點按可依確認流程撤銷。' : completionPending ? '完成記錄正在同步。同步成功前不會顯示加分。' : completionDisabled ? completionLabel ?? '目前無法完成此日期。' : '按一下，這天就讀完了。')}
           android_ripple={{ color: theme.colors.primarySoft }}
           style={[styles.completionAction, completionExpanded && styles.completionExpanded, completed && styles.completionActionComplete, completionActionDisabled && styles.disabled]}
         >

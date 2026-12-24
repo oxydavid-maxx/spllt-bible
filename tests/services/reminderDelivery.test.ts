@@ -75,8 +75,8 @@ describe('owner-bound native reminder delivery', () => {
 
   it('ensures the existing channel before presenting an immediate owner-bound local notification', async () => {
     await presentValidatedMeetingReminder({ ...currentMeeting, memberId: 'member:one' });
-    expect(nativeNotifications.setNotificationChannelAsync).toHaveBeenCalledWith('qingmu-reading-reminders', { name: '青牧提醒', importance: 4, vibrationPattern: [0, 250, 250, 250] });
-    expect(nativeNotifications.scheduleNotificationAsync).toHaveBeenCalledWith({ content: { title: '青牧聚會提醒', body: '聚會資料可能已更新，請開啟 App 查看最新狀態。', data: { ...currentMeeting, memberId: 'member:one' } }, trigger: { channelId: 'qingmu-reading-reminders' } });
+    expect(nativeNotifications.setNotificationChannelAsync).toHaveBeenCalledWith('qingmu-reading-reminders', { name: '讀經提醒', importance: 4, vibrationPattern: [0, 250, 250, 250] });
+    expect(nativeNotifications.scheduleNotificationAsync).toHaveBeenCalledWith({ content: { title: '聚會提醒', body: '聚會資料可能已更新，請開啟 App 查看最新狀態。', data: { ...currentMeeting, memberId: 'member:one' } }, trigger: { channelId: 'qingmu-reading-reminders' } });
     expect(nativeNotifications.setNotificationChannelAsync.mock.invocationCallOrder[0]).toBeLessThan(nativeNotifications.scheduleNotificationAsync.mock.invocationCallOrder[0]);
   });
 

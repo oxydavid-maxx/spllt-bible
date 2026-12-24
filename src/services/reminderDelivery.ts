@@ -195,13 +195,13 @@ export async function presentValidatedMeetingReminder(payload: ValidatedMeetingN
   const bindingBefore = await readReminderDeviceBinding(secureStore, payload.memberId);
   if (await terminated()) return;
   if (!bindingBefore || !sameAuthority()) return;
-  await notifications.setNotificationChannelAsync(REMINDER_NOTIFICATION_CHANNEL_ID, { name: '青牧提醒', importance: 4, vibrationPattern: [0, 250, 250, 250] });
+  await notifications.setNotificationChannelAsync(REMINDER_NOTIFICATION_CHANNEL_ID, { name: '讀經提醒', importance: 4, vibrationPattern: [0, 250, 250, 250] });
   const bindingAfter = await readReminderDeviceBinding(secureStore, payload.memberId);
   if (await terminated()) return;
   if (!sameAuthority() || !bindingAfter || bindingBefore.installationId !== bindingAfter.installationId || bindingBefore.token !== bindingAfter.token
     || bindingBefore.bindingVersion !== bindingAfter.bindingVersion || bindingBefore.ownerGeneration !== bindingAfter.ownerGeneration) return;
   await notifications.scheduleNotificationAsync({
-    content: { title: '青牧聚會提醒', body: '聚會資料可能已更新，請開啟 App 查看最新狀態。', data: { ...payload } },
+    content: { title: '聚會提醒', body: '聚會資料可能已更新，請開啟 App 查看最新狀態。', data: { ...payload } },
     trigger: { channelId: REMINDER_NOTIFICATION_CHANNEL_ID },
   });
 }

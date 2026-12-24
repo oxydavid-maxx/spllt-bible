@@ -7,11 +7,13 @@ import { theme } from './Theme';
 export interface DevotionCompletionEvent { kind: 'devotion'; taskDate: string; operationId: string }
 export type CompletionFeedbackEvent = CompletionAwardEvent | DevotionCompletionEvent;
 
-export function buildCompletionAwardMessage(event: CompletionFeedbackEvent, today = taipeiDate()): string {
+/** `leaf`: 2027's page, where reading grows a leaf and earns no points of its own (光佑 2026-12-24). */
+export function buildCompletionAwardMessage(event: CompletionFeedbackEvent, today = taipeiDate(), leaf = false): string {
   const dateLabel = event.taskDate === today
     ? '今日'
     : `${Number(event.taskDate.slice(5, 7))}月${Number(event.taskDate.slice(8, 10))}日`;
   if ('kind' in event && event.kind === 'devotion') return `完成${event.taskDate === today ? '' : ' '}${dateLabel}靈修了！`;
+  if (leaf) return `${event.taskDate === today ? '今天' : `${Number(event.taskDate.slice(5, 7))}/${Number(event.taskDate.slice(8, 10))} `}讀完了，多一片葉子。`;
   return `+${(event as CompletionAwardEvent).pointsDelta} 分　完成${dateLabel}讀經了！`;
 }
 
@@ -20,7 +22,7 @@ export function buildCompletionAwardMessage(event: CompletionFeedbackEvent, toda
 export const LISTEN_COMPLETION_NOTE = '朗讀聽完就算讀完，可在我的帳戶關掉';
 
 /** `note`: one small line under the award, for the event with that operationId only. */
-export function CompletionAwardFeedback({ event, onFinished, bottomOffset, note }: { event: CompletionFeedbackEvent | null; onFinished: (operationId: string) => void; bottomOffset?: number; note?: { operationId: string; text: string } | null }) {
+export function CompletionAwardFeedback({ event, onFinished, bottomOffset, note, leaf = false }: { leaf?: boolean; event: CompletionFeedbackEvent | null; onFinished: (operationId: string) => void; bottomOffset?: number; note?: { operationId: string; text: string } | null }) {
   const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
   const opacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(0)).current;
@@ -52,7 +54,7 @@ export function CompletionAwardFeedback({ event, onFinished, bottomOffset, note 
 
   if (!event || reduceMotion === null) return null;
   return <Animated.View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.container, bottomOffset !== undefined && [styles.aboveAction, { bottom: bottomOffset }], { opacity, transform: [{ translateY }] }]}>
-    <Text style={styles.label}>{buildCompletionAwardMessage(event)}{note && note.operationId === event.operationId ? <Text style={styles.note}>{`\n${note.text}`}</Text> : null}</Text>
+    <Text style={styles.label}>{buildCompletionAwardMessage(event, undefined, leaf)}{note && note.operationId === event.operationId ? <Text style={styles.note}>{`\n${note.text}`}</Text> : null}</Text>
   </Animated.View>;
 }
 

@@ -31,6 +31,7 @@ import { useListenCompletion } from '../../src/ui/useListenCompletion';
 import { useReaderRetrySignal } from '../../src/ui/readerRetrySignal';
 import { ReadingPlanSheet } from '../../src/ui/ReadingPlanSheet';
 import { QuizGroupAsk } from '../../src/ui/quiz/QuizGroupAsk';
+import { CatchUpBar } from '../../src/ui/CatchUpBar';
 import { QuizFormSheet } from '../../src/ui/quiz/QuizFormSheet';
 import { useAccessSnapshot } from '../../src/ui/quiz/accessStore';
 import { useDayQuiz, useQuizDays } from '../../src/ui/quiz/useDayQuiz';
@@ -42,6 +43,8 @@ let handledTodayReaderTabPressRevision = 0;
 export default function ReaderScreen() {
   const chrome = useReaderChrome();
   const [planOpen, setPlanOpen] = useState(false);
+  /** The day on screen came from 還沒做的: the bar above it leads back there. */
+  const [planLeft, setPlanLeft] = useState(false);
   useEffect(() => { if (!chrome.focused) setPlanOpen(false); }, [chrome.focused]);
   // A chapter that failed to load while this tab was out of sight retries when it comes back.
   const retrySignal = useReaderRetrySignal(chrome.focused);
@@ -215,7 +218,8 @@ export default function ReaderScreen() {
   const record = completion.record;
   // 靈修 leaves with 2027's 答題 (光佑 2026-12-24): a member who has 答題 is asked nothing about it, and nothing of it is read or played.
   const { access } = useAccessSnapshot();
-  const devotionShown = !access.quiz;
+  // A member who joined without the code (after the launch) has neither.
+  const devotionShown = !access.quiz && access.joinState === 'legacy';
   const readerDevotion = useReaderDevotion({
     session: devotionShown && auth.status === 'signed-in' && session ? session : null,
     baseUrl: runtimeConfig({ QINGMU_API_BASE_URL: process.env.EXPO_PUBLIC_QINGMU_API_BASE_URL }).apiBaseUrl,
@@ -437,7 +441,7 @@ export default function ReaderScreen() {
           previousDate={previousDate}
           nextDate={nextDate}
           onSelectDate={setSelectedReadingDate}
-          onOpenReadingPlan={() => { chrome.showTools(); setPlanOpen(true); }}
+          onOpenReadingPlan={() => { chrome.showTools(); setPlanLeft(false); setPlanOpen(true); }}
           completed={completed}
           completionDisabled={completionDisabled}
           completionPending={completionPending}
@@ -447,10 +451,11 @@ export default function ReaderScreen() {
           quiz={quiz.view && (quiz.view.status !== 'none' || (day && selectedDate === taipeiDate())) ? { status: quiz.view.status, score: quiz.view.score, looking: quiz.looking, onPress: quiz.open } : null}
           readReferences={references.map(reference => completed || (memberId !== null && listenedChapters.dayListened(memberId, selectedDate, [reference])))}
           onUndo={requestUndo}
-          noPlanMessage={!day ? `這一天沒有排定讀經。${formatReadingDateLabel(selectedDate)}仍可自由閱讀。` : undefined}
-          statusMessage={syncError ? '同步遇到問題，完成狀態已保留；連線後會重試。' : completionPending ? '已記錄，等待同步。同步成功後才會顯示加分。' : undefined}
+          noPlanMessage={!day ? access.quiz && new Date(`${selectedDate}T12:00:00Z`).getUTCDay() === 0 ? '今天是主日，沒有排讀經。想讀哪一章都可以。' : `這一天沒有排定讀經。${formatReadingDateLabel(selectedDate)}仍可自由閱讀。` : undefined}
+          statusMessage={syncError ? '還沒送出去，連上網路會再送一次。' : completionPending ? '記下來了，連上網路就會送出。' : undefined}
           completionFeedback={<CompletionAwardFeedback
             event={readerDevotion.completionEvent ?? awardEvent}
+            leaf={!devotionShown}
             note={awardNote}
             onFinished={(operationId) => { setAwardNote(current => current?.operationId === operationId ? null : current); readerDevotion.clearCompletionFeedback(operationId); setAwardEvent(current => current?.operationId === operationId ? null : current); }}
           />}
@@ -461,7 +466,7 @@ export default function ReaderScreen() {
           accountEntry={<AccountEntryButton />}
           loginGate={auth.status === 'signed-in' ? undefined : <TodayAuthGate baseUrl={runtimeConfig({ QINGMU_API_BASE_URL: process.env.EXPO_PUBLIC_QINGMU_API_BASE_URL }).apiBaseUrl} />}
           updateBanner={<UpdateBanner />}
-          topNotice={<AppStoreMoveBanner platform={Platform.OS} />}
+          topNotice={<>{access.quiz && day && selectedDate < taipeiDate() ? <CatchUpBar date={selectedDate} onToday={() => { setPlanLeft(false); setSelectedReadingDate(taipeiDate()); }} onList={planLeft ? () => setPlanOpen(true) : undefined} /> : null}<AppStoreMoveBanner platform={Platform.OS} /></>}
           narrationSpeed={narrationSpeed}
           onSelectNarrationSpeed={(speed) => { if (isReaderSpeed(speed)) { setNarrationSpeed(speed); void speedStore.update(memberId, speed); } }}
           metadata={contentMetadata}
@@ -470,6 +475,6 @@ export default function ReaderScreen() {
     />
     <QuizGroupAsk quiz={quiz} />
     <QuizFormSheet quiz={quiz} />
-    <ReadingPlanSheet visible={planOpen && chrome.focused} onClose={() => setPlanOpen(false)} onSelectDate={setSelectedReadingDate} quizDays={access.quiz ? quizDays : undefined} since={since} />
+    <ReadingPlanSheet visible={planOpen && chrome.focused} onClose={() => setPlanOpen(false)} onSelectDate={(date, left) => { setPlanLeft(left); setSelectedReadingDate(date); }} startLeft={planLeft} quizDays={access.quiz ? quizDays : undefined} since={since} />
   </>);
 }

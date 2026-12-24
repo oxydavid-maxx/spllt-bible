@@ -18,7 +18,10 @@ import { theme } from './Theme';
 interface Props {
   visible: boolean;
   onClose: () => void;
-  onSelectDate: (date: string) => void;
+  /** `left`: chosen from 還沒做的, so the reader can offer the way back to it. */
+  onSelectDate: (date: string, left: boolean) => void;
+  /** Opens on 還沒做的. */
+  startLeft?: boolean;
   /** 答題 (光佑 2026-12-24): each open day's score, or that it is still to do. No button of its own: the row goes to that day. */
   quizDays?: Readonly<Record<string, { status: 'none' | 'open' | 'answered'; score: number | null }>>;
   /** The day this member joined: earlier days are nobody's missed days. */
@@ -34,7 +37,7 @@ export function ReadingPlanSheet({ visible, ...props }: Props) {
   return visible ? <OpenReadingPlanSheet {...props} /> : null;
 }
 
-function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, since = '' }: Omit<Props, 'visible'>) {
+function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, since = '', startLeft = false }: Omit<Props, 'visible'>) {
   const auth = useAuthSnapshot();
   const session = auth.status === 'signed-in' ? auth.session : null;
   const ownerKey = JSON.stringify([session?.memberId, session?.sessionToken, auth.epoch]);
@@ -145,7 +148,7 @@ function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, since = '' }: O
   });
   // 還沒做的: every day up to today with something left, reading or 答題 (光佑 2026-12-24).
   const quizOn = quizDays !== undefined;
-  const [onlyLeft, setOnlyLeft] = useState(false);
+  const [onlyLeft, setOnlyLeft] = useState(startLeft);
   const leftOn = (day: { date: string; completed: boolean }) => day.date <= today && day.date >= since && (!day.completed || quizDays?.[day.date]?.status === 'open');
   const left = days.filter(leftOn);
   const listed = quizOn && onlyLeft ? left : days;
@@ -168,6 +171,7 @@ function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, since = '' }: O
           {visible.loading ? <Text style={styles.notice}>正在更新完成記錄…</Text> : visible.offline ? <Text style={styles.notice}>尚未連上更新，先顯示這支手機的完成記錄。</Text> : null}
           {quizOn ? <View accessibilityRole="tablist" style={styles.tabs}>{([[false, '全部'], [true, `還沒做的 (${left.length})`]] as const).map(([value, label]) =>
             <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: onlyLeft === value }} onPress={() => setOnlyLeft(value)} style={[styles.tab, onlyLeft === value && styles.tabOn]}><Text style={[styles.tabText, onlyLeft === value && styles.tabTextOn]}>{label}</Text></Pressable>)}</View> : null}
+          {quizOn ? <Text style={styles.legend}>✓ 讀完了　右邊的數字：答題幾分</Text> : null}
           <ScrollView ref={scroll} style={styles.list} onLayout={event => { viewportHeight.current = event.nativeEvent.layout.height; scrollToToday(); }} onContentSizeChange={(_width, height) => { contentHeight.current = height; scrollToToday(); }}>
             {listed.length === 0 ? <Text style={styles.allDone}>都做完了。</Text> : null}
             {listed.flatMap((day, index) => {
@@ -180,7 +184,7 @@ function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, since = '' }: O
               return [
                 ...(index === 0 || listed[index - 1].date.slice(0, 7) !== month ? [<Text key={month} accessibilityRole="header" style={styles.month}>{`${Number(month.slice(5))} 月`}</Text>] : []),
                 <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={spoken} onLayout={day.date === targetDate ? event => { targetY.current = event.nativeEvent.layout.y; scrollToToday(); } : undefined}
-                  onPress={() => { if (!closing.current) { onClose(); onSelectDate(day.date); } }} style={[styles.row, isToday && styles.today]}>
+                  onPress={() => { if (!closing.current) { onClose(); onSelectDate(day.date, quizOn && onlyLeft); } }} style={[styles.row, isToday && styles.today]}>
                   <Text style={[styles.date, isToday && styles.todayText]}>{isToday ? '今天' : formatReadingDateWithWeekday(day.date)}</Text>
                   <Text style={[styles.passages, isToday && styles.todayText]}>{passages}{day.completed ? <Text style={styles.read}>{' ✓'}</Text> : null}</Text>
                   {missing ? <Text style={styles.missing}>{missing}</Text> : null}
@@ -206,7 +210,7 @@ const styles = StyleSheet.create({
   closeText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '800' },
   subtitle: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.sm },
   tabs: { flexDirection: 'row', marginHorizontal: theme.spacing.md, marginBottom: theme.spacing.sm, padding: 3, borderRadius: 12, borderWidth: 1, borderColor: theme.colors.border }, tab: { flex: 1, minHeight: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center' }, tabOn: { backgroundColor: theme.colors.primarySoft }, tabText: { color: theme.colors.muted, fontSize: 15, fontWeight: '700' }, tabTextOn: { color: theme.colors.primaryText, fontWeight: '800' },
-  allDone: { color: theme.colors.muted, fontSize: 16, textAlign: 'center', padding: theme.spacing.xl }, read: { color: theme.colors.primaryText, fontWeight: '800' }, missing: { color: theme.colors.muted, fontSize: 14, fontWeight: '600' },
+  legend: { color: theme.colors.muted, fontSize: 14, paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.xs }, allDone: { color: theme.colors.muted, fontSize: 16, textAlign: 'center', padding: theme.spacing.xl }, read: { color: theme.colors.primaryText, fontWeight: '800' }, missing: { color: theme.colors.muted, fontSize: 14, fontWeight: '600' },
   score: { width: 34, height: 30, borderRadius: 8, borderWidth: 1.6, borderColor: theme.colors.borderStrong, alignItems: 'center', justifyContent: 'center' }, scoreDone: { backgroundColor: theme.colors.primarySoft, borderColor: theme.colors.primarySoft }, scoreText: { color: theme.colors.ink, fontSize: 16, fontWeight: '800' }, noScore: { width: 34 },
   notice: { color: theme.colors.muted, fontSize: theme.type.caption.size, paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.xs },
   list: { flex: 1, minHeight: 0, borderTopWidth: theme.control.hairline, borderTopColor: theme.colors.border },

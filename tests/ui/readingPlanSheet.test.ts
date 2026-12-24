@@ -115,7 +115,7 @@ describe('the full reading plan shared by both entry points', () => {
     await mount();
     act(() => row('2026-10-15').props.onPress());
     expect(onClose).toHaveBeenCalledOnce();
-    expect(onSelectDate).toHaveBeenCalledExactlyOnceWith('2026-10-15');
+    expect(onSelectDate).toHaveBeenCalledExactlyOnceWith('2026-10-15', false);
   });
 
   it('follows a header drag and dismisses once after the slide finishes, without selecting a date', async () => {

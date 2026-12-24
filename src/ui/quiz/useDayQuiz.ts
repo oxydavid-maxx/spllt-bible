@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
-import type { QuizLinkView, QuizYear } from '../../domain/quiz';
+import { shortDateLabel, type QuizLinkView, type QuizYear } from '../../domain/quiz';
 import { isAppHidden, subscribeAppActive } from '../../services/appVisibility';
 import type { QuizClient } from '../../services/quizClient';
+import { getAuthSnapshot } from '../../services/authSession';
+import { keepScorePage, scorePageOf } from '../../services/scorePages';
 import { useAccessSnapshot, useQuizClient } from './accessStore';
 
 /**
@@ -17,15 +19,20 @@ import { useAccessSnapshot, useQuizClient } from './accessStore';
  * in next, is dropped and opens nothing.
  */
 export const CHECK_AGAIN_MS = [20_000, 25_000, 30_000];
+const memberOf = () => getAuthSnapshot().session?.memberId ?? '';
 const NOT_YET = '今天的題目還沒放上來，晚一點再來看看。';
-const UNREAD = '沒有連上，請檢查網路再試一次。';
+const UNREAD = '沒有連上，請檢查網路。';
+/** iPhone: the browser cannot come up from a sheet that is on its way down. */
+export const SHEET_AWAY_MS = 700;
 interface Kept { client: QuizClient; link: QuizLinkView }
 
 export interface DayQuiz {
   view: QuizLinkView | null;
   open(): void;
-  /** The form on screen now; `who` is what was filled in. */
-  form: { client: QuizClient; date: string; url: string; browserUrl: string; who: string } | null;
+  /** The form on screen now; `who` is what was filled in; `answered` when it is the score page of a day already answered. */
+  form: { client: QuizClient; date: string; url: string; browserUrl: string; who: string; answered: boolean } | null;
+  /** The page with the points and the right answers, kept on this phone to look at again. */
+  keepScore(date: string, url: string): void;
   closeForm(sent: boolean): void;
   /** Google wants a sign-in, or its page did not come: the same form in the phone's browser. */
   openInBrowser(): void;
@@ -108,15 +115,26 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
   const show = useCallback((asked: QuizClient, link: QuizLinkView) => {
     if (!mine(asked)) return;
     if (!link.url) { Alert.alert('答題', NOT_YET); return; }
+    // Answered once a day: tapping the score shows the same page again, never an empty form.
+    if (link.status === 'answered') {
+      const said = `${shortDateLabel(link.date)} 答過了${link.score === null ? '，分數還沒讀到。' : `，${link.score} 分。`}`;
+      void scorePageOf(memberOf(), link.date).then((url) => {
+        if (!mine(asked)) return;
+        if (url) setForm({ client: asked, date: link.date, url, browserUrl: url, who: '', answered: true }); else Alert.alert('答題', said);
+      });
+      return;
+    }
     if (link.needsGroup) { setAsk({ client: asked, date: link.date }); return; }
     const url = (done.current(link.date) && link.readUrl) || link.url;
-    if (!link.signIn) { setForm({ client: asked, date: link.date, url, browserUrl: url, who: link.who }); return; }
+    if (!link.signIn) { setForm({ client: asked, date: link.date, url, browserUrl: url, who: link.who, answered: false }); return; }
     browse(asked, link.date, url);
   }, [browse, mine]);
+  const retry = useRef<(day: string) => void>(() => undefined);
   const openDate = useCallback((day: string) => {
     const asked = live.current.client;
-    if (asked) asked.getLink(day).then((link) => { keep(asked, link); show(asked, link); }).catch(() => { if (mine(asked)) Alert.alert('答題', UNREAD); });
+    if (asked) asked.getLink(day).then((link) => { keep(asked, link); show(asked, link); }).catch(() => { if (mine(asked)) Alert.alert('答題', UNREAD, [{ text: '好', style: 'cancel' }, { text: '再試一次', onPress: () => retry.current(day) }]); });
   }, [keep, mine, show]);
+  retry.current = openDate;
 
   const view = kept && kept.client === client && kept.link.date === date ? kept.link : null;
   return {
@@ -126,7 +144,13 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
     form: form && form.client === client ? form : null,
     // Sent: look for the score now. Closed without sending: nothing to look for.
     closeForm: (sent) => { setForm(null); if (sent && form) check(form.client, form.date); },
-    openInBrowser: () => { if (!form) return; setForm(null); browse(form.client, form.date, form.browserUrl); },
+    openInBrowser: () => {
+      if (!form) return;
+      const go = () => browse(form.client, form.date, form.browserUrl);
+      setForm(null);
+      if (Platform.OS === 'ios') setTimeout(() => { if (mine(form.client)) go(); }, SHEET_AWAY_MS); else go();
+    },
+    keepScore: (day, url) => { void keepScorePage(memberOf(), day, url); },
     answerAsk: (chosen) => { setAsk(null); if (chosen && ask) openDate(ask.date); },
     open: () => { if (client && view?.url) show(client, view); else openDate(date); },
     openAfterReading: () => {

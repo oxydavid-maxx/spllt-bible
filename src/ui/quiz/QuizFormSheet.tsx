@@ -1,44 +1,49 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { shortDateLabel } from '../../domain/quiz';
 import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
-import { FORM_PAGE_SCRIPT, readFormPageEvent } from './formPageScript';
+import { FORM_PAGE_SCRIPT, readFormPageEvent, readScorePage } from './formPageScript';
 import type { DayQuiz } from './useDayQuiz';
 
 /** Waits this long for a first sign of the page before offering the browser. */
 export const FORM_PAGE_WAIT_MS = 15_000;
 
 /** The church's form inside the app: its own page, a bar above it, and 回到讀經 once it is sent (光佑 2026-12-24). */
-export function QuizFormSheet({ quiz }: { quiz: Pick<DayQuiz, 'form' | 'closeForm' | 'openInBrowser'> }) {
-  const { form, closeForm, openInBrowser } = quiz;
+export function QuizFormSheet({ quiz }: { quiz: Pick<DayQuiz, 'form' | 'closeForm' | 'openInBrowser' | 'keepScore'> }) {
+  const { form, closeForm, openInBrowser, keepScore } = quiz;
+  // Android's back button and gesture reach a Modal only through onRequestClose.
+  const back = useRef<() => void>(() => undefined);
   useAutoUpdateHold(form !== null, '正在答題');
   if (!form) return null;
-  return <Modal visible animationType="slide" onRequestClose={() => undefined} statusBarTranslucent><SafeAreaProvider><OpenForm key={`${form.date}:${form.url}`} form={form} close={closeForm} openInBrowser={openInBrowser} /></SafeAreaProvider></Modal>;
+  return <Modal visible animationType="slide" onRequestClose={() => back.current()} statusBarTranslucent><SafeAreaProvider><OpenForm key={`${form.date}:${form.url}`} form={form} close={closeForm} openInBrowser={openInBrowser} keepScore={keepScore} back={back} /></SafeAreaProvider></Modal>;
 }
 
 /** Loaded with the first form, not with the app. */
 const webView = () => (require('@expo/dom-webview') as typeof import('@expo/dom-webview')).DomWebView;
 
-function OpenForm({ form, close, openInBrowser }: { form: NonNullable<DayQuiz['form']>; close: DayQuiz['closeForm']; openInBrowser: () => void }) {
+function OpenForm({ form, close, openInBrowser, keepScore, back }: { form: NonNullable<DayQuiz['form']>; close: DayQuiz['closeForm']; openInBrowser: () => void; keepScore: DayQuiz['keepScore']; back: { current: () => void } }) {
   const [DomWebView] = useState(() => webView());
   const [shown, setShown] = useState(false);
   const [slow, setSlow] = useState(false);
-  const [sent, setSent] = useState(false);
+  // Looking at an answered day again: its score page, nothing to send.
+  const [sent, setSent] = useState(form.answered);
   const touched = useRef(false), sentRef = useRef(false);
   useEffect(() => { if (shown) return; const timer = setTimeout(() => setSlow(true), FORM_PAGE_WAIT_MS); return () => clearTimeout(timer); }, [shown]);
   const leave = useCallback(() => {
     if (sentRef.current || !touched.current) { close(sentRef.current); return; }
     Alert.alert('還沒送出', '現在離開，這次選的答案不會留下來。', [{ text: '先離開', style: 'destructive', onPress: () => close(false) }, { text: '繼續答', style: 'cancel' }]);
   }, [close]);
-  useEffect(() => { const back = BackHandler.addEventListener('hardwareBackPress', () => { leave(); return true; }); return () => back.remove(); }, [leave]);
+  back.current = leave;
   const onMessage = (event: { nativeEvent: { data: string } }) => {
     const what = readFormPageEvent(event.nativeEvent.data);
     if (what === 'signin') { openInBrowser(); return; }
     if (what === 'touched') touched.current = true;
-    if (what === 'submitted' || what === 'score') { sentRef.current = true; setSent(true); }
+    const page = readScorePage(event.nativeEvent.data);
+    if (page && !form.answered) keepScore(form.date, page);
+    if (!form.answered && (what === 'submitted' || what === 'score')) { sentRef.current = true; setSent(true); }
     if (what) { setShown(true); setSlow(false); }
   };
   return <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.screen}>
@@ -56,7 +61,7 @@ function OpenForm({ form, close, openInBrowser }: { form: NonNullable<DayQuiz['f
           : <><ActivityIndicator color={theme.colors.primary} /><Text style={styles.waitText}>正在打開教會的表單…</Text></>}
       </View>}
     </View>
-    {sent ? <View style={styles.foot}><Pressable accessibilityRole="button" accessibilityLabel="回到讀經" onPress={() => close(true)} style={styles.done}><Text style={styles.doneText}>回到讀經</Text></Pressable></View> : null}
+    {sent ? <View style={styles.foot}><Pressable accessibilityRole="button" accessibilityLabel="回到讀經" onPress={leave} style={styles.done}><Text style={styles.doneText}>回到讀經</Text></Pressable></View> : null}
   </SafeAreaView>;
 }
 

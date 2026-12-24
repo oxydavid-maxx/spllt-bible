@@ -54,7 +54,7 @@ describe('native gamification adapters', () => {
     const renderer = await scanner(client);
     await act(async () => { renderer.root.findByType('CameraView' as any).props.onBarcodeScanned({ data: 'https://not-qingmu.invalid' }); });
     expect(client.claimFriendQr).not.toHaveBeenCalled();
-    expect(alerts(renderer)).toContain('這不是青牧好友碼');
+    expect(alerts(renderer)).toContain('這不是好友的 QR code');
   });
   it('shows a rejected or expired claim in the scanner pane', async () => {
     const failure = new GamificationApiError('FRIEND_QR_EXPIRED', false, 409);

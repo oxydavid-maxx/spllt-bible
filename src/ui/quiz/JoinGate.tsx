@@ -7,7 +7,7 @@ import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
 import { useAuthSnapshot } from '../../services/authSession';
 import { QuizApiError } from '../../services/quizClient';
-import { SMALL_GROUPS } from '../../domain/quiz';
+import { groupLabel, SMALL_GROUPS } from '../../domain/quiz';
 import { GroupPicker } from './GroupPicker';
 import { useMemberAccess } from './accessStore';
 
@@ -40,7 +40,7 @@ export function JoinGate() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The same list as 我的帳戶 (光佑 2026-12-13): the built-in one at once, the latest form's when the server sends it.
-  const [groupOptions, setGroupOptions] = useState<readonly string[]>(SMALL_GROUPS);
+  const [groupOptions, setGroupOptions] = useState<readonly string[]>(() => [...new Set(SMALL_GROUPS.map(groupLabel))]);
   const client = access.client;
   useEffect(() => {
     if (!client) return;

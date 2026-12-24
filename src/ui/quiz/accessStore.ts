@@ -4,6 +4,7 @@ import { runtimeConfig } from '../../config/runtime';
 import { registerAuthLifecycleListener, useAuthSnapshot } from '../../services/authSession';
 import { createQuizClient, type QuizClient } from '../../services/quizClient';
 import { failedAccessStatus, LEGACY_ACCESS, readMemberAccess, type AccessStatus, type MemberAccess } from '../../domain/quiz';
+import { tellMemberAnswers } from '../../services/memberAnswers';
 export type { AccessStatus };
 
 /**
@@ -40,6 +41,7 @@ let pending: string | null = null;
 /** The key whose access is known, from the server or from what this phone remembered. */
 let known: string | null = null;
 const listeners = new Set<() => void>();
+tellMemberAnswers(() => snapshot.access.quiz);
 const publish = (next: AccessSnapshot) => { snapshot = Object.freeze(next); listeners.forEach((listener) => listener()); };
 
 const KEY_PREFIX = 'qingmu.access.v1.';
