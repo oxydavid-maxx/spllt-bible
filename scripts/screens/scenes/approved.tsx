@@ -57,7 +57,7 @@ const points = (month: string): QuizPointsMonth => ({
   days: Object.fromEntries(dates.filter((date) => date.startsWith(month)).map((date) => { const own = page === 'd12' ? undefined : mine.find((day) => day.date === date); return [date, own ? { status: 'answered', score: own.points } : { status: 'open', score: null }]; })),
   myPoints: page === 'd12' ? 0 : total(mine), groupPoints: total(group), trend: { mine: page === 'd12' ? [] : mine, group }, church: dates.filter((date) => date.startsWith(month)).map((date) => ({ date, people: next(96, 129) })),
   people: { total: 214, trend: dates.map((date, i) => ({ date, people: Math.min(214, Math.round(126 + 88 * (1 - Math.exp(-i / 9)))) })), months: [{ month: '2027-01', people: 208 }, { month: '2027-02', people: 205 }] },
-  leaves: { mine: 38, group: 165 }, forest: { points: [900, 2100, 400, 1500, 3100, 700, 1200, 250, 1800, 950, 2539, 300, 150, 600, 420, 1300, 800, 2200, 500, 1000, 1600, 350, 720, 980, 1450, 260, 7598], mine: 10 },
+  leaves: { mine: 38, group: 165 }, forest: { points: [900, 2100, 400, 1500, 3100, 700, 1200, 250, 1800, 950, 2539, 300, 150, 600, 420, 1300, 800, 2200, 500, 1000, 1600, 350, 720, 980, 1450, 260, 7598], mine: 10, kinds: [] },
   reading: { myPoints: 0, groupPoints: 0, days: {}, devotions: 0 },
 });
 const client = { getPoints: async (month: string) => points(month) };

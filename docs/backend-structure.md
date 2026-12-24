@@ -110,7 +110,7 @@
 | `church_forms` | 教會每天的表單：日期、作答網址、預填網址、小組選項、何時開放；`quizResponses.ts` | `quizResponses.ts` 同步、LINE 連結 | `quizResponses.ts`；`quiz.ts` 的小組選項 | 公共內容保留 (不含會員 ID) |
 | `church_answers` | 每份回覆的姓名、小組、分數、時間 (不存每一題的答案)；`quizResponses.ts` | `quizResponses.ts` 同步 | `quizResponses.ts` | 是教會表單的副本，不是 App 會員資料；教會在表單上刪掉，凌晨重讀時這裡也刪 |
 | `church_posts` | LINE 公布欄貼過的表單作答網址和時間，不存訊息內容；`quizResponses.ts` | `http.ts` 收 LINE | `quizResponses.ts` | 不含會員資料，保留 |
-| `church_facts` | 森林排樹用的隨機字串，讓順序看不出是哪一組；`quizResponses.ts` | `quizResponses.ts` | `quizResponses.ts` | 不含會員資料，保留 |
+| `church_facts` | 森林排樹用的隨機字串，讓順序看不出是哪一組；`tree:<小組>` 是抽到的樹種；`quizResponses.ts` | `quizResponses.ts` | `quizResponses.ts` | 不含會員資料，保留 |
 | `tester_retakes` | 測試者「再答一次」：那一天、那個人在這個時間以前的答案不算 (2027 起不能用)；`quizResponses.ts` | `routes.ts` (`/api/quiz/link/retake`) | `quizResponses.ts` | 跟帳號一起刪。要刪這張表，先拿掉 `quizResponses.ts` 讀它的兩處；刪了以後 2026 年 12 月會算回第一次的答案 |
 | `answer_reminders` | 會員有沒有關掉「答題提醒」；`answerPush.ts` | `routes.ts` (`/api/me/answer-reminder`) | `answerPush.ts` | 跟帳號一起刪 |
 | `answer_pushes` | 哪一天已經通知過「今日答題已開放」；`answerPush.ts` | `answerPush.ts` | `answerPush.ts` | 不含會員資料，保留 |
