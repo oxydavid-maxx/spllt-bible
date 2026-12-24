@@ -95,7 +95,8 @@ const Month = memo(function Month({ month, today, who, view, failed, onMonth, on
     <View style={styles.week}>{WEEK.map((name) => <Text key={name} style={styles.weekday}>{name}</Text>)}</View>
     {weeks.map((week, index) => <View key={index} style={styles.week}>{week.map((cell, column) => cell === null ? <View key={column} style={styles.blank} /> :
       <Pressable key={cell.date} disabled={!cell.canOpen} accessibilityRole={cell.canOpen ? 'button' : 'text'} accessibilityLabel={cell.label} onPress={() => onOpenDay(cell.date)}
-        style={[styles.cell, cell.state === 'done' ? styles.done : cell.state === 'open' ? styles.open : styles.idle, cell.date === today && styles.today]}>
+        style={[styles.cell, cell.state === 'done' ? styles.done : cell.state === 'open' ? styles.open : styles.idle]}>
+        {cell.date === today ? <View pointerEvents="none" style={styles.today} /> : null}
         <Text style={styles.day}>{cell.day}</Text>
         {cell.mark === 'check' ? <MaterialCommunityIcons name="check" size={16} color={theme.colors.ink} /> : cell.mark ? <Text numberOfLines={1} style={styles.mark}>{cell.mark}</Text> : <View style={styles.noMark} />}
       </Pressable>)}</View>)}
@@ -118,7 +119,7 @@ const Grown = memo(function Grown({ view, who, onExport }: { view: QuizPointsMon
 });
 
 const Step = ({ label, icon, disabled = false, onPress }: { label: string; icon: 'chevron-left' | 'chevron-right'; disabled?: boolean; onPress: () => void }) =>
-  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={6} style={[styles.step, disabled && styles.stepOff]}><MaterialCommunityIcons name={icon} size={24} color={theme.colors.primaryText} /></Pressable>;
+  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={6} style={[styles.step, disabled && styles.stepOff]}><MaterialCommunityIcons name={icon} size={18} color={theme.colors.primaryText} /></Pressable>;
 
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: theme.colors.background },
@@ -129,14 +130,14 @@ const styles = StyleSheet.create({
   card: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, paddingVertical: theme.spacing.sm, paddingHorizontal: theme.spacing.md, gap: theme.spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
   total: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 7 }, totalLabel: { color: theme.colors.ink, fontSize: 15, fontWeight: '700' },
-  totalValue: { flexShrink: 1, color: theme.colors.primaryText, fontSize: 34, lineHeight: 42, fontWeight: '800' }, totalUnit: { fontSize: 16 },
-  empty: { color: theme.colors.muted, fontSize: 16, lineHeight: 25, textAlign: 'center', paddingVertical: 34 },
+  totalValue: { flexShrink: 1, color: theme.colors.primaryText, fontSize: 34, lineHeight: 38, fontWeight: '800' }, totalUnit: { fontSize: 16 },
+  empty: { color: theme.colors.muted, fontSize: 16, lineHeight: 25, textAlign: 'center', paddingVertical: 22 },
   title: { flexShrink: 1, color: theme.colors.primaryText, fontSize: 18, fontWeight: '800' }, link: { minHeight: 32, justifyContent: 'center' }, linkText: { color: theme.colors.primaryText, fontSize: 15, fontWeight: '800' },
   steps: { flexDirection: 'row', gap: theme.spacing.sm }, step: { width: 38, height: 34, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }, stepOff: { opacity: 0.35 },
   week: { flexDirection: 'row', gap: 4 }, weekday: { flex: 1, textAlign: 'center', color: theme.colors.muted, fontSize: 12 }, blank: { flex: 1 },
   cell: { flex: 1, height: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 1.6, borderColor: 'transparent' },
-  done: { backgroundColor: theme.colors.primarySoft }, open: { backgroundColor: theme.colors.white, borderColor: theme.colors.borderStrong }, idle: { backgroundColor: theme.colors.surfaceMuted }, today: { borderColor: theme.colors.ink, borderWidth: 2.4 },
+  done: { backgroundColor: theme.colors.primarySoft }, open: { backgroundColor: theme.colors.white, borderColor: theme.colors.borderStrong }, idle: { backgroundColor: theme.colors.surfaceMuted }, today: { position: 'absolute', top: -4, right: -4, bottom: -4, left: -4, borderRadius: 12, borderColor: theme.colors.ink, borderWidth: 2.5 },
   day: { color: theme.colors.muted, fontSize: 10, lineHeight: 12 }, mark: { color: theme.colors.ink, fontSize: 15, lineHeight: 19, fontWeight: '800' }, noMark: { height: 19 },
-  legend: { color: theme.colors.muted, fontSize: 13, lineHeight: 19, paddingTop: 2 },
+  legend: { color: theme.colors.muted, fontSize: 13, lineHeight: 20, paddingTop: 5 },
   keys: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 2 }, keyDone: { width: 13, height: 13, borderRadius: 4, backgroundColor: theme.colors.primarySoft }, keyOpen: { width: 13, height: 13, borderRadius: 4, marginLeft: 9, borderWidth: 1.4, borderColor: theme.colors.borderStrong },
 });

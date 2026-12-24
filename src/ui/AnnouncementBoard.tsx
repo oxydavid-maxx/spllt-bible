@@ -26,7 +26,7 @@ export interface AnnouncementBoardProps {
 }
 
 function TextLink({ link, onOpen, last }: { link: BoardLink; onOpen: (url: string) => void; last?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={link.label} onPress={() => onOpen(link.url)} style={[styles.textLink, last && styles.textLinkLast]}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={link.label} hitSlop={9} onPress={() => onOpen(link.url)} style={[styles.textLink, last && styles.textLinkLast]}>
     <Text style={styles.textLinkText}>{`${link.label} ›`}</Text>
   </Pressable>;
 }
@@ -153,7 +153,7 @@ export function AnnouncementBoard({ announcement, status = 'fresh', onRetry, onO
 const styles = StyleSheet.create({
   page: { paddingHorizontal: 12, paddingTop: 0, gap: 8, paddingBottom: theme.spacing.xl },
   card: { backgroundColor: theme.colors.surface, borderRadius: 14, padding: 14, gap: theme.spacing.xxs },
-  nextCard: { flexDirection: 'row', gap: theme.spacing.md, backgroundColor: theme.colors.surface, borderRadius: 14, padding: 14 },
+  nextCard: { flexDirection: 'row', gap: theme.spacing.md, backgroundColor: theme.colors.surface, borderRadius: 14, paddingHorizontal: 14, paddingTop: 9, paddingBottom: 14 },
   nextCardDay: { flexDirection: 'column', gap: theme.spacing.md },
   dayHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
   dayTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   compactTitle: { flexShrink: 1, color: theme.colors.muted, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
   spacer: { flex: 1 },
   textLinks: { flexDirection: 'row', flexWrap: 'wrap' },
-  textLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 14 },
+  textLink: { minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 14 },
   textLinkLast: { paddingRight: 0 },
   textLinkText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '800' },
   standing: { color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },

@@ -16,7 +16,7 @@ export function FriendScore({ friend, today, failed = false, onRetry }: { friend
 }
 const styles = StyleSheet.create({
   retry: { minHeight: 48, alignItems: 'center', justifyContent: 'center' }, retryText: { color: theme.colors.primaryText, fontSize: 16, fontWeight: '800' },
-  card: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, padding: theme.spacing.md, gap: theme.spacing.xs },
-  total: { color: theme.colors.primaryText, fontSize: 34, lineHeight: 42, fontWeight: '800' }, unit: { fontSize: 16 },
+  card: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, paddingHorizontal: 12, paddingVertical: 8, gap: 0 },
+  total: { color: theme.colors.primaryText, fontSize: 34, lineHeight: 38, fontWeight: '800' }, unit: { fontSize: 16 },
   empty: { color: theme.colors.muted, fontSize: 16, textAlign: 'center', paddingVertical: theme.spacing.xl },
 });

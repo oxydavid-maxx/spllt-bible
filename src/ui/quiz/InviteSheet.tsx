@@ -72,5 +72,5 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: theme.colors.background, paddingHorizontal: 12, paddingTop: 8, gap: 8 },
   row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderRadius: 14, backgroundColor: theme.colors.surface, padding: 14 }, rowText: { flex: 1, color: theme.colors.ink, fontSize: 17, fontWeight: '800' }, rowGo: { color: theme.colors.primaryText, fontSize: 16, fontWeight: '800' },
   card: { backgroundColor: theme.colors.surface, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, gap: 4 }, head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, cardTitle: { color: theme.colors.primaryText, fontSize: 18, fontWeight: '800' },
-  export: { minHeight: 32, flexDirection: 'row', alignItems: 'center' }, exportText: { color: theme.colors.primaryText, fontSize: 15, fontWeight: '800' }, note: { color: theme.colors.muted, fontSize: 13, lineHeight: 19 },
+  export: { minHeight: 32, flexDirection: 'row', alignItems: 'center' }, exportText: { color: theme.colors.primaryText, fontSize: 15, fontWeight: '800' }, note: { color: theme.colors.muted, fontSize: 13, lineHeight: 20, paddingTop: 5, paddingBottom: 4 },
 });

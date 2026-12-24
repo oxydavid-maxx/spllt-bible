@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { createGamificationApiClient, PersonListItem } from '../../services/gamificationApiClient';
 import { PageHeader } from '../PageHeader';
+import { Dots } from '../devotion/glyphs';
 import { theme } from '../Theme';
 import { FriendQrPanel } from './FriendQrPanel';
 import { PeopleList } from './PeopleList';
@@ -11,7 +12,7 @@ import { PeopleList } from './PeopleList';
 export function FriendsPage({ people, scores, added, selected, error, onBack, onAdd, onSelect, onRemove, children }: { people: PersonListItem[]; scores: Readonly<Record<string, number>>; /** Just added: said once, and first in the list. */ added: string | null; selected: string | null; error: string | null; onBack: () => void; onAdd: () => void; onSelect: (person: PersonListItem) => void; onRemove: () => void; /** The chosen friend's own numbers. */ children: ReactNode }) {
   const nameOf = (memberId: string | null) => people.find((person) => person.memberId === memberId)?.displayName ?? '';
   return <SafeAreaView edges={['top']} style={styles.page}>
-    {selected !== null ? <PageHeader title={nameOf(selected)} onBack={onBack} right={<Pressable accessibilityRole="button" accessibilityLabel="移除好友" onPress={onRemove} style={styles.menu}><Text style={styles.menuText}>⋯</Text></Pressable>} />
+    {selected !== null ? <PageHeader title={nameOf(selected)} onBack={onBack} right={<Pressable accessibilityRole="button" accessibilityLabel="移除好友" onPress={onRemove} style={styles.menu}><Dots size={5} gap={13} /></Pressable>} />
       : <PageHeader title="好友" onBack={onBack} right={<Pressable accessibilityRole="button" accessibilityLabel="加好友" onPress={onAdd} style={styles.add}><Text style={styles.addText}>＋ 加好友</Text></Pressable>} />}
     <View style={[styles.body, styles.pad]}>
       {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
@@ -41,11 +42,11 @@ export function ScanPage({ onBack, children }: { onBack: () => void; children: R
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: theme.colors.surface }, body: { flex: 1, backgroundColor: theme.colors.background }, pad: { paddingHorizontal: 12, paddingTop: 8, gap: 8 },
-  menu: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }, menuText: { color: theme.colors.ink, fontSize: 32, lineHeight: 36, fontWeight: '800' },
+  menu: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   add: { minHeight: 36, justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: 20, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface }, addText: { color: theme.colors.primaryText, fontSize: 15, fontWeight: '800' },
   error: { color: theme.colors.danger, fontSize: 15, lineHeight: 21 },
   added: { alignSelf: 'stretch', color: theme.colors.primaryText, backgroundColor: `${theme.colors.primarySoft}70`, borderRadius: 12, overflow: 'hidden', fontSize: 16, fontWeight: '700', padding: 12, textAlign: 'center' }, left: { textAlign: 'left' },
   card: { alignItems: 'center', gap: 6, paddingVertical: 22, paddingHorizontal: 16, borderRadius: 14, backgroundColor: theme.colors.surface }, cardTitle: { color: theme.colors.ink, fontSize: 19, fontWeight: '800' }, hint: { color: theme.colors.muted, fontSize: 15 },
   big: { height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary }, bigText: { color: theme.colors.white, fontSize: 18, fontWeight: '800' },
-  dark: { flex: 1, backgroundColor: '#1D1D1D' }, darkBar: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 }, darkBack: { width: 32, minHeight: 48, alignItems: 'center', justifyContent: 'center' }, darkTitle: { color: theme.colors.white, fontSize: 19, fontWeight: '700' }, scan: { paddingTop: 70, paddingHorizontal: 24 }, scanHint: { color: theme.colors.white, fontSize: 17, textAlign: 'center', marginTop: 30 },
+  dark: { flex: 1, backgroundColor: '#1D1D1D' }, darkBar: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 5 }, darkBack: { width: 32, minHeight: 48, alignItems: 'center', justifyContent: 'center' }, darkTitle: { color: theme.colors.white, fontSize: 19, fontWeight: '700' }, scan: { paddingTop: 70, paddingHorizontal: 24 }, scanHint: { color: theme.colors.white, fontSize: 17, textAlign: 'center', marginTop: 30 },
 });

@@ -8,7 +8,7 @@ import { theme } from './Theme';
 // so a time can no longer be typed and then lost on back navigation.
 
 export const MINUTE_STEP = 5;
-export const ITEM_HEIGHT = 44;
+export const ITEM_HEIGHT = 39;
 const VISIBLE_ROWS = 3;
 const HOURS = Array.from({ length: 24 }, (_, index) => index);
 const MINUTES = Array.from({ length: 60 / MINUTE_STEP }, (_, index) => index * MINUTE_STEP);
@@ -101,7 +101,7 @@ export function TimeWheelPicker({ value, onChange, accessibilityLabel = '每日�
 const styles = StyleSheet.create({
   picker: { height: ITEM_HEIGHT * VISIBLE_ROWS, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: theme.spacing.sm, borderRadius: theme.radius.button, backgroundColor: theme.colors.surfaceMuted, overflow: 'hidden' },
   band: { position: 'absolute', left: theme.spacing.md, right: theme.spacing.md, top: ITEM_HEIGHT, height: ITEM_HEIGHT, borderRadius: theme.radius.chip, backgroundColor: `${theme.colors.primarySoft}70` },
-  wheel: { width: 72, height: ITEM_HEIGHT * VISIBLE_ROWS },
+  wheel: { width: 63, height: ITEM_HEIGHT * VISIBLE_ROWS },
   item: { height: ITEM_HEIGHT, alignItems: 'center', justifyContent: 'center' },
   itemText: { color: theme.colors.ink, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
   itemTextSelected: { color: theme.colors.primaryDeep, fontSize: 26, fontWeight: '800' },

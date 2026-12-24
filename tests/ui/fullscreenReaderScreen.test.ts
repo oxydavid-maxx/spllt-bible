@@ -112,7 +112,7 @@ describe('approved fullscreen Reader assembled entry', () => {
   });
   it('passes the overlay room to the reader canvas', () => {
     const script = all('BibleReader')[0].props.dom.injectedJavaScript as string;
-    expect(script).toContain('padding: 132px 16px 209px !important');
+    expect(script).toContain('padding: 123px 16px 206px !important');
   });
   it('never changes the reader page script across collapse and reveal, even while the system bars come back', () => {
     // The DOM WebView reloads the whole page (back to the chapter top) whenever this script changes.

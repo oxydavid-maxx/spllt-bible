@@ -190,8 +190,8 @@ describe('fullscreen reader layout and chrome', () => {
     expect(siblings.indexOf(surface())).toBeLessThan(siblings.indexOf(header));
     const dateRow = all('View').find(node => node.props.accessibilityLabel === '閱讀日期工具列')!;
     const chipsRow = all('View').find(node => node.props.accessibilityLabel === '今日讀經章節')!;
-    expect(styleOf(dateRow)).toMatchObject({ minHeight: 48 });
-    expect(styleOf(chipsRow)).toMatchObject({ minHeight: 48 });
+    expect(styleOf(dateRow)).toMatchObject({ minHeight: 42 });
+    expect(styleOf(chipsRow)).toMatchObject({ minHeight: 45 });
     expect(styleOf(dateRow).flexWrap).not.toBe('wrap');
     expect(dateRow.findAll(node => String(node.type) === 'Pressable').map(node => node.props.accessibilityLabel)).toEqual([
       '上一個排定讀經日', '整份讀經計畫', '下一個排定讀經日',
@@ -202,9 +202,10 @@ describe('fullscreen reader layout and chrome', () => {
     expect(chipsRow.findAll(node => String(node.type) === 'Pressable' && node.props.accessibilityState?.selected !== undefined)
       .map(node => node.findAll(child => String(child.type) === 'Text').map(t => t.props.children).join(''))).toEqual(['詩90', '詩91']);
     expect(chip('詩90').props.accessibilityLabel).toBe('詩篇 90，今日第1段，共2段');
-    expect(styleOf(button('上一個排定讀經日'))).toMatchObject({ minWidth: 48, minHeight: 48 });
-    expect(styleOf(button('下一個排定讀經日'))).toMatchObject({ minWidth: 48, minHeight: 48 });
-    expect(styleOf(button('更多閱讀工具')).minHeight).toBeGreaterThanOrEqual(48);
+    // 42 high as drawn (第十七版), 50 to the finger.
+    expect([styleOf(button('上一個排定讀經日')).minWidth, styleOf(button('上一個排定讀經日')).minHeight + 2 * button('上一個排定讀經日').props.hitSlop]).toEqual([48, 50]);
+    expect([styleOf(button('下一個排定讀經日')).minWidth, styleOf(button('下一個排定讀經日')).minHeight + 2 * button('下一個排定讀經日').props.hitSlop]).toEqual([48, 50]);
+    expect(styleOf(button('更多閱讀工具')).minHeight + 2 * button('更多閱讀工具').props.hitSlop).toBeGreaterThanOrEqual(48);
     expect(styleOf(button('更多閱讀工具')).minWidth).toBeGreaterThanOrEqual(48);
     for (const label of ['上一個排定讀經日', '下一個排定讀經日', '更多閱讀工具']) {
       expect(button(label).props.accessibilityRole).toBe('button');
@@ -252,18 +253,18 @@ describe('fullscreen reader layout and chrome', () => {
     const current = chip('詩90');
     expect(current.props.accessibilityRole).toBe('button');
     expect(current.props.accessibilityState).toMatchObject({ selected: true });
-    expect(styleOf(current).minHeight).toBeGreaterThanOrEqual(48);
+    expect(styleOf(current).minHeight + current.props.hitSlop.top + current.props.hitSlop.bottom).toBeGreaterThanOrEqual(48);
     // Chips scroll sideways instead of wrapping or truncating when text is large.
     expect(all('ScrollView').some(node => node.props.horizontal && node.findAll(child => child === current).length === 1)).toBe(true);
   });
 
-  it('keeps icon-only completion and the audio owner as the two 56dp actions', async () => {
+  it('keeps icon-only completion and the audio owner as the two 53dp actions', async () => {
     await mount();
     const row = actionRow();
     const finish = button('完成讀經');
-    expect(styleOf(row)).toMatchObject({ position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 12 });
+    expect(styleOf(row)).toMatchObject({ position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 11 });
     expect(row.children.filter(child => typeof child !== 'string')).toHaveLength(2);
-    expect(styleOf(finish)).toMatchObject({ width: 56, height: 56 });
+    expect(styleOf(finish)).toMatchObject({ width: 53, height: 53 });
     expect(finish.findAll(node => String(node.type) === 'Text')).toHaveLength(0);
     expect(finish.props.accessibilityRole).toBe('button');
     expect(row.findAll(node => String(node.type) === 'Pressable').some(node => node.props.accessibilityLabel === '靈修日記')).toBe(false);
@@ -360,13 +361,13 @@ describe('fullscreen reader layout and chrome', () => {
     expect(all('Pressable').some(node => node.props.accessibilityRole === 'switch' && node.props.accessibilityLabel === '接續讀經')).toBe(true);
   });
 
-  it('places ○ ▶ above the tab bar from the system insets, 12dp apart, and keeps ▶ there while collapsed', async () => {
+  it('places ○ ▶ above the tab bar from the system insets, 11dp apart, and keeps ▶ there while collapsed', async () => {
     native.safeInsets = { top: 0, bottom: 18, left: 8, right: 4 };
     await mount();
     const expected = { right: 8 + 4, bottom: 49 + 18 + 12 };
-    expect(styleOf(actionRow())).toMatchObject({ ...expected, gap: 12, alignItems: 'center' });
+    expect(styleOf(actionRow())).toMatchObject({ ...expected, gap: 11, alignItems: 'center' });
     const slots = actionRow().children.filter(child => typeof child !== 'string') as TestRenderer.ReactTestInstance[];
-    expect(slots.map(slot => [styleOf(slot).width, styleOf(slot).height])).toEqual([[56, 56], [56, 56]]);
+    expect(slots.map(slot => [styleOf(slot).width, styleOf(slot).height])).toEqual([[53, 53], [53, 53]]);
     act(() => chrome.handleCanvasScroll({ direction: 'down', deltaY: 20 }));
     // The system bars hide while collapsed and the live insets drop to zero; ▶ must not move.
     native.safeInsets = { top: 0, bottom: 0, left: 8, right: 4 };
@@ -691,7 +692,7 @@ describe('fullscreen reader layout and chrome', () => {
     controls.ready = false;
     act(() => { renderer!.update(React.createElement(Harness)); });
     expect(surface().props.onTouchEnd).toBeUndefined();
-    expect(styleOf(surface())).toMatchObject({ paddingTop: 24 + 96, paddingBottom: 49 + 16 + 12 + 56 + 12 });
+    expect(styleOf(surface())).toMatchObject({ paddingTop: 24 + 87, paddingBottom: 49 + 16 + 12 + 53 + 12 });
     expect(button('下一個排定讀經日').props.disabled).not.toBe(true);
     act(() => { chrome.openMore(); });
     expect(button('選擇其他章節').props.disabled).toBe(true);
@@ -945,7 +946,7 @@ describe('the 靈修 tab and the gold corner button', () => {
     completed = true; devotion = makeDevotion({ selected: true, banner: '正在朗讀靈修 · 讀完接著播詩歌' });
     await mount();
     expect(all('DevotionalView')).toHaveLength(1);
-    expect(all('DevotionalView')[0].props.insets.top).toBe(96);
+    expect(all('DevotionalView')[0].props.insets.top).toBe(87);
     expect(surface().props.accessibilityElementsHidden).toBe(true);
     expect(chip('靈修').props.accessibilityState.selected).toBe(true);
     expect(chip('詩91').props.accessibilityState.selected).toBe(false);

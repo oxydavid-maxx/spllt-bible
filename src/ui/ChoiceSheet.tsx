@@ -10,7 +10,7 @@ export interface Choice { title: string; body?: string; primary: string; onPrima
 export function ChoiceSheet({ choice, onClose }: { choice: Choice; onClose: () => void }) {
   return <View accessibilityViewIsModal style={styles.dim}>
     <Pressable accessible={false} importantForAccessibility="no" style={styles.outside} onPress={onClose} />
-    <View style={styles.sheet}><SafeAreaView edges={['bottom']}>
+    <View style={[styles.sheet, !choice.secondary && styles.alone]}><SafeAreaView edges={['bottom']}>
       <Text accessibilityRole="header" style={styles.title}>{choice.title}</Text>
       {choice.body ? <Text style={styles.body}>{choice.body}</Text> : null}
       <Pressable accessibilityRole="button" onPress={() => { onClose(); choice.onPrimary?.(); }} style={[styles.big, choice.danger && styles.danger]}><Text style={styles.bigText}>{choice.primary}</Text></Pressable>
@@ -35,6 +35,7 @@ export function ChoiceHost() {
 const styles = StyleSheet.create({
   dim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'flex-end', backgroundColor: 'rgba(30,29,27,0.42)' }, outside: { flex: 1 },
   sheet: { backgroundColor: theme.colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 14 },
+  alone: { paddingBottom: 26 },
   title: { color: theme.colors.ink, fontSize: 21, lineHeight: 28, fontWeight: '800' }, body: { color: theme.colors.muted, fontSize: 16, lineHeight: 24, marginTop: 6 },
   big: { marginTop: 16, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary }, danger: { backgroundColor: theme.colors.danger }, bigText: { color: theme.colors.white, fontSize: 18, fontWeight: '800' },
   link: { minHeight: 48, alignItems: 'center', justifyContent: 'center' }, linkText: { color: theme.colors.primaryText, fontSize: 16, fontWeight: '700' },

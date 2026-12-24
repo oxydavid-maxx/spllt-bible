@@ -60,7 +60,7 @@ const points = (month: string): QuizPointsMonth => ({
   reading: { myPoints: 0, groupPoints: 0, days: {}, devotions: 0 },
 });
 const client = { getPoints: async (month: string) => points(month) };
-function Down({ children }: { children: ReactNode }) { useEffect(() => { const timer = setTimeout(scrollDown, 900); return () => clearTimeout(timer); }, []); return <View style={{ ...frame, height: 620 }}>{children}</View>; }
+function Down({ children }: { children: ReactNode }) { useEffect(() => { const timer = setTimeout(scrollDown, 900); return () => clearTimeout(timer); }, []); return <View style={{ ...frame, backgroundColor: theme.colors.background }}><View style={{ height: 620 }}>{children}</View></View>; }
 const scrollDown = () => { for (const node of Array.from(document.querySelectorAll('div'))) if (node.scrollHeight > node.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(node).overflowY)) node.scrollTop = 9_999; };
 function Points({ press = [], down = false }: { press?: string[]; down?: boolean }) {
   useEffect(() => { const timer = setTimeout(() => { press.forEach((label) => (document.querySelector(`[aria-label="${label}"]`) as HTMLElement | null)?.click()); }, 400);
@@ -91,7 +91,7 @@ const pages: Record<string, () => ReactNode> = {
   c1: () => <Form />, c3: () => <Form answered />,
   h1: () => <View style={{ ...frame, backgroundColor: theme.colors.background }}><Head title="公告" /><View style={{ padding: 12, paddingTop: 8, paddingBottom: 8 }}><Segments label="" items={[['main', '主堂'], ['youth', '青年堂']]} value="youth" onChange={nothing} /></View><PlacePin place={PLACES.youth} /><AnnouncementBoard announcement={NEWS as never} status="fresh" onRetry={nothing} onOpen={nothing} registration={null} /><Tabs on={0} /></View>,
   c5: () => over(<Reader quiz={EIGHT} done />, { title: '今天 8 分', body: '這份是在 LINE 答的，對錯請看 LINE 的表單。', primary: '好' }),
-  c6: () => over(<View style={{ flex: 1, backgroundColor: '#EDE7F6' }}><View style={{ height: 52, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 18, fontWeight: '800' }}>2/17 答題</Text></View></View>, { title: '還沒送出', body: '答過的先幫你留著。', primary: '繼續答', secondary: '先離開' }),
+  c6: () => over(<View style={{ flex: 1, backgroundColor: '#EDE7F6' }}><View style={{ height: 52, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><View style={{ position: 'absolute', left: 14 }}><MaterialCommunityIcons name="close" size={23} color={theme.colors.ink} /></View><Text style={{ fontSize: 18, fontWeight: '800' }}>2/17 答題</Text></View></View>, { title: '還沒送出', body: '答過的先幫你留著。', primary: '繼續答', secondary: '先離開' }),
   c7: () => over(<Reader quiz={OPEN} done />, { title: '沒有連上網路', body: '連上以後再按一次。', primary: '再試一次', secondary: '關閉' }),
   c8: () => <Reader quiz={null} date={SUNDAY} refs={[]} rest={{ title: '今天是主日', body: '沒有讀經進度。' }} />, c9: () => <Reader quiz={OPEN} date={SUNDAY} refs={[]} rest={{ title: '今天是主日', body: '沒有讀經進度，有題目可以答。' }} />,
   d3: () => <Points />, d4: () => <Points press={['每月']} />, d5: () => <Points press={['豐盛小組']} />, d6: () => <Points press={['豐盛小組', '每月']} />, d7: () => <Points press={['全教會']} />, d8: () => <Points press={['全教會', '每月']} />, d12: () => <Points />,

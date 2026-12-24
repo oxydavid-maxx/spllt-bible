@@ -86,7 +86,7 @@ export function AccountSurface({ adminEntry, answerReminder, others, onOpenProfi
       </>}
       {/* The version shows in every state, including a profile that failed to load: that tester still needs to say which build they have. */}
       <View style={styles.foot}>
-        {auth.status === 'signed-in' && session ? <Pressable accessibilityRole="button" accessibilityLabel="刪除帳號與資料" onPress={() => { setConfirmDelete(true); }} style={styles.quiet}><Text style={styles.quietText}>刪除帳號與資料</Text></Pressable> : <View />}
+        {auth.status === 'signed-in' && session ? <Pressable accessibilityRole="button" accessibilityLabel="刪除帳號與資料" hitSlop={8} onPress={() => { setConfirmDelete(true); }} style={styles.quiet}><Text style={styles.quietText}>刪除帳號與資料</Text></Pressable> : <View />}
         {versionLabel ? <Text style={styles.version}>{versionLabel}</Text> : null}
       </View>
     </View>
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   destructive: { minHeight: theme.control.tap, borderRadius: theme.radius.button, backgroundColor: theme.colors.danger, alignItems: 'center', justifyContent: 'center' },
   destructiveText: { color: theme.colors.white, fontSize: theme.type.label.size, fontWeight: '700' },
   error: { color: theme.colors.danger, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
-  quiet: { minHeight: theme.control.tap, alignSelf: 'flex-start', justifyContent: 'center' },
+  quiet: { minHeight: 32, alignSelf: 'flex-start', justifyContent: 'center' },
   version: { flexShrink: 1, textAlign: 'right', color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   quietText: { color: theme.colors.danger, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, textDecorationLine: 'underline' },
 });

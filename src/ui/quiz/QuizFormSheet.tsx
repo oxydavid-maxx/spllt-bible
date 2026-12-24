@@ -54,7 +54,7 @@ function OpenForm({ form, close, openInBrowser, keepScore, keepDraft, back }: { 
   };
   return <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.screen}>
     <View style={styles.bar}>
-      <Pressable accessibilityRole="button" accessibilityLabel="關閉答題" onPress={leave} style={styles.close}><MaterialCommunityIcons name="close" size={26} color={theme.colors.ink} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="關閉答題" onPress={leave} style={styles.close}><MaterialCommunityIcons name="close" size={23} color={theme.colors.ink} /></Pressable>
       <Text accessibilityRole="header" style={styles.title}>{`${shortDateLabel(form.date).split(' ')[0]} 答題`}</Text>
       <View style={styles.close} />
     </View>
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.surface },
   bar: { minHeight: 52, borderBottomWidth: 1, borderBottomColor: theme.colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, close: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   title: { color: theme.colors.ink, fontSize: 18, fontWeight: '800' },
-  filled: { color: theme.colors.primaryText, backgroundColor: `${theme.colors.primarySoft}70`, fontSize: 16, fontWeight: '700', paddingHorizontal: theme.spacing.lg, paddingVertical: 10 },
+  filled: { color: theme.colors.primaryText, backgroundColor: `${theme.colors.primarySoft}70`, fontSize: 16, fontWeight: '700', paddingHorizontal: theme.spacing.lg, paddingVertical: 8, lineHeight: 21 },
   page: { flex: 1 }, web: { flex: 1 },
   wait: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.surface, alignItems: 'center', justifyContent: 'center', gap: theme.spacing.md, padding: theme.spacing.xl }, waitText: { color: theme.colors.muted, fontSize: 16 },
   foot: { paddingHorizontal: 26, paddingVertical: theme.spacing.sm, borderTopWidth: 1, borderTopColor: theme.colors.border },
