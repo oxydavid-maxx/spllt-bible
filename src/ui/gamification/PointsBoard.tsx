@@ -118,7 +118,6 @@ const Grown = memo(function Grown({ view, who, onExport }: { view: QuizPointsMon
     </View>
     {who === 'me' ? <BranchArt daysRead={view.leaves.mine} scores={mine} kind={kind} /> : <View style={styles.art}>{ who === 'group' ? <TreeArt name={view.group ?? ''} points={view.groupPoints ?? 0} daysRead={view.leaves.group} myDays={view.leaves.mine} scores={ours} kind={kind} />
       : <ForestArt points={view.forest.points} mine={view.forest.mine} kinds={view.forest.kinds} name={view.group} />}</View>}
-    <Text style={[styles.legend, who !== 'me' && styles.under]}>{who === 'me' ? `葉子：讀經 ${view.leaves.mine} 天　果子：答題 ${mine.length} 天，越高分越大` : who === 'group' ? '樹：小組一共幾分　葉子：大家讀經\n果子：一天一顆，那天分數越高越大' : '一棵是一個小組，分數越高，葉子和果子越多'}</Text>
   </View>;
 });
 
@@ -143,6 +142,6 @@ const styles = StyleSheet.create({
   done: { backgroundColor: theme.colors.primarySoft }, open: { backgroundColor: theme.colors.white, borderColor: theme.colors.borderStrong }, idle: { backgroundColor: theme.colors.surfaceMuted }, today: { position: 'absolute', top: -4, right: -4, bottom: -4, left: -4, borderRadius: 12, borderColor: theme.colors.ink, borderWidth: 2.5 },
   day: { color: theme.colors.muted, fontSize: 10, lineHeight: 12 }, mark: { color: theme.colors.ink, fontSize: 15, lineHeight: 19, fontWeight: '800' }, noMark: { height: 19 },
   legend: { color: theme.colors.muted, fontSize: 13, lineHeight: 21, paddingTop: 3, paddingBottom: 2 }, keyText: { paddingTop: 0, paddingBottom: 0 },
-  under: { lineHeight: 22, paddingTop: 5, paddingBottom: 2 }, art: { marginTop: 4 },
+  art: { marginTop: 4 },
   keys: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 3 }, keyDone: { width: 13, height: 13, borderRadius: 4, backgroundColor: theme.colors.primarySoft }, keyOpen: { width: 13, height: 13, borderRadius: 4, marginLeft: 9, borderWidth: 1.4, borderColor: theme.colors.borderStrong },
 });

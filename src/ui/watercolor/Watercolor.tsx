@@ -1,17 +1,38 @@
-import { memo, useMemo } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { memo, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { theme } from '../Theme';
+import { useAutoUpdateHold } from '../useAutoUpdateHold';
 import { backgroundFor } from './backgrounds';
 import { kindAt } from './treeKinds';
 import { branchPicture, forestTrees, treePicture, type Stroke } from './watercolorModel';
 
 const Strokes = ({ strokes }: { strokes: Stroke[] }) => <>{strokes.map((stroke, index) => <Path key={index} d={stroke.d} fill={stroke.fill} fillOpacity={stroke.opacity} />)}</>;
+type Kind = 'branch' | 'tree' | 'forest';
 /** One small picture behind, one drawing over it. Still: nothing moves, so nothing is drawn again until a number changes. */
-function Frame({ kind, height, label, children }: { kind: 'branch' | 'tree' | 'forest'; height: number; label: string; children: React.ReactNode }) {
-  return <View accessible accessibilityRole="image" accessibilityLabel={label} style={[styles.frame, { aspectRatio: 336 / height }]}>
-    <Image source={backgroundFor(kind)} fadeDuration={0} resizeMode="cover" style={styles.sky} />
-    <View style={styles.sky}><Svg width="100%" height="100%" viewBox={`0 0 336 ${height}`}>{children}</Svg></View>
-  </View>;
+const Painting = ({ kind, height, children }: { kind: Kind; height: number; children: ReactNode }) => <>
+  <Image source={backgroundFor(kind)} fadeDuration={0} resizeMode="cover" style={styles.sky} />
+  <View style={styles.sky}><Svg width="100%" height="100%" viewBox={`0 0 336 ${height}`}>{children}</Svg></View>
+</>;
+/** Tapped: the same drawing about twice as large, to slide sideways (光佑 2026-12-24「圖要可以點下去然後放大」). Drawn only while it is open. */
+function Frame({ kind, height, label, children }: { kind: Kind; height: number; label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  useAutoUpdateHold(open, '圖放大著');
+  return <>
+    <Pressable accessibilityRole="imagebutton" accessibilityLabel={label} accessibilityHint="放大" onPress={() => setOpen(true)} style={[styles.frame, { aspectRatio: 336 / height }]}><Painting kind={kind} height={height}>{children}</Painting></Pressable>
+    {open ? <Large kind={kind} height={height} label={label} onClose={() => setOpen(false)}>{children}</Large> : null}
+  </>;
+}
+function Large({ kind, height, label, onClose, children }: { kind: Kind; height: number; label: string; onClose: () => void; children: ReactNode }) {
+  const screen = useWindowDimensions(), slide = useRef<ScrollView>(null);
+  const tall = Math.min(screen.height * 0.62, screen.width * 1.5), wide = Math.max(screen.width, tall * 336 / height);
+  return <Modal visible animationType="fade" statusBarTranslucent onRequestClose={onClose}><SafeAreaProvider><SafeAreaView accessibilityViewIsModal style={styles.large}>
+    <Pressable accessibilityRole="button" accessibilityLabel="關閉" hitSlop={8} onPress={onClose} style={styles.close}><Text style={styles.closeText}>關閉</Text></Pressable>
+    <View style={styles.middle}><ScrollView ref={slide} horizontal showsHorizontalScrollIndicator onContentSizeChange={() => slide.current?.scrollTo({ x: (wide - screen.width) / 2, y: 0, animated: false })} style={{ height: wide * height / 336, flexGrow: 0 }}>
+      <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: wide, height: wide * height / 336 }}><Painting kind={kind} height={height}>{children}</Painting></View>
+    </ScrollView></View>
+  </SafeAreaView></SafeAreaProvider></Modal>;
 }
 /** The name on what is the viewer's own: their bough in the group's tree, the group's tree in 全教會. */
 function Tag({ x, y, label }: { x: number; y: number; label: string }) {
@@ -40,4 +61,7 @@ export const ForestArt = memo(function ForestArt({ points, mine, kinds, name }: 
   </Frame>;
 }, (left, right) => left.mine === right.mine && left.name === right.name && same(left.points, right.points) && same(left.kinds, right.kinds));
 
-const styles = StyleSheet.create({ frame: { width: '100%', borderRadius: 12, overflow: 'hidden' }, sky: { position: 'absolute', width: '100%', height: '100%' } });
+const styles = StyleSheet.create({
+  large: { flex: 1, backgroundColor: theme.colors.background }, middle: { flex: 1, justifyContent: 'center' },
+  close: { alignSelf: 'flex-end', minHeight: 48, minWidth: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }, closeText: { color: theme.colors.primaryText, fontSize: 17, fontWeight: '800' },
+  frame: { width: '100%', borderRadius: 12, overflow: 'hidden' }, sky: { position: 'absolute', width: '100%', height: '100%' } });
