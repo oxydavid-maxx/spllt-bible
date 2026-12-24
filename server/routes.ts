@@ -13,7 +13,7 @@ import { createSessionToken } from './session';
 import { parseCapabilityQuery } from './contentCapabilities';
 import { createChapterAudioResolver, prewarmChapterAudio } from './genericChapterAudio';
 import { getMemberGroupProfile } from './groups';
-import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, markPosted, quizDays, quizLinkView, quizPointsMonth, quizStats, readQuizFormPush } from './quizResponses';
+import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, markPosted, quizDays, quizLinkView, quizPointsMonth, quizStats, readFormFacts, readQuizFormPush } from './quizResponses';
 import { ensureEventRegistrationSchema, formRegistrationKeyMatches, formSyncIdentityMatches, getEventRegistrationView, readFormRegistrationPush, replaceEventRegistrations, type FormSyncIdentity } from './eventRegistrations';
 import { getCommunityProgress } from './communityProgress';
 import { readReminderPreferences, saveReminderPreferences, registerDeviceDeliveryToken, revokeDeviceDeliveryToken } from './reminderPreferences';
@@ -749,7 +749,9 @@ export function createApiHandler(options: ApiHandlerOptions) {
         // 答題 2027: the day's form to open, my days and points, and 「看看我送出了沒」 on coming back from the form.
         if (url.pathname === '/api/quiz/link' && request.method === 'GET') {
           const date = url.searchParams.get('date') ?? today;
-          return isQuizDate(date) ? gamificationJson(200, quizLinkView(options.db.db, quizIdentity(options.db.db, auth.memberId), date, today) as unknown as Record<string, unknown>) : gamificationError({ status: 400, code: 'INVALID_DATE' });
+          if (!isQuizDate(date)) return gamificationError({ status: 400, code: 'INVALID_DATE' });
+          if (date <= today) await readFormFacts(options.db.db, date, quizFetch, now());
+          return gamificationJson(200, quizLinkView(options.db.db, quizIdentity(options.db.db, auth.memberId), date, today) as unknown as Record<string, unknown>);
         }
         if (url.pathname === '/api/quiz/link' && request.method === 'POST') {
           const date = parseBody(request.body).date;

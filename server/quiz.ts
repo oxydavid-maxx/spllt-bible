@@ -1,6 +1,6 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { timingSafeEqual } from 'node:crypto';
-import { SMALL_GROUPS, type GroupAnsweringView, type JoinState, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting, type QuizMonthSummary, type QuizResultView, type QuizScoreHistory, type QuizWeekView } from '../src/domain/quiz';
+import { groupLabel, SMALL_GROUPS, type GroupAnsweringView, type JoinState, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting, type QuizMonthSummary, type QuizResultView, type QuizScoreHistory, type QuizWeekView } from '../src/domain/quiz';
 import { groupKey } from './quizResponses';
 import { leftOutOf, type Congregation } from './congregation';
 import { loadForm, readScore, sendFormResponse, QuizFormError, type FormFetch, type QuizForm, type QuizScore } from './quizForm';
@@ -224,7 +224,7 @@ export function quizGroupOptions(db: DatabaseSync, date: string): readonly strin
   // 答題 2027: the church's own forms come first (server/quizResponses.ts); a database without them yet reads as before.
   if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'church_forms'").get()) {
     const church = db.prepare("SELECT groups_json FROM church_forms WHERE task_date <= ? AND posted_at IS NOT NULL AND groups_json <> '[]' ORDER BY task_date DESC LIMIT 1").get(date) as { groups_json: string } | undefined;
-    if (church) return JSON.parse(church.groups_json) as string[];
+    if (church) return [...new Set((JSON.parse(church.groups_json) as string[]).filter(Boolean).map(groupLabel))];
   }
   const rows = db.prepare(`SELECT task_date, form_url, form_json, read_at FROM quiz_forms WHERE task_date <= ? AND ${notSunday('task_date')} ORDER BY task_date DESC LIMIT 14`).all(date) as unknown as FormRow[];
   for (const row of rows) {

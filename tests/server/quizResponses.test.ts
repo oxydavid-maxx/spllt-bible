@@ -10,11 +10,11 @@ const url = (key: string) => `https://docs.google.com/forms/d/e/${key}/`;
 const GROUPS = ['應許小組', '晨光小組'];
 type Answer = [name: string, group: string, score: number | null, at?: string];
 
-function setup(today = '2027-01-06') {
+function setup(today = '2027-01-06', page: (url: string) => Promise<unknown> = async () => { throw new Error('offline'); }) {
   const database = createDatabase({ members: [{ id: 'me', displayName: '光佑', groupId: 'g' }, { id: 'other', displayName: '小華', groupId: 'g' }] });
   databases.push(database);
   const asked = vi.fn(async (_date: string) => undefined), opened = vi.fn();
-  const api = createApiHandler({ db: database, fixtureToken: 't', formRegistrationKey: 'k', now: () => new Date(`${today}T04:00:00Z`), quiz: { launched: true, testerMemberIds: ['me', 'other'] }, quizRefresh: asked, onQuizOpenedByAnswers: opened });
+  const api = createApiHandler({ db: database, fixtureToken: 't', formRegistrationKey: 'k', now: () => new Date(`${today}T04:00:00Z`), quiz: { launched: true, testerMemberIds: ['me', 'other'] }, quizRefresh: asked, quizFetch: page as never, onQuizOpenedByAnswers: opened });
   const identity = database.db.prepare("INSERT INTO quiz_members(member_id, join_state, form_name, small_group, updated_at) VALUES(?, 'invited', ?, ?, '2027-01-01')");
   identity.run('me', '光佑', '應許小組'); identity.run('other', '小華', '應許小組');
   const get = async (path: string, member = 'me') => (await api({ method: 'GET', url: path, headers: { authorization: 'Bearer t', 'x-qingmu-member-id': member } })).body as Record<string, any>;
@@ -169,6 +169,46 @@ describe('答題 2027: the church form is opened and added up', () => {
     await push('2027-01-06', [['光佑', '應許小組', 7]], { key: 'Private-form-of-the-day' });
     expect(await get('/api/quiz/link')).toMatchObject({ status: 'answered', score: 7 });
     expect(['2027 01/02 讀經答題', '20270102', '夏令會 2027/1/2'].map(titleDate)).toEqual(['2027-01-02', '2027-01-02', null]);
+  });
+
+  it('counts different people for the church, once a year and once a month, and never a name', async () => {
+    const { database, get, push } = setup('2027-02-03');
+    for (const [date, answers] of [
+      ['2027-01-04', [['光佑', '應許小組', 8], ['王媽媽', '應許小組', 10]]], ['2027-01-05', [['光佑', '應許小組', 9], ['李伯伯', '晨光小組', 7]]], ['2027-02-03', [['光佑', '應許小組', 9]]],
+    ] as Array<[string, Answer[]]>) { await push(date, answers); markPosted(database.db, url(`F${date}`), new Date()); }
+    const month = await get('/api/quiz/points?month=2027-02');
+    expect(month.people).toEqual({ total: 3, trend: [{ date: '2027-01-04', people: 2 }, { date: '2027-01-05', people: 3 }], months: [{ month: '2027-01', people: 3 }, { month: '2027-02', people: 1 }] });
+    expect(month.trend.mine).toEqual([{ date: '2027-01-04', points: 8 }, { date: '2027-01-05', points: 9 }, { date: '2027-02-03', points: 9 }]);
+    expect(month.forest).toEqual({ points: [36, 7, 0], mine: 0 });
+    expect(JSON.stringify(month)).not.toMatch(/王媽媽|李伯伯|晨光/);
+  });
+
+  it('calls 青少 on the form 青年部 everywhere, and still ticks 青少 on it', async () => {
+    const { database, api, get } = setup();
+    const send = (answers: Answer[]) => api({ method: 'POST', url: '/api/integrations/quiz-form', headers: { 'x-qingmu-registration-key': 'k' }, body: JSON.stringify({ complete: true, form: { formId: 'Y', title: '2027 01/06 讀經答題', date: '2027-01-06', publicUrl: `${url('Youth-form-of-the-day')}viewform`,
+      groups: ['應許小組', '青少', '尚未加入小組', ''], prefillUrl: `${url('Youth-form-of-the-day')}viewform?usp=pp_url&entry.1=${NAME_MARK}&entry.2=${encodeURIComponent('應許小組')}`,
+      responses: answers.map(([name, group, score], index) => ({ id: `r${index}`, name, group, score, maxScore: 10, at: '2027-01-06T03:00:00Z' })) } }) });
+    await send([['小明', '青少', 6]]); markPosted(database.db, url('Youth-form-of-the-day'), new Date());
+    for (const saved of ['青年部', '青少', '[青年] 撒母耳']) {
+      database.db.prepare("UPDATE quiz_members SET small_group = ? WHERE member_id = 'me'").run(saved);
+      expect(new URL((await get('/api/quiz/link')).url).searchParams.get('entry.2')).toBe('青少');
+      expect(await get('/api/quiz/points?month=2027-01')).toMatchObject({ group: '青年部', groupPoints: 6, forest: { points: [0, 6], mine: 1 } });
+    }
+    expect((await get('/api/me/quiz-identity')).groupOptions).toEqual(['應許小組', '青年部', '尚未加入小組']);
+  });
+
+  it('fills in 已經完成 for a day read in the app, and says when Google wants a sign-in', async () => {
+    const body: unknown[] = []; body[1] = [[1, '姓名', null, 0, [[11, null, 1]]], [2, '所屬小組', null, 2, [[22, GROUPS.map((name) => [name]), 1]]], [3, '今天讀經進度已經完成了嗎?', null, 2, [[77, [['已經完成'], ['還差一點，我稍後會補完的']], 0]]], [4, '1. 第一題', null, 2, [[33, [['甲'], ['乙']], 0]]]]; body[8] = '2027 01/06 讀經答題';
+    const html = `<script>var FB_PUBLIC_LOAD_DATA_ = ${JSON.stringify([null, body])};</script>`;
+    const seen: string[] = []; let signIn = true;
+    const { database, get, push } = setup('2027-01-06', async (asked) => { seen.push(asked); return { ok: true, status: 200, url: signIn ? 'https://accounts.google.com/v3/signin' : asked, headers: { get: () => null }, text: async () => html }; });
+    await push('2027-01-06', []); markPosted(database.db, url('F2027-01-06'), new Date());
+    expect(await get('/api/quiz/link')).toMatchObject({ signIn: true, readUrl: null });
+    database.db.prepare("UPDATE church_forms SET facts_at = '2027-01-06T03:00:00.000Z'").run(); signIn = false;
+    const open = await get('/api/quiz/link');
+    expect([open.signIn, new URL(open.readUrl).searchParams.get('entry.77'), new URL(open.url).searchParams.has('entry.77')]).toEqual([false, '已經完成', false]);
+    await get('/api/quiz/link');
+    expect(seen).toHaveLength(2);
   });
 
   it('answers in a moment with a whole year of 200 answers a day', async () => {
