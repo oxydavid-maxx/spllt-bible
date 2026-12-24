@@ -60,12 +60,13 @@ describe('測試者名單：新功能只對名單上的人打開', () => {
     const later = setup({ openTrial: true, now: '2027-01-02T02:00:00Z' });
     expect([await seen(later), await later.access('other')]).toEqual([expect.objectContaining({ previewUpdates: false }), expect.objectContaining({ tester: false })]);
   });
-  it('測試者換回大家用的版本，看到的跟會友一樣，只多測試版開關；上線後不看版本', async () => {
+  it('測試者換回大家用的版本，看到的跟會友一樣，只多測試版開關；上線後還沒更新的 App 也維持三個分頁', async () => {
     const seen = async (f: ReturnType<typeof setup>, memberId: string) => ((await f.api({ method: 'GET', url: '/api/me/profile', headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId } })).body as { access: Record<string, unknown> }).access;
     const member = { joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: false, tester: false };
     expect(await seen(setup(), 'tester')).toEqual({ ...member, previewUpdates: true });
     expect(await seen(setup(), 'other')).toEqual({ ...member, previewUpdates: false });
-    expect(await seen(setup({ launched: true }), 'tester')).toMatchObject({ quiz: true, tester: true });
+    expect(await seen(setup({ launched: true }), 'tester')).toEqual({ ...member, previewUpdates: true });
+    expect(await setup({ launched: true }).access('other')).toMatchObject({ quiz: true });
   });
 
   it('非測試者拿不到新功能，維持三個分頁', async () => {
@@ -191,7 +192,7 @@ describe('新人開頭與選填邀請碼', () => {
     const session = await api({ method: 'POST', url: '/api/session/google', headers: { authorization: 'Bearer id-token' }, body: JSON.stringify({ session_type: 'device' }) });
     const headers = { authorization: `Bearer ${(session.body as { sessionToken: string }).sessionToken}` };
     const profile = await api({ method: 'GET', url: '/api/me/profile', headers });
-    expect((profile.body as { access: { joinState: string; tabs: string[] } }).access).toMatchObject({ joinState: 'legacy', tabs: ['announcements', 'reader', 'quiz', 'progress'] });
+    expect((profile.body as { access: { joinState: string; tabs: string[] } }).access).toMatchObject({ joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'] });
     expect((await api({ method: 'GET', url: '/api/points/group?month=2026-12', headers })).status).not.toBe(403);
     expect(db.db.prepare('SELECT COUNT(*) AS rows FROM quiz_members').get()).toEqual({ rows: 0 });
   });

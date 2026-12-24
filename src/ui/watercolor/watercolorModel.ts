@@ -71,6 +71,9 @@ export function branchPicture(daysRead: number, scores: readonly number[], kind:
   ] };
 }
 
+/** A leaf a day at first; after `plain` leaves ever more slowly, never full: a large group reads 9,000 days in a year. */
+export const leavesShown = (days: number, plain: number, all: number, slow: number): number =>
+  days <= plain ? Math.max(0, Math.floor(days)) : Math.floor(plain + (all - plain) * (1 - Math.exp((plain - days) / slow)));
 /** Its crown reaches a fifth above 200: at the top score it just fits the picture. */
 const TREE = 200;
 /**
@@ -80,13 +83,14 @@ const TREE = 200;
 export function treePicture(points: number, daysRead: number, scores: readonly number[], myDays = 0, kind: number = PLAIN_KIND): { picture: Picture; scale: number; x: number; y: number; tip: [number, number] } {
   const tree = kindAt(kind), big = data.bigs[tree.shape === 'round' ? 0 : tree.shape === 'fir' ? 1 : 2];
   const size = share(points), tall = 118 + 42 * size, scale = tall / TREE;
-  const wash = big.wash.slice(0, Math.round(8 + 100 * size)), own = big.own, mine = own.leaves.slice(0, Math.max(0, myDays));
+  const wash = big.wash.slice(0, Math.round(8 + 100 * size)), own = big.own, mine = own.leaves.slice(0, leavesShown(myDays, 20, own.leaves.length, 90));
+  const others = leavesShown(daysRead - myDays, 60, big.leaves.length, 2_500);
   return { scale, x: 152, y: 202, tip: own.tip, picture: { width: 336, height: 214, strokes: [
     // Its shade on the ground.
     { d: `M-72 0a72 ${n1(7 / scale)} 0 1 0 144 0a72 ${n1(7 / scale)} 0 1 0 -144 0Z`, fill: '#4A4030', opacity: 0.14 },
     { d: big.wood, fill: data.bark, opacity: 0.88 },
     ...joined(wash, tree.leaves, (item) => item[2], ([x, y]) => disc(x, y + 6, (tree.shape === 'round' ? 18 : 9) + (Math.abs(x) * 7) % 8), 0.24),
-    ...joined(big.leaves.slice(0, Math.max(0, daysRead - mine.length)), tree.leaves, (leaf) => leaf[4], ([x, y, turn, length]) => leafPath(tree.leaf, x, y, turn, length), 0.85),
+    ...joined(big.leaves.slice(0, others), tree.leaves, (leaf) => leaf[4], ([x, y, turn, length]) => leafPath(tree.leaf, x, y, turn, length), 0.85),
     ...fruit(tree, big.fruits.slice(0, scores.length).map(([x, y, colour], index) => ({ x, y, colour, r: (2.4 + 3.6 * ratio(scores[index])) * 0.8 * crowded(scores.length) / Math.max(scale, 0.45) }))),
     // Over the fruit, in gold.
     { d: own.wood, fill: OWN_WOOD, opacity: 1 },
@@ -104,7 +108,7 @@ export function forestTrees(points: readonly number[], mine: number | null, kind
     const place = data.places[own ? 0 : index === wide ? 1 : next++ % data.places.length];
     const crown = kind.shape === 'cypress' ? data.cypress : kind.shape === 'fir' ? data.crowns[10 + index % 2] : own ? data.own : data.crowns[data.shapeOf[index % data.shapeOf.length] % 10];
     const size = share(score), tall = (own ? 38 : 34) + 34 * size, reach = tall * 0.42 + 6;
-    const spots = crown.spots.slice(0, Math.floor(2 + 20 * size));
+    const spots = crown.spots.slice(0, score > 0 ? Math.floor(2 + 20 * size) : 0);
     return { key: index, mine: own, scale: tall / 100, x: Math.max(reach, Math.min(330 - reach, place[0])), y: place[1], strokes: [
       { d: 'M-24 0a24 4.5 0 1 0 48 0a24 4.5 0 1 0 -48 0Z', fill: '#4A4030', opacity: 0.13 },
       { d: crown.wood, fill: data.bark, opacity: 0.8 },

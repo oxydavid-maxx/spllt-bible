@@ -38,7 +38,7 @@ function Large({ kind, height, label, words, onClose, children }: { kind: Kind; 
 }
 const BLOSSOM: ReadonlySet<string> = new Set(['flower', 'tiny', 'cup', 'raceme']);
 const bears = (kind?: number) => BLOSSOM.has(kindAt(kind).fruit) ? '一朵花' : '一顆果子';
-const FOREST_WORDS = ['一棵樹是一個小組。', '分數越高，葉子和果子越多。'];
+const FOREST_WORDS = ['一棵樹是一個小組。', '分數越高，樹越高，果子越多。'];
 /** The name on what is the viewer's own: their bough in the group's tree, the group's tree in 全教會. */
 function Tag({ x, y, label }: { x: number; y: number; label: string }) {
   const wide = label.length * 12 + 14;
@@ -53,7 +53,7 @@ export const BranchArt = memo(function BranchArt({ daysRead, scores, kind }: { d
 
 export const TreeArt = memo(function TreeArt({ name, points, daysRead, myDays, scores, kind }: { name: string; points: number; daysRead: number; myDays: number; scores: readonly number[]; kind?: number }) {
   const tree = useMemo(() => treePicture(points, daysRead, scores, myDays, kind), [points, daysRead, scores, myDays, kind]);
-  return <Frame kind="tree" height={214} words={['組員讀一天，一片葉子。', `有人答題那天，${bears(kind)}，越高分越大。`, '金色那一枝是我。']} label={`${name}的樹 (${kindAt(kind).name})：${points} 分，金色那一枝是我`}><G transform={`translate(${tree.x} ${tree.y}) scale(${tree.scale})`}><Strokes strokes={tree.picture.strokes} /></G>
+  return <Frame kind="tree" height={214} words={['大家讀得越多，葉子越多。', `有人答題那天，${bears(kind)}，越高分越大。`, '金色那一枝是我。']} label={`${name}的樹 (${kindAt(kind).name})：${points} 分，金色那一枝是我`}><G transform={`translate(${tree.x} ${tree.y}) scale(${tree.scale})`}><Strokes strokes={tree.picture.strokes} /></G>
     <Tag x={tree.x + tree.tip[0] * tree.scale + 16} y={Math.max(12, tree.y + tree.tip[1] * tree.scale - 12)} label="我" /></Frame>;
 }, (left, right) => left.name === right.name && left.points === right.points && left.daysRead === right.daysRead && left.myDays === right.myDays && left.kind === right.kind && same(left.scores, right.scores));
 

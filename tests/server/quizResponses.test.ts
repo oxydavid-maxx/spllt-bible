@@ -311,3 +311,30 @@ it('lets a tester answer today once more: the older answer leaves every number, 
   const later = setup('2027-01-06');
   expect((await later.post('/api/quiz/link/retake', {})).status).toBe(409);
 });
+
+it('keeps my points when I change small group or name, and brings nobody else’s along', async () => {
+  const day = async (today: string, f?: ReturnType<typeof setup>) => { const next = f ?? setup(today); return next; };
+  const { database, get, push } = await day('2027-01-06');
+  const change = (now: string, path: string, body: unknown) => createApiHandler({ db: database, fixtureToken: 't', now: () => new Date(now), quiz: { launched: true, testerMemberIds: ['me', 'other'] } })({ method: 'PUT', url: path, headers: { authorization: 'Bearer t', 'x-qingmu-member-id': 'me' }, body: JSON.stringify(body) });
+  await push('2027-01-04', [['光佑', '應許小組', 10], ['小華', '應許小組', 7], ['小美', '晨光小組', 9]]); markPosted(database.db, url('F2027-01-04'), new Date('2027-01-04T00:00:00Z'));
+  expect((await change('2027-01-05T00:00:00Z', '/api/me/quiz-identity', { group: '晨光小組' })).status).toBe(200);
+  await push('2027-01-05', [['光佑', '晨光小組', 6]]); markPosted(database.db, url('F2027-01-05'), new Date('2027-01-05T00:00:00Z'));
+  // My ten points came along; the old group keeps what it had (光佑 2026-12-13).
+  expect(await get('/api/quiz/points')).toMatchObject({ myPoints: 16, groupPoints: 15, days: { '2027-01-04': { score: 10 }, '2027-01-05': { score: 6 } } });
+  expect(await get('/api/quiz/points', 'other')).toMatchObject({ myPoints: 7, groupPoints: 17 });
+  expect(JSON.stringify(await get('/api/me/quiz-identity'))).not.toContain('former');
+  // 小美's name for a day, then my own again: what 小美 answered before stays 小美's.
+  const { changeQuizName, answeringAs } = await import('../../server/quiz');
+  expect(changeQuizName(database.db, 'me', '小美', '2027-01-06', '2027-01-06T01:00:00.000Z')).toBe('ok');
+  expect(changeQuizName(database.db, 'me', '光佑', '2027-01-06', '2027-01-06T02:00:00.000Z')).toBe('ok');
+  expect(answeringAs(database.db, 'me').former).toHaveLength(3);
+  expect(await get('/api/quiz/points')).toMatchObject({ myPoints: 16 });
+});
+
+it('再答一次 clears nothing when another member has the same name in the same small group', async () => {
+  const { database, get, push, post } = setup('2026-12-24');
+  await push('2026-12-24', [['光佑', '應許小組', 5]]); markPosted(database.db, url('F2026-12-24'), new Date('2026-12-24T00:00:00Z'));
+  database.db.prepare("UPDATE quiz_members SET form_name = '光佑' WHERE member_id = 'other'").run();
+  expect((await post('/api/quiz/link/retake', {})).status).toBe(409);
+  expect((await get('/api/quiz/link')).score).toBe(5);
+});

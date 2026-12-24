@@ -2,6 +2,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { groupLabel, QUIZ_ANSWERS_MEAN_POSTED, YOUTH_GROUP, type DayPeople, type DayPoints, type QuizDayStatus, type QuizFriend, type QuizLinkView, type QuizPointsMonth } from '../src/domain/quiz';
 import { readReadingDays, totalEarned } from './gamification';
+import type { FormerIdentity } from './quiz';
 import { formBaseUrl, linkToFollow, loadForm, parseFormPage, type FormFetch } from './quizForm';
 
 /**
@@ -174,7 +175,7 @@ export async function openFromLink(db: DatabaseSync, publicUrl: string, fetchPag
   return date;
 }
 
-interface Me { name: string; group: string | null }
+interface Me { name: string; group: string | null; former?: readonly FormerIdentity[] }
 interface FormRow { form_id: string; task_date: string; public_url: string; prefill_url: string | null; groups_json: string; read_entry: string | null; sign_in: number | null; facts_at: string | null }
 /** The day's open form: the one posted last, when a corrected form was posted. A link in LINE beats a form its answers opened. */
 const LATEST = "(f.posted_by = 'line') DESC, f.posted_at DESC, f.form_id";
@@ -247,9 +248,26 @@ const ANSWERS = `SELECT a.task_date, a.name_key, a.name, a.small_group, a.group_
     AND (a.task_date < '2027-01-01' OR a.answered_at >= MIN(strftime('%Y-%m-%dT16:00:00', a.task_date, '-2 days'), COALESCE(f.first_posted_at, '9999')))
     AND NOT EXISTS (SELECT 1 FROM tester_retakes t WHERE t.task_date = a.task_date AND t.name_key = a.name_key AND t.group_key = a.group_key AND a.answered_at <= t.after)`;
 
+/** One person's own answers, one a day, the first: under the name and small group now, and under earlier ones while they held them. */
+function answersOf(db: DatabaseSync, me: Me, from: string, to: string): Array<{ date: string; score: number | null; maxScore: number | null }> {
+  const read = db.prepare(`SELECT task_date AS date, score, max_score AS maxScore, answered_at AS at FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1`);
+  const days = new Map<string, { date: string; score: number | null; maxScore: number | null; at: string }>();
+  for (const held of [...(me.group ? [{ name: me.name, group: me.group, from: '', until: '9999' }] : []), ...(me.former ?? [])]) {
+    for (const row of read.all(from, to, nameKey(held.name), groupKey(held.group)) as unknown as Array<{ date: string; score: number | null; maxScore: number | null; at: string }>) {
+      const kept = days.get(row.date);
+      if (row.at >= held.from && row.at <= held.until && (!kept || row.at < kept.at)) days.set(row.date, row);
+    }
+  }
+  return [...days.values()].sort((one, two) => one.date < two.date ? -1 : 1).map(({ date, score, maxScore }) => ({ date, score, maxScore }));
+}
+const scored = (db: DatabaseSync, me: Me, from: string, to: string): DayPoints[] => answersOf(db, me, from, to).flatMap((day) => day.score === null ? [] : [{ date: day.date, points: Number(day.score) }]);
+
 /** 再答一次 (光佑 2026-12-24, 測試者才有，到 2026-12-31): what a tester sent for this day until now is left out of every number, so the day is open again. The church's form keeps every answer. */
 export function retakeDay(db: DatabaseSync, memberId: string, me: Me, date: string, nowIso: string): boolean {
   if (!me.group || date >= '2027-01-01') return false;
+  // Another member under the same name in the same small group: the answer may be theirs, so nothing is cleared.
+  const others = db.prepare('SELECT COALESCE(q.form_name, m.display_name) AS name, q.small_group AS grp FROM quiz_members q JOIN members m ON m.id = q.member_id WHERE q.member_id <> ? AND q.small_group IS NOT NULL AND (m.disabled_at IS NULL OR m.disabled_at = 0)').all(memberId) as Array<{ name: string; grp: string }>;
+  if (others.some((other) => nameKey(other.name) === nameKey(me.name) && groupKey(other.grp) === groupKey(me.group!))) return false;
   db.prepare('INSERT INTO tester_retakes(member_id, task_date, name_key, group_key, after) VALUES(?, ?, ?, ?, ?) ON CONFLICT(task_date, name_key, group_key) DO UPDATE SET member_id = excluded.member_id, after = excluded.after').run(memberId, date, nameKey(me.name), groupKey(me.group), nowIso);
   return true;
 }
@@ -258,16 +276,14 @@ export function retakeDay(db: DatabaseSync, memberId: string, me: Me, date: stri
 export function quizLinkView(db: DatabaseSync, me: Me, date: string, today: string): QuizLinkView {
   const form = date <= today ? openForm(db, date) : undefined;
   if (!form) return { date, status: 'none', url: null, readUrl: null, signIn: false, who: '', score: null, maxScore: null, needsGroup: false };
-  const mine = me.group ? db.prepare(`SELECT score, max_score FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1`)
-    .get(date, date, nameKey(me.name), groupKey(me.group)) as { score: number | null; max_score: number | null } | undefined : undefined;
+  const mine = answersOf(db, me, date, date)[0];
   const url = prefilledLink(form, me);
-  return { date, status: mine ? 'answered' : 'open', url, readUrl: readLink(form, url), signIn: form.sign_in === 1, who: !form.prefill_url ? '' : me.group && optionFor(JSON.parse(form.groups_json) as string[], me.group) ? `${me.name}・${groupLabel(me.group)}` : `${me.name}。小組請自己選`, score: mine?.score ?? null, maxScore: mine?.max_score ?? null, needsGroup: me.group === null };
+  return { date, status: mine ? 'answered' : 'open', url, readUrl: readLink(form, url), signIn: form.sign_in === 1, who: !form.prefill_url ? '' : me.group && optionFor(JSON.parse(form.groups_json) as string[], me.group) ? `${me.name}・${groupLabel(me.group)}` : `${me.name}。小組請自己選`, score: mine?.score ?? null, maxScore: mine?.maxScore ?? null, needsGroup: me.group === null };
 }
 
 /** Which days from `from` to `to` have an open form, and mine on them. */
 export function quizDays(db: DatabaseSync, me: Me, from: string, to: string): QuizPointsMonth['days'] {
-  const mine = new Map((me.group ? db.prepare(`SELECT task_date, score FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1`)
-    .all(from, to, nameKey(me.name), groupKey(me.group)) as Array<{ task_date: string; score: number | null }> : []).map((row) => [row.task_date, row.score]));
+  const mine = new Map(answersOf(db, me, from, to).map((day) => [day.date, day.score]));
   return Object.fromEntries((db.prepare('SELECT DISTINCT task_date AS date FROM church_forms WHERE posted_at IS NOT NULL AND task_date >= ? AND task_date <= ? ORDER BY task_date').all(from, to) as Array<{ date: string }>)
     .map(({ date }) => [date, mine.has(date) ? { status: 'answered' as const, score: mine.get(date) ?? null } : { status: 'open' as const, score: null }]));
 }
@@ -317,8 +333,7 @@ export function quizPointsMonth(db: DatabaseSync, memberId: string, me: Me, mont
   const until = last < today ? last : today;
   const year = `${month.slice(0, 4)}-01-01`, end = `${month.slice(0, 4)}-12-31` < today ? `${month.slice(0, 4)}-12-31` : today;
   const church = wholeYear(db, year, end);
-  const mine = me.group ? (db.prepare(`SELECT task_date AS date, score AS points FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1 AND score IS NOT NULL ORDER BY task_date`)
-    .all(year, end, nameKey(me.name), groupKey(me.group)) as unknown as DayPoints[]).map((row) => ({ date: row.date, points: Number(row.points) })) : [];
+  const mine = scored(db, me, year, end);
   // 尚未加入小組 is no group: nobody has a tree with the others who chose it.
   const grouped = me.group !== null && !groupKey(me.group).startsWith(NO_GROUP);
   const ours = grouped && me.group ? church.groups.get(groupKey(me.group)) ?? [] : [];
@@ -340,9 +355,8 @@ export function ownLeaves(db: DatabaseSync, memberId: string, today: string): Qu
 
 /** 好友: each friend's points since 1 January and the line they make, never a day's own score to look at. */
 export function quizFriends(db: DatabaseSync, friends: ReadonlyArray<{ memberId: string } & Me>, today: string): QuizFriend[] {
-  const read = db.prepare(`SELECT task_date AS date, score AS points FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1 AND score IS NOT NULL ORDER BY task_date`);
   return friends.map((friend) => {
-    const trend = friend.group ? (read.all(`${today.slice(0, 4)}-01-01`, today, nameKey(friend.name), groupKey(friend.group)) as unknown as DayPoints[]).map((row) => ({ date: row.date, points: Number(row.points) })) : [];
+    const trend = scored(db, friend, `${today.slice(0, 4)}-01-01`, today);
     return { memberId: friend.memberId, points: sum(trend), trend };
   });
 }

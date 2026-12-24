@@ -44,7 +44,8 @@ const listeners = new Set<() => void>();
 tellMemberAnswers(() => snapshot.access.quiz);
 const publish = (next: AccessSnapshot) => { snapshot = Object.freeze(next); listeners.forEach((listener) => listener()); };
 
-const KEY_PREFIX = 'qingmu.access.v1.';
+// v2: the version before 2027 reads v1, and would show this version's tabs for a moment after going back to it.
+const KEY_PREFIX = 'qingmu.access.v2.';
 // SecureStore keys take only alphanumerics, '.', '-' and '_'; member IDs include ':' (same rule as congregationMemory).
 const storeKey = (memberId: string) => `${KEY_PREFIX}${Array.from(memberId, (character) => character.codePointAt(0)!.toString(16)).join('_')}`;
 async function recall(memberId: string): Promise<MemberAccess | null> {
