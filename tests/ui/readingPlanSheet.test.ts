@@ -64,9 +64,9 @@ describe('the full reading plan shared by both entry points', () => {
 
   it('groups all 105 scheduled days by month, marks today and completed days, and counts actual completion', async () => {
     await mount();
-    expect(texts()).toEqual(expect.arrayContaining(['整份讀經計畫', '9/1–12/31，共 105 天，已讀 1 天', '9 月', '10 月', '11 月', '12 月', '今天', ' ✓']));
+    expect(texts()).toEqual(expect.arrayContaining(['整份讀經計畫', '9/1–12/31，共 105 天，已讀 1 天', '9 月', '10 月', '11 月', '12 月', '今天 (三)', ' ✓']));
     expect(tree!.root.findAll(node => String(node.type) === 'Pressable' && String(node.props.accessibilityLabel).startsWith('2026-'))).toHaveLength(105);
-    expect(flat(line('2026-09-30').props.style).backgroundColor).toBe(theme.colors.primarySoft);
+    expect(flat(line('2026-09-30').props.style).backgroundColor).toBe(`${theme.colors.primarySoft}70`);
     expect(row('2026-09-29').props.accessibilityLabel).toContain('已完成');
     expect(texts().join('')).not.toContain('讀經表原本');
     expect(boundary.getReadingDays.mock.calls.map(args => args.slice(0, 2))).toEqual([

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ allowed: false, status: 'signed-in', memberId: 'member', token: 'token', enabled: true, checksEnabled: true, nativePolicy: 'ON_ERROR_RECOVERY', channel: 'production', check: vi.fn(), fetch: vi.fn(), override: vi.fn(), reload: vi.fn(), capabilities: vi.fn(), foreground: new Set<(revision?: number) => void>() }));
 vi.hoisted(() => { (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true; });
-vi.mock('react-native', () => ({ View: 'View', Text: 'Text', Switch: 'Switch', StyleSheet: { create: (s: unknown) => s } }));
+vi.mock('react-native', () => ({ View: 'View', Text: 'Text', Pressable: 'Pressable', StyleSheet: { create: (s: unknown) => s } }));
 // The account page is a focused screen; useViewerCapabilities (#73) refetches on focus and on return to the foreground.
 vi.mock('expo-router', () => ({ useFocusEffect: (fn: () => void) => require('react').useEffect(fn, [fn]) }));
 vi.mock('../../src/services/appVisibility', () => ({ subscribeAppActive: (fn: (revision?: number) => void) => { state.foreground.add(fn); return () => state.foreground.delete(fn); }, subscribeAppHidden: () => () => undefined, isAppHidden: () => false }));
@@ -23,7 +23,7 @@ const checkOtaUpdateInBackground = () => ota.checkOtaUpdateInBackground();
 
 let tree: TestRenderer.ReactTestRenderer | null = null;
 const render = async () => { await act(async () => { tree = TestRenderer.create(React.createElement(ota.AdminOtaUpdatesEntry)); }); };
-const toggle = () => tree!.root.findByType('Switch' as never);
+const toggle = () => { const row = tree!.root.findAll((node) => String(node.type) === 'Pressable' && node.props.accessibilityRole === 'switch')[0]; return { props: { value: row.props.accessibilityState.checked, onValueChange: (_next: boolean) => row.props.onPress() } }; };
 beforeEach(async () => {
   vi.resetModules();
   state.allowed = false; state.status = 'signed-in'; state.memberId = 'member'; state.token = 'token'; state.channel = 'production'; state.enabled = true; state.checksEnabled = true; state.nativePolicy = 'ON_ERROR_RECOVERY';

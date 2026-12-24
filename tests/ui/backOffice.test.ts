@@ -37,7 +37,7 @@ describe('後台規則與文件', () => {
     state.canViewAllScores = true;
     await act(async () => { tree = TestRenderer.create(React.createElement(BackOfficeEntry)); });
     // A row of the 管理者 card (2026-10-31): the card's heading says 管理者 once, the row does not repeat it.
-    expect(texts()).toEqual(['後台規則與文件', '規則、試算表和表單連結', '›']);
+    expect(texts()).toEqual(['後台規則與文件']);
     byLabel('後台規則與文件').props.onPress();
     expect(state.push).toHaveBeenCalledWith('/back-office');
   });

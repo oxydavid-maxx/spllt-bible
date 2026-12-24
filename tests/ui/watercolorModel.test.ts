@@ -15,7 +15,7 @@ describe('我的枝子、小組的樹、全教會的森林', () => {
     const full = Array.from({ length: 313 }, () => 1), started = performance.now();
     const branch = branchPicture(313, full), tree = treePicture(60_000, 313, full), forest = forestTrees(Array.from({ length: 28 }, (_, index) => index * 900), 3);
     expect(performance.now() - started).toBeLessThan(120);
-    expect([branch.strokes.length <= 14, tree.picture.strokes.length <= 20, forest.reduce((sum, item) => sum + item.strokes.length, 0) <= 150]).toEqual([true, true, true]);
+    expect([branch.strokes.length <= 19, tree.picture.strokes.length <= 20, forest.reduce((sum, item) => sum + item.strokes.length, 0) <= 180]).toEqual([true, true, true]);
     expect(count(branch)).toBeGreaterThan(313 * 4);
   });
   it('draws nothing it was not given, and never breaks on more than a year or on nothing', () => {

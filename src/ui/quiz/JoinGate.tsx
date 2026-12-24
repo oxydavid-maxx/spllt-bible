@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { BRAND_ICON } from '../brandIcon';
+import type { Congregation } from '../../services/devotionClient';
+import { SIDE_NAME, SIDE_ORDER } from '../congregation/congregationCopy';
+import { useCongregation } from '../congregation/congregationStore';
 import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
 import { useAuthSnapshot } from '../../services/authSession';
@@ -19,8 +21,7 @@ import { useMemberAccess } from './accessStore';
 export const JOIN_COPY = {
   title: '加入竹科靈糧堂聖經',
   subtitle: '填好就能開始每天讀經。',
-  withCode: '填了可以看教會公告、每天答題。',
-  withoutCode: '沒有也沒關係，先讀經，之後再填。',
+  code: '沒有也能讀經；答題和公告要填。',
   start: '開始讀經',
 } as const;
 
@@ -36,6 +37,8 @@ export function JoinGate() {
   const access = useMemberAccess();
   const [name, setName] = useState<string | null>(null);
   const [group, setGroup] = useState<string | null>(null);
+  const [side, setSide] = useState<Congregation | null>(null);
+  const congregation = useCongregation();
   const [inviteCode, setInviteCode] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,12 +55,14 @@ export function JoinGate() {
   useAutoUpdateHold(true, '填加入資料');
   // The account's own name is offered; the member keeps it or types a nickname.
   const shownName = name ?? auth.profile?.displayName ?? '';
-  const ready = shownName.trim().length > 0 && group !== null;
+  const ready = shownName.trim().length > 0 && group !== null && side !== null;
   const start = async () => {
-    if (!ready || saving || !access.client) return;
+    if (!ready || saving || !access.client || side === null) return;
     setSaving(true); setError(null);
     try {
       const next = await access.client.join(shownName.trim(), group, inviteCode.trim());
+      // Not kept: the one question is asked again by itself (CongregationGate).
+      await congregation.choose(side).catch(() => undefined);
       access.accept(next);
       // 開始讀經 means the reader, wherever the member was.
       try { if (router.canDismiss()) router.dismissAll(); router.replace('/reader'); } catch { /* the tabs open on the reader anyway */ }
@@ -67,9 +72,6 @@ export function JoinGate() {
     <SafeAreaProvider><SafeAreaView style={styles.page}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Image source={BRAND_ICON} style={styles.icon} accessibilityIgnoresInvertColors />
-          <Text style={styles.brand}>竹科靈糧堂聖經</Text>
-          <Text style={styles.tagline}>竹科靈糧堂的每日讀經</Text>
           <Text accessibilityRole="header" style={styles.title}>{JOIN_COPY.title}</Text>
           <Text style={styles.subtitle}>{JOIN_COPY.subtitle}</Text>
           <View style={styles.card}>
@@ -85,6 +87,8 @@ export function JoinGate() {
             />
             <Text style={styles.label}>我的小組</Text>
             <GroupPicker value={group} options={groupOptions} onChange={setGroup} disabled={saving} />
+            <Text style={styles.label}>我平常在哪裡聚會</Text>
+            <View accessibilityRole="radiogroup" accessibilityLabel="我平常在哪裡聚會" style={styles.sides}>{SIDE_ORDER.map((value) => <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: side === value }} accessibilityLabel={SIDE_NAME[value]} disabled={saving} onPress={() => setSide(value)} style={[styles.side, side === value && styles.sideOn]}><Text style={[styles.sideText, side === value && styles.sideTextOn]}>{SIDE_NAME[value]}</Text></Pressable>)}</View>
             <Text style={styles.label}>邀請碼 <Text style={styles.optional}>(選填)</Text></Text>
             <TextInput
               testID="join-invite-code"
@@ -99,15 +103,14 @@ export function JoinGate() {
               maxLength={40}
               style={styles.input}
             />
-            <Text style={styles.withCode}>{JOIN_COPY.withCode}</Text>
-            <Text style={styles.withoutCode}>{JOIN_COPY.withoutCode}</Text>
+            <Text style={styles.withoutCode}>{JOIN_COPY.code}</Text>
           </View>
           {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
           <Pressable
             testID="join-start"
             accessibilityRole="button"
             accessibilityLabel={JOIN_COPY.start}
-            accessibilityHint={ready ? undefined : '先填名字、選小組'}
+            accessibilityHint={ready ? undefined : '先填名字，選小組和聚會的地方'}
             accessibilityState={{ disabled: !ready || saving, busy: saving }}
             disabled={!ready || saving}
             onPress={() => { void start(); }}
@@ -125,20 +128,17 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   page: { flex: 1, backgroundColor: theme.colors.background },
   content: { flexGrow: 1, paddingHorizontal: theme.spacing.xl, paddingVertical: theme.spacing.xl },
-  icon: { width: 44, height: 44, borderRadius: 11, alignSelf: 'center' },
-  brand: { marginTop: theme.spacing.sm, textAlign: 'center', color: theme.colors.ink, fontSize: theme.type.label.size, fontWeight: '800' },
-  tagline: { textAlign: 'center', color: theme.colors.muted, fontSize: theme.type.micro.size, lineHeight: theme.type.micro.line },
-  title: { marginTop: theme.spacing.xxl, color: theme.colors.ink, fontSize: theme.type.display.size, lineHeight: theme.type.display.line, fontWeight: '800' },
+  title: { marginTop: theme.spacing.sm, color: theme.colors.ink, fontSize: 24, lineHeight: 32, fontWeight: '800' },
   subtitle: { marginTop: theme.spacing.xxs, color: theme.colors.muted, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
-  card: { marginTop: theme.spacing.lg, padding: theme.spacing.lg, gap: theme.spacing.sm, borderRadius: theme.radius.card, borderWidth: theme.control.hairline, borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
-  label: { marginTop: theme.spacing.xs, color: theme.colors.ink, fontSize: theme.type.label.size, fontWeight: '800' },
+  card: { marginTop: theme.spacing.lg, paddingHorizontal: theme.spacing.lg, paddingTop: 11, paddingBottom: 18, gap: 5, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface },
+  label: { marginTop: 5, color: theme.colors.ink, fontSize: theme.type.label.size, fontWeight: '800' },
   optional: { color: theme.colors.muted, fontWeight: '400' },
   input: { minHeight: theme.control.cta, paddingHorizontal: theme.spacing.lg, borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surfaceMuted, color: theme.colors.ink, fontSize: theme.type.heading.size },
-  withCode: { color: theme.colors.primaryText, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
-  withoutCode: { marginTop: -theme.spacing.xs, color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
+  sides: { flexDirection: 'row', padding: 3, borderRadius: 14, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface }, side: { flex: 1, minHeight: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, sideOn: { backgroundColor: theme.colors.primarySoft }, sideText: { color: theme.colors.muted, fontSize: 16, fontWeight: '700' }, sideTextOn: { color: theme.colors.primaryText, fontWeight: '800' },
+  withoutCode: { marginTop: 2, color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   error: { marginTop: theme.spacing.md, color: theme.colors.danger, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
-  start: { marginTop: theme.spacing.xxl, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: theme.colors.primary },
+  start: { marginTop: 20, minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 27, backgroundColor: theme.colors.primary },
   startOff: { backgroundColor: theme.colors.border },
-  startText: { color: theme.colors.white, fontSize: theme.type.title.size, fontWeight: '800' },
+  startText: { color: theme.colors.white, fontSize: 18, fontWeight: '800' },
   startTextOff: { color: theme.colors.muted },
 });

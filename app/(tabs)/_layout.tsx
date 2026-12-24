@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { ComponentRef, Ref } from 'react';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { theme } from '../../src/ui/Theme';
+import { useListsOpen } from '../../src/ui/gamification/listsOpen';
 import { requestOpenFriendsList } from '../../src/services/friendPush';
 import { ReadAnswerIcon } from '../../src/ui/quiz/ReadAnswerIcon';
 import { AccountEntryButton } from '../../src/ui/AccountEntryButton';
@@ -12,11 +13,11 @@ import { fixtureProfile } from '../../src/ui/fixtureProfile';
 import { preserveReadingDateOnReturn, requestTodayReaderTabPress } from '../../src/ui/readingSession';
 import { useReaderImmersionSnapshot } from '../../src/ui/readerImmersionState';
 import { getReaderAudioSnapshot } from '../../src/services/readerAudioBridge';
-import { readingOnly } from '../../src/domain/quiz';
 import { useMemberAccess } from '../../src/ui/quiz/accessStore';
-import { AccessRetryBar, InviteBar } from '../../src/ui/quiz/InviteBar';
+import { AccessRetryBar } from '../../src/ui/quiz/InviteBar';
 
 export default function TabsLayout() {
+  const listsOpen = useListsOpen();
   const readerImmersed = useReaderImmersionSnapshot();
   const auth = useAuthSnapshot();
   const memberId = auth.session?.memberId ?? (process.env.EXPO_PUBLIC_QINGMU_FIXTURE === 'true' ? fixtureProfile.memberId : null);
@@ -25,12 +26,13 @@ export default function TabsLayout() {
   const readerRouteSelected = pathname === '/reader';
   const accountEntry = () => <AccountEntryButton />;
   // 答題 and the invitation code (光佑 2026-12-12). The server says which tabs this member has: four with 答題,
-  // the three there always were, or the reader alone for a member without the code, whose tab bar is one line
-  // asking for it. A hidden tab is `href: null`, the same as the reader's own hidden routes.
+  // or the three there always were. Without the code the tabs are the same and 答題, 公告 and 積分 ask for it (InviteSheet).
+  // A hidden tab is `href: null`, the same as the reader's own hidden routes.
   const { access, status } = useMemberAccess();
   // Just signed in and the server never said what this member sees: the reader, and a line to try again (accessStore).
+  const withQuiz = access.quiz || access.joinState === 'reading';
   const unreadable = status === 'unreadable';
-  const onlyReading = unreadable || readingOnly(access);
+  const onlyReading = unreadable;
   const hiddenWhenReading = onlyReading ? { href: null } : {};
   return (
     <>
@@ -55,6 +57,7 @@ export default function TabsLayout() {
       })}
       screenOptions={{
         headerShown: true,
+        headerTitleStyle: { fontSize: 20, fontWeight: '800', color: theme.colors.ink },
         headerRight: accountEntry,
         tabBarActiveTintColor: theme.colors.primaryText,
         tabBarInactiveTintColor: theme.colors.muted,
@@ -80,15 +83,15 @@ export default function TabsLayout() {
             />
           );
         },
-        tabBarLabel: ({ color }) => <Text style={{ color: readerRouteSelected ? theme.colors.primaryText : color, fontSize: 12, fontWeight: '700' }}>{access.quiz ? '讀經答題' : '讀經'}</Text>,
-        tabBarIcon: ({ color, size }) => access.quiz ? <ReadAnswerIcon color={readerRouteSelected ? theme.colors.primaryText : String(color)} size={size} /> : <MaterialCommunityIcons name="book-open-page-variant-outline" color={readerRouteSelected ? theme.colors.primaryText : color} size={size} />,
+        tabBarLabel: ({ color }) => <Text style={{ color: readerRouteSelected ? theme.colors.primaryText : color, fontSize: 12, fontWeight: '700' }}>{withQuiz ? '讀經答題' : '讀經'}</Text>,
+        tabBarIcon: ({ color, size }) => withQuiz ? <ReadAnswerIcon color={readerRouteSelected ? theme.colors.primaryText : String(color)} size={size} /> : <MaterialCommunityIcons name="book-open-page-variant-outline" color={readerRouteSelected ? theme.colors.primaryText : color} size={size} />,
       }} />
-      <Tabs.Screen name="progress" options={{ ...hiddenWhenReading, title: '積分', ...(access.quiz ? { headerRight: () => <View style={{ flexDirection: 'row', alignItems: 'center' }}><Pressable accessibilityRole="button" accessibilityLabel="好友" onPress={requestOpenFriendsList} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><MaterialCommunityIcons name="account-multiple-outline" size={27} color={theme.colors.primaryText} /></Pressable><AccountEntryButton /></View> } : {}), tabBarAccessibilityLabel: '積分', tabBarIcon: ({ color, size }) => <MaterialCommunityIcons name="chart-line" color={color} size={size} /> }} />
+      <Tabs.Screen name="progress" options={{ ...hiddenWhenReading, title: '積分', headerShown: !(access.quiz && listsOpen), ...(access.quiz ? { headerRight: () => <View style={{ flexDirection: 'row', alignItems: 'center' }}><Pressable accessibilityRole="button" accessibilityLabel="好友" onPress={requestOpenFriendsList} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><MaterialCommunityIcons name="account-multiple-outline" size={27} color={theme.colors.primaryText} /></Pressable><AccountEntryButton /></View> } : {}), tabBarAccessibilityLabel: '積分', tabBarIcon: ({ color, size }) => <MaterialCommunityIcons name="chart-line" color={color} size={size} /> }} />
       {/* Over Reader the tab bar floats, so hiding it while immersed never resizes the scripture (a resize can jump it to the chapter top). */}
       <Tabs.Screen name="reader" options={{ href: null, title: '讀經閱讀器', headerShown: false, tabBarAccessibilityLabel: '讀經閱讀器', freezeOnBlur: false, tabBarStyle: readerImmersed || onlyReading ? { display: 'none' } : { position: 'absolute' } }} />
       <Tabs.Screen name="groups" options={{ href: null, title: '讀經', headerShown: false }} />
     </Tabs>
-    {unreadable ? <AccessRetryBar hidden={readerImmersed} /> : onlyReading ? <InviteBar hidden={readerImmersed} /> : null}
+    {unreadable ? <AccessRetryBar hidden={readerImmersed} /> : null}
     </>
   );
 }

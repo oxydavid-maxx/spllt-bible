@@ -14,8 +14,8 @@ export const ClimbChart = memo(function ClimbChart({ climb, today, unit }: { cli
     {chart.ticks.map((tick) => <SvgText key={`t${tick.y}`} x={CHART.left - 5} y={tick.y + 4} textAnchor="end" fontSize={12} fill={theme.colors.muted}>{tick.label}</SvgText>)}
     <Polygon points={chart.area} fill={theme.colors.primarySoft} fillOpacity={0.6} /><Polyline points={chart.line} fill="none" stroke={theme.colors.primary} strokeWidth={3} strokeLinejoin="round" />
     <Circle cx={chart.end.x} cy={chart.end.y} r={5} fill={theme.colors.primary} />
-    {chart.months.map((month) => <SvgText key={month.label} x={month.x} y={CHART.height - 4} textAnchor={month.x < 60 ? 'start' : 'middle'} fontSize={12} fill={theme.colors.muted}>{month.label}</SvgText>)}
-    <SvgText x={CHART.width - CHART.right} y={CHART.height - 4} textAnchor="end" fontSize={12} fill={theme.colors.muted}>今天</SvgText>
+    {chart.months.map((month) => <SvgText key={month.label} x={month.x} y={CHART.height - 11} textAnchor={month.x < 60 ? 'start' : 'middle'} fontSize={12} fill={theme.colors.muted}>{month.label}</SvgText>)}
+    <SvgText x={CHART.width - CHART.right} y={CHART.height - 11} textAnchor="end" fontSize={12} fill={theme.colors.muted}>今天</SvgText>
   </Svg></View>;
 });
 export const MonthChart = memo(function MonthChart({ months, unit }: { months: BoardNumbers['months']; unit: string }) {
@@ -24,7 +24,7 @@ export const MonthChart = memo(function MonthChart({ months, unit }: { months: B
     <Line x1={4} x2={CHART.width - 4} y1={chart.base} y2={chart.base} stroke={theme.colors.borderStrong} strokeWidth={1} />
     {chart.bars.map((bar) => <Rect key={`b${bar.month}`} x={bar.left} y={bar.y} width={bar.width} height={bar.height} rx={2} fill={theme.colors.bar} />)}
     {chart.bars.map((bar) => <SvgText key={`v${bar.month}`} x={bar.x} y={bar.y - 6} textAnchor="middle" fontSize={chart.many ? 11 : 16} fontWeight="800" fill={theme.colors.primaryText}>{bar.label}</SvgText>)}
-    {chart.bars.map((bar) => <SvgText key={`n${bar.month}`} x={bar.x} y={CHART.height - 5} textAnchor="middle" fontSize={chart.many ? 11 : 13} fill={theme.colors.muted}>{bar.name}</SvgText>)}
+    {chart.bars.map((bar) => <SvgText key={`n${bar.month}`} x={bar.x} y={CHART.height - 12} textAnchor="middle" fontSize={chart.many ? 11 : 13} fill={theme.colors.muted}>{bar.name}</SvgText>)}
   </Svg></View>;
 });
 const styles = StyleSheet.create({ chart: { width: '100%', aspectRatio: CHART.width / CHART.height } });

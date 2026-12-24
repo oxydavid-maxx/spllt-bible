@@ -9,21 +9,19 @@ import { GoogleLoginCard } from './GoogleLoginCard';
 import { appVersionLabel, buildAccountSurfaceModel } from './accountSurface';
 import { theme } from './Theme';
 import { ReminderSettings } from './ReminderSettings';
-import { CongregationSetting } from './congregation/CongregationSetting';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { getReminderRuntimeOwner, useReminderRuntimeSnapshot } from '../services/reminderRuntime';
 
 /**
- * `adminEntry`: the route hands in 全體 (管理), so this surface stays free of navigation.
- * `afterReminders`, `afterCongregation`: the route also hands in 「朗讀聽完就算讀完」 (the card under 提醒) and
- * 「我的小組」 (the row right under 「我在哪裡聚會」), each with its own storage and requests (光佑 2026-12-13).
+ * 我的帳戶 as approved (光佑 2026-12-24, 第十七版 f2): me, 提醒, 其他, 管理者, 登出. The route hands in what has its own storage
+ * and requests, and where 個人資料 is, so this surface stays free of navigation.
  */
-export function AccountSurface({ adminEntry, afterReminders, afterCongregation, subtitle }: { /** 「豐盛小組・主堂」 under the name. */ subtitle?: string | null; adminEntry?: ReactNode; afterReminders?: ReactNode; afterCongregation?: ReactNode } = {}) {
+export function AccountSurface({ adminEntry, answerReminder, others, onOpenProfile, subtitle }: { /** 「豐盛小組・主堂」 under the name. */ subtitle?: string | null; adminEntry?: ReactNode; answerReminder?: ReactNode; others?: ReactNode; onOpenProfile?: () => void } = {}) {
   const auth = useAuthSnapshot();
   const session = auth.session;
   const profile = session && auth.profile?.memberId === session.memberId ? auth.profile : null;
   const runtime = getReminderRuntimeOwner();
   const reminders = useReminderRuntimeSnapshot();
-  const [editing, setEditing] = useState(false);
   const [profileRetrying, setProfileRetrying] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -45,7 +43,7 @@ export function AccountSurface({ adminEntry, afterReminders, afterCongregation, 
     await runtime?.savePreferences(next);
   };
   const signOut = () => { clearAuthSession(); };
-  const versionLabel = appVersionLabel(Application.nativeApplicationVersion, Application.nativeBuildVersion,
+  const versionLabel = appVersionLabel(Application.nativeApplicationVersion, null,
     { isEmbeddedLaunch: Updates.isEmbeddedLaunch, updateId: Updates.updateId, createdAt: Updates.createdAt });
 
   if (confirmDelete && session) return <View style={styles.card}>
@@ -60,15 +58,11 @@ export function AccountSurface({ adminEntry, afterReminders, afterCongregation, 
   return (
     <View style={styles.card}>
       {model.mode === 'signed-in' && profile ? <>
-        {/* My name, small group and where I meet: one row that opens to change them (光佑 2026-12-24). */}
-        <View style={styles.me}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${profile.displayName}，改名字、小組、在哪裡聚會`} accessibilityState={{ expanded: editing }} onPress={() => setEditing((open) => !open)} style={styles.meRow}>
-            {model.avatarUrl ? <Image accessibilityLabel={`帳戶頭像：${profile.displayName}`} source={{ uri: model.avatarUrl }} style={styles.avatarImage} /> : <Text style={styles.avatar}>{model.avatarLabel}</Text>}
-            <View style={styles.meText}><Text numberOfLines={1} style={styles.title}>{profile.displayName}</Text>{subtitle ? <Text numberOfLines={1} style={styles.body}>{subtitle}</Text> : null}</View>
-            <Text style={styles.caret}>{editing ? '▴' : '▾'}</Text>
-          </Pressable>
-          {editing ? <>{afterCongregation}<CongregationSetting /></> : null}
-        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${profile.displayName}，改名字、小組、在哪裡聚會`} onPress={onOpenProfile} style={styles.me}>
+          {model.avatarUrl ? <Image accessibilityLabel={`帳戶頭像：${profile.displayName}`} source={{ uri: model.avatarUrl }} style={styles.avatarImage} /> : <Text style={styles.avatar}>{model.avatarLabel}</Text>}
+          <View style={styles.meText}><Text numberOfLines={1} style={styles.name}>{profile.displayName}</Text>{subtitle ? <Text numberOfLines={1} style={styles.where}>{subtitle}</Text> : null}</View>
+          {onOpenProfile ? <MaterialCommunityIcons name="chevron-right" size={22} color={theme.colors.borderStrong} /> : null}
+        </Pressable>
         <ReminderSettings
           {...reminders}
           onRetry={async () => { if (reminders.error === 'save') await runtime?.retrySave(); else await runtime?.retryLoad(); }}
@@ -78,8 +72,8 @@ export function AccountSurface({ adminEntry, afterReminders, afterCongregation, 
           onMeetingAdvanceChange={(value) => { void saveReminderSettings({ meetingAdvanceMinutes: value }); }}
           onOpenSettings={() => { void Linking.openSettings(); }}
           showMeeting={false}
-        />
-        {afterReminders}
+        >{answerReminder}</ReminderSettings>
+        {others}
         {adminEntry}
         <Pressable accessibilityRole="button" accessibilityLabel="登出" onPress={signOut} style={styles.secondary}><Text style={styles.secondaryText}>登出</Text></Pressable>
       </> : model.mode === 'loading' || model.mode === 'error' || model.mode === 'empty' ? <>
@@ -90,29 +84,32 @@ export function AccountSurface({ adminEntry, afterReminders, afterCongregation, 
         <Text style={styles.title}>{model.mode === 'reauthenticate' ? '登入狀態已過期' : '竹科靈糧堂聖經帳戶'}</Text>
         <GoogleLoginCard baseUrl={runtimeConfig({ QINGMU_API_BASE_URL: process.env.EXPO_PUBLIC_QINGMU_API_BASE_URL }).apiBaseUrl} />
       </>}
-      {auth.status === 'signed-in' && session ? <Pressable accessibilityRole="button" accessibilityLabel="刪除帳號與資料" onPress={() => { setConfirmDelete(true); }} style={styles.quiet}><Text style={styles.quietText}>刪除帳號與資料</Text></Pressable> : null}
-      {/* Shown in every state, including a profile that failed to load: that tester still needs to say which build they have. */}
-      {versionLabel ? <Text style={styles.version}>{versionLabel}</Text> : null}
+      {/* The version shows in every state, including a profile that failed to load: that tester still needs to say which build they have. */}
+      <View style={styles.foot}>
+        {auth.status === 'signed-in' && session ? <Pressable accessibilityRole="button" accessibilityLabel="刪除帳號與資料" hitSlop={8} onPress={() => { setConfirmDelete(true); }} style={styles.quiet}><Text style={styles.quietText}>刪除帳號與資料</Text></Pressable> : <View />}
+        {versionLabel ? <Text style={styles.version}>{versionLabel}</Text> : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  me: { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: theme.control.hairline, borderRadius: theme.radius.card, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs, gap: theme.spacing.xs },
-  meRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }, meText: { flex: 1 }, caret: { color: theme.colors.primaryText, fontSize: 18, fontWeight: '800', padding: theme.spacing.xs },
+  me: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, backgroundColor: theme.colors.surface }, meText: { flex: 1 },
+  name: { color: theme.colors.ink, fontSize: 19, lineHeight: 26, fontWeight: '800' }, where: { color: theme.colors.muted, fontSize: 14, lineHeight: 20 },
+  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 4 },
   // The identity block reads left-aligned like a member row on a printed roster.
   // The 72dp centred avatar was the only element on the screen with no job.
-  card: { flexGrow: 1, paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md, paddingBottom: theme.spacing.lg, gap: theme.spacing.md, backgroundColor: theme.colors.background },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: theme.colors.primary, color: theme.colors.white, fontSize: theme.type.metric.size, fontWeight: '800', textAlign: 'center', textAlignVertical: 'center' },
-  avatarImage: { width: 56, height: 56, borderRadius: 28, borderColor: theme.colors.borderStrong, borderWidth: theme.control.hairline },
+  card: { flexGrow: 1, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 24, gap: 7, backgroundColor: theme.colors.background },
+  avatar: { width: 50, height: 50, borderRadius: 25, backgroundColor: theme.colors.primary, color: theme.colors.white, fontSize: 22, lineHeight: 50, fontWeight: '700', textAlign: 'center', textAlignVertical: 'center' },
+  avatarImage: { width: 50, height: 50, borderRadius: 25, borderColor: theme.colors.borderStrong, borderWidth: theme.control.hairline },
   title: { color: theme.colors.ink, fontSize: theme.type.display.size, lineHeight: theme.type.display.line, fontWeight: '800' },
   body: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
-  secondary: { minHeight: theme.control.tap, borderColor: theme.colors.primary, borderWidth: theme.control.hairline, borderRadius: theme.radius.button, alignItems: 'center', justifyContent: 'center' },
-  secondaryText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '700' },
+  secondary: { minHeight: theme.control.tap, backgroundColor: theme.colors.surface, borderColor: theme.colors.primary, borderWidth: theme.control.hairline, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  secondaryText: { color: theme.colors.primaryText, fontSize: 16, fontWeight: '700' },
   destructive: { minHeight: theme.control.tap, borderRadius: theme.radius.button, backgroundColor: theme.colors.danger, alignItems: 'center', justifyContent: 'center' },
   destructiveText: { color: theme.colors.white, fontSize: theme.type.label.size, fontWeight: '700' },
   error: { color: theme.colors.danger, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
-  quiet: { minHeight: theme.control.tap, alignSelf: 'flex-start', justifyContent: 'center' },
-  version: { marginTop: 'auto', color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
+  quiet: { minHeight: 32, alignSelf: 'flex-start', justifyContent: 'center' },
+  version: { flexShrink: 1, textAlign: 'right', color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   quietText: { color: theme.colors.danger, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, textDecorationLine: 'underline' },
 });

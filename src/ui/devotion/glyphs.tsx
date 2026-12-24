@@ -1,4 +1,4 @@
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { theme } from '../Theme';
 
 /** The 靈修 leaf, the tick and the play/pause marks drawn as in the 2026-10-14 mock. */
@@ -11,6 +11,16 @@ export function LeafGlyph({ size = 24, color = theme.colors.primary }: { size?: 
 
 export function TickGlyph({ size = 26, color = theme.colors.white }: { size?: number; color?: string }) {
   return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 12l5 5 9-10" /></Svg>;
+}
+
+/** 「更多」 with air between the dots, as approved. */
+export function Dots({ size = 4, gap = 9 }: { size?: number; gap?: number }) {
+  return <Svg width={size * 3 + gap * 2} height={size}>{[0, 1, 2].map((at) => <Circle key={at} cx={size / 2 + at * (size + gap)} cy={size / 2} r={size / 2} fill={theme.colors.ink} />)}</Svg>;
+}
+
+/** 答題, everywhere it is named (光佑 2026-12-24, 第十七版). */
+export function PenGlyph({ size = 22, color = theme.colors.primary }: { size?: number; color?: string }) {
+  return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><Path d="M4 20l1-5L16 4l4 4L9 19z" /><Path d="M13.5 6.5l4 4" /></Svg>;
 }
 
 export function PlayPauseGlyph({ playing, size = 22 }: { playing: boolean; size?: number }) {

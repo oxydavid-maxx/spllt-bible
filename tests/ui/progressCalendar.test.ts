@@ -23,7 +23,7 @@ const { primitive, api, auth, readingDays, completion } = vi.hoisted(() => ({
 const navigation = vi.hoisted(() => ({ replace: vi.fn(), listeners: new Set<(state: string) => void>() }));
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn() }));
 vi.mock('expo-secure-store', () => ({ getItemAsync: async () => null, setItemAsync: async () => undefined, deleteItemAsync: async () => undefined }));
-vi.mock('react-native', () => ({ AppState: { currentState: 'active', addEventListener: vi.fn((_: string, fn: (state: string) => void) => { navigation.listeners.add(fn); return { remove: () => navigation.listeners.delete(fn) }; }) }, Pressable: primitive('Pressable'), ScrollView: primitive('ScrollView'), Text: primitive('Text'), TextInput: primitive('TextInput'), View: primitive('View'), StyleSheet: { create: (value: unknown) => value } }));
+vi.mock('react-native', () => ({ BackHandler: { addEventListener: () => ({ remove() {} }) }, AppState: { currentState: 'active', addEventListener: vi.fn((_: string, fn: (state: string) => void) => { navigation.listeners.add(fn); return { remove: () => navigation.listeners.delete(fn) }; }) }, Pressable: primitive('Pressable'), ScrollView: primitive('ScrollView'), Text: primitive('Text'), TextInput: primitive('TextInput'), View: primitive('View'), StyleSheet: { create: (value: unknown) => value } }));
 vi.mock('react-native-svg', () => { const el = (name: string) => (props: { children?: unknown }) => require('react').createElement(name, props, props.children); return { default: el('Svg'), Circle: el('Circle'), Polyline: el('Polyline'), Path: el('Path'), Rect: el('Rect'), G: el('G'), Line: el('Line'), Text: el('SvgText') }; });
 // 團體 and the history chart are served only by a newer backend: absent by default, as on the old one.
 const devotionApi = vi.hoisted(() => ({
@@ -42,6 +42,8 @@ vi.mock('../../src/services/gamificationApiClient', () => ({ GamificationApiErro
 vi.mock('../../src/services/apiClient', () => ({ createApiClient: () => ({ getReadingDays: readingDays }) }));
 vi.mock('../../src/ui/CompletionAwardFeedback', () => ({ CompletionAwardFeedback: () => null }));
 vi.mock('../../src/ui/gamification/ActionSheet', () => ({ ActionSheet: (props: any) => props.visible ? React.createElement('ActionSheet', props, props.children) : null }));
+vi.mock('../../src/ui/ChoiceSheet', () => ({ askChoice: vi.fn(), ChoiceHost: () => null, ChoiceSheet: 'ChoiceSheet' }));
+vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView', SafeAreaProvider: 'SafeAreaProvider', useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 vi.mock('../../src/ui/gamification/PeopleList', () => ({ PeopleList: (props: any) => React.createElement('PeopleList', props) }));
 vi.mock('../../src/ui/gamification/FriendQrPanel', () => ({ FriendQrPanel: (props: any) => React.createElement('FriendQrPanel', props) }));
 // The shared completion hook, reduced to what the page gives it and what it hands back: a record per

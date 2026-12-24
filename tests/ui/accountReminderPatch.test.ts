@@ -29,7 +29,7 @@ describe('mounted account reminder change producers', () => {
     let renderer!: TestRenderer.ReactTestRenderer;
     await act(async () => { renderer = TestRenderer.create(React.createElement(AccountSurface)); });
     await act(async () => {
-      renderer.root.findByProps({ accessibilityLabel: '讀經提醒' }).props.onValueChange(false);
+      renderer.root.findAll((node) => String(node.type) === 'Pressable' && node.props.accessibilityLabel === '讀經提醒')[0].props.onPress();
     });
     // The wheel commits on every settle; the screen-reader path steps one wheel row (5 minutes).
     // The wheel opens from the time itself (光佑 2026-12-24).
@@ -53,7 +53,7 @@ describe('mounted account reminder change producers', () => {
   it('keeps whole-row taps as single-field patches', async () => {
     let renderer!: TestRenderer.ReactTestRenderer;
     await act(async () => { renderer = TestRenderer.create(React.createElement(AccountSurface)); });
-    await act(async () => { renderer.root.findByProps({ accessibilityLabel: '讀經提醒列' }).props.onPress(); });
+    await act(async () => { renderer.root.findAll((node) => String(node.type) === 'Pressable' && node.props.accessibilityRole === 'switch' && node.props.accessibilityLabel === '讀經提醒')[0].props.onPress(); });
     expect(state.save.mock.calls.map(([patch]) => patch)).toEqual([{ readingEnabled: false }]);
     await act(async () => { renderer.unmount(); });
   });

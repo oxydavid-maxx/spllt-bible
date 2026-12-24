@@ -16,6 +16,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkApproved } from '../screens/approvedGate';
 import { DEFAULT_PLAN, formatGateTable, type OtaPlatform, verifyOtaExport } from './verify-ota-bundle';
 
 export const EAS_CLI = 'eas-cli@24.13.0';
@@ -90,6 +91,12 @@ function main(argv: string[]): number {
   if (options.publish && options.localEnv) {
     console.error('--local-env 的匯出不能推');
     return 2;
+  }
+  // Before anything is built: the approved pages beside what this code draws.
+  const unlike = options.publish ? checkApproved(process.cwd()) : [];
+  if (unlike.length) {
+    console.error(`跟定案的圖還沒對完，沒有推：\n${unlike.join('\n')}`);
+    return 1;
   }
   return runOtaUpdate(process.cwd(), options);
 }

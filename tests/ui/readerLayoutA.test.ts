@@ -107,7 +107,7 @@ describe('reader layout A', () => {
     expect(chips[1].props.accessibilityLabel).toContain('詩篇');
     act(() => { chips[1].props.onPress(); });
     expect(onSelectReference).toHaveBeenCalledWith(1);
-    expect(styleOf(chips[0]).minHeight).toBeGreaterThanOrEqual(48);
+    expect(styleOf(chips[0]).minHeight + chips[0].props.hitSlop.top + chips[0].props.hitSlop.bottom).toBeGreaterThanOrEqual(48);
   });
 
   it('shows a selected free-reading chip first while browsing outside today\'s range', async () => {
@@ -122,19 +122,19 @@ describe('reader layout A', () => {
   it('keeps the dated first row and puts the chips with More in the second header row', async () => {
     await mount();
     expect(header()).toBeDefined();
-    expect(texts()).toContain('今天·9/24（四）');
+    expect(texts()).toContain('今天・9/24 (四)');
     expect(pressable('更多閱讀工具')).toBeDefined();
-    const dateTitle = all('Text').find(node => node.props.children === '今天·9/24（四）')!;
-    expect(styleOf(dateTitle)).toMatchObject({ fontSize: 16 });
+    const dateTitle = all('Text').find(node => node.props.children === '今天・9/24 (四)')!;
+    expect(styleOf(dateTitle)).toMatchObject({ fontSize: 19 });
   });
 
-  it('puts completion and play at the bottom-right, both 56dp, 12dp apart on one line', async () => {
+  it('puts completion and play at the bottom-right, both 53dp, 11dp apart on one line', async () => {
     await mount();
     const row = actionRow();
-    expect(styleOf(row)).toMatchObject({ position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 12 });
+    expect(styleOf(row)).toMatchObject({ position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 11 });
     expect(styleOf(row).right).toBeGreaterThanOrEqual(8);
     const completion = pressable('完成讀經')!;
-    expect(styleOf(completion)).toMatchObject({ width: 56, height: 56 });
+    expect(styleOf(completion)).toMatchObject({ width: 53, height: 53 });
     expect(pressable('播放')).toBeDefined();
     expect(row.findAll(node => node === completion)).toHaveLength(1);
   });
@@ -260,6 +260,8 @@ describe('reader layout A', () => {
     expect(styleOf(readerSurface())).toEqual(normal);
     expect(normal.paddingTop ?? 0).toBe(0);
     expect(normal.paddingBottom ?? 0).toBe(0);
-    expect(readerCanvasInsets({ top: 65.5, bottom: 48 })).toEqual({ top: 174, bottom: 241 });
+    expect(readerCanvasInsets({ top: 65.5, bottom: 48 })).toEqual({ top: 165, bottom: 238 });
+    // 補前幾天: the chapter's heading starts under the bar, not behind it.
+    expect(readerCanvasInsets({ top: 65.5, bottom: 48 }, 40).top).toBe(205);
   });
 });

@@ -8,7 +8,7 @@ import { useViewerCapabilities } from '../../services/viewerCapabilities';
 import { createAdminUnlockGuard, createNativeAdminAuthenticator } from '../../services/adminUnlockGuard';
 import { withClientHeaders } from '../../services/clientInfo';
 import { theme } from '../Theme';
-import { adminRowStyles } from './adminRowStyles';
+import { SettingRow } from '../SettingRows';
 
 /**
  * 後台規則與文件 (維護者 2026-10-17, mock 9): every back-office rule and document on one page, so nothing has to be
@@ -28,13 +28,7 @@ const apiBaseUrl = () => runtimeConfig({ QINGMU_API_BASE_URL: process.env.EXPO_P
 /** A row of the 管理者 card on 我的帳戶 (AdminSection); only an administrator sees it. */
 export function BackOfficeEntry() {
   if (!useViewerCapabilities()?.canViewAllScores) return null;
-  return <Pressable accessibilityRole="button" accessibilityLabel="後台規則與文件" accessibilityHint="規則、試算表和表單連結" onPress={() => router.push('/back-office')} style={adminRowStyles.row}>
-    <View style={adminRowStyles.text}>
-      <Text style={adminRowStyles.title}>後台規則與文件</Text>
-      <Text style={adminRowStyles.note}>規則、試算表和表單連結</Text>
-    </View>
-    <Text style={adminRowStyles.chevron}>›</Text>
-  </Pressable>;
+  return <SettingRow icon="file-document-outline" title="後台規則與文件" hint="規則、試算表和表單連結" onPress={() => router.push('/back-office')} />;
 }
 
 type LinksState = { status: 'locked' | 'loading' | 'ready' | 'error'; links: Array<{ name: string; url: string }> };

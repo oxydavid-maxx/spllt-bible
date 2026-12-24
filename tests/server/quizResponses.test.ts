@@ -277,3 +277,12 @@ describe('答題 2027: the church form is opened and added up', () => {
     expect(points + linkMs + days).toBeLessThan(2_000);
   }, 30_000);
 });
+
+it('without the invitation code: the leaves one has read, and nothing of the group or the church (d13)', async () => {
+  const { database, get, push } = setup();
+  await push('2027-01-06', [['小華', '應許小組', 9], ['小明', '應許小組', 8]]);
+  database.db.prepare("UPDATE quiz_members SET join_state = 'reading' WHERE member_id = 'me'").run();
+  database.db.prepare('INSERT INTO completions VALUES(?,?,?,?,?,?,?)').run('me', 'p', '2027-01-05', 'COMPLETED', 1, 'CONFIRMED', 'x');
+  expect(await get('/api/quiz/points')).toMatchObject({ group: null, days: {}, church: [], myPoints: 0, groupPoints: null, people: { total: 0 }, forest: { points: [], mine: null }, leaves: { mine: 1 } });
+  expect(await get('/api/quiz/friends')).toMatchObject({ error: { code: 'INVITE_REQUIRED' } });
+});

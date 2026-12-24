@@ -55,6 +55,7 @@
 | `server/fixtureQuiz.ts` | 假資料後端的答題表單：用 `tests/fixtures/quiz` 存好的三個頁面回答讀題、送出、讀分，不連 Google | `http.ts` 的 fixture 分支 (`QINGMU_FIXTURE_QUIZ=canned`) |
 | `server/fixtureVersionNotice.ts` | 從 App 設定產生高一版的 Android/TestFlight 測試更新資訊 | `http.ts` 的 fixture 分支 |
 | `server/friendPush.ts` | 加好友後非同步通知 QR 擁有人所有有效裝置；Android FCM、iOS APNs；失效 APNs token 撤銷 | `routes.ts`；`http.ts`、`remoteConfiguration.ts` 引用 sender 型別 |
+| `server/answerPush.ts` | 「答題提醒」的開關，和表單開放時通知讀完還沒答的人「今日答題已開放」(一天一次，22:00 到 7:00 不傳) | `routes.ts`；`http.ts` 收到 LINE 連結後叫它 |
 | `server/gamification.ts` | 積分 schema、讀經計畫、完成交易、得分/錢包、個人/好友權限、圖表、QR、目標與重放收據 | `db.ts`、`routes.ts`、`rewardSheetStats.ts`、`scripts/migrate-gamification.ts` |
 | `server/genericChapterAudio.ts` | 即時問 YouVersion 章節音訊 metadata、解析時間/歸屬、記憶體快取與去重、有限並行預熱 | `routes.ts` |
 | `server/googleVerifier.ts` | 用 Google JWKS 驗 ID token；提供指定 audience 與同步腳本用的任意 audience 驗證 | `http.ts` 注入認證函式 |
@@ -110,6 +111,8 @@
 | `church_answers` | 每份回覆的姓名、小組、分數、時間 (不存每一題的答案)；`quizResponses.ts` | `quizResponses.ts` 同步 | `quizResponses.ts` | 是教會表單的副本，不是 App 會員資料；教會在表單上刪掉，凌晨重讀時這裡也刪 |
 | `church_posts` | LINE 公布欄貼過的表單作答網址和時間，不存訊息內容；`quizResponses.ts` | `http.ts` 收 LINE | `quizResponses.ts` | 不含會員資料，保留 |
 | `church_facts` | 森林排樹用的隨機字串，讓順序看不出是哪一組；`quizResponses.ts` | `quizResponses.ts` | `quizResponses.ts` | 不含會員資料，保留 |
+| `answer_reminders` | 會員有沒有關掉「答題提醒」；`answerPush.ts` | `routes.ts` (`/api/me/answer-reminder`) | `answerPush.ts` | 跟帳號一起刪 |
+| `answer_pushes` | 哪一天已經通知過「今日答題已開放」；`answerPush.ts` | `answerPush.ts` | `answerPush.ts` | 不含會員資料，保留 |
 | `quiz_group_renames` | 管理者貼表單時回答的組名對應：舊名、新名、生效日 (那份表單的日期)、套用時間；`quiz.ts` | `quiz.ts` 管理者按「確認對應」(一次整份)、到期套用；重貼或拿掉那天的表單時刪掉還沒生效的；生效時新名字不在那天表單的選項裡也刪掉 | `quiz.ts` 到生效日把成員和答題紀錄的舊組名改成新組名；列表單清單時讀出已存的對應 | 公共內容保留 (不含會員 ID) |
 | `quiz_members` | 填在表單上的名字和小組、邀請碼狀態 (舊帳號沒有列)；`quiz.ts` | `quiz.ts` 加入頁、邀請碼、改名字小組、上線後新會員 | `quiz.ts` 決定分頁與答題身分、答題人數 | 依 `member_id` 刪本人 |
 | `quiz_send_attempts` | 送出中、或沒等到表單回應的那一次 (POST 之前先寫；表單收下或明確退回就刪)；`quiz.ts` | `quiz.ts` 送出 | `quiz.ts` 答題頁的「不確定有沒有收到」、擋住自動重送 | 依 `member_id` 刪本人 |

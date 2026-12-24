@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import type { QuizIdentitySetting } from '../../domain/quiz';
-import { accountRowStyles } from '../congregation/CongregationLine';
+import { SettingRow } from '../SettingRows';
 import { ActionSheet } from '../gamification/ActionSheet';
 import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
@@ -39,22 +39,16 @@ export function SmallGroupSetting() {
     setSaving(true); setFailed(false);
     try { setSetting(await client.saveGroup(group)); setOpen(false); } catch { setFailed(true); } finally { setSaving(false); }
   };
-  return <View style={accountRowStyles.row}>
-    <Text testID="account-small-group" accessibilityLabel={`我的小組 ${row.value}`} style={accountRowStyles.says}>
-      {'我的小組 '}<Text style={row.warn ? styles.warn : accountRowStyles.not}>{row.value}</Text>
-    </Text>
-    <Pressable accessibilityRole="button" accessibilityLabel={`${row.action}我的小組`} hitSlop={4} onPress={() => { setFailed(false); setOpen(true); }} style={({ pressed }) => [accountRowStyles.change, pressed && accountRowStyles.changePressed]}>
-      <Text style={accountRowStyles.changeText}>{row.action}</Text>
-    </Pressable>
+  return <>
+    <SettingRow testID="account-small-group" icon="account-group-outline" title="小組" detail={row.value} label={`我的小組 ${row.value}，${row.action}`} onPress={() => { setFailed(false); setOpen(true); }} />
     {open ? <ActionSheet visible title="我的小組" onClose={() => { if (!saving) setOpen(false); }} dismissOnOutsideTap={!saving}>
       {/* A group that is no longer on the list is not offered as the current choice: a new one has to be picked. */}
       <GroupPicker value={setting.stale ? null : setting.identity.group} options={setting.groupOptions} onChange={(group) => { void choose(group); }} disabled={saving} startOpen />
       {failed ? <Text accessibilityRole="alert" style={styles.failed}>{GROUP_SAVE_FAILED}</Text> : null}
     </ActionSheet> : null}
-  </View>;
+  </>;
 }
 
 const styles = StyleSheet.create({
-  warn: { color: theme.colors.accent, fontWeight: '800' },
   failed: { color: theme.colors.danger, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
 });

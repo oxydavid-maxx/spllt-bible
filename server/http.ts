@@ -158,6 +158,7 @@ export function createHttpServer(options: { fixtureToken?: string; database?: Se
     ? createAppleTokenClient({ privateKey: readFileSync(appleKeyFile, 'utf8'), keyId: appleKeyId, teamId: appleTeamId }) : null;
   // Private setting: the owner's script answers at this address and reads one day's form when asked (tools/quiz).
   const quizRefreshUrl = process.env.QINGMU_QUIZ_REFRESH_URL?.trim();
+  const quizOpened: { tell?: () => Promise<void> } = {};
   const handle = createApiHandler({
     ...(quizRefreshUrl ? { quizRefresh: async (date: string) => { await fetch(`${quizRefreshUrl}${quizRefreshUrl.includes('?') ? '&' : '?'}date=${date}`, { signal: AbortSignal.timeout(20_000) }); } } : {}),
     onQuizOpenedByAnswers: (date) => { void adminAlert({ ...quizOpenedByAnswersText(date), key: `quiz-opened:${date}` }); },
@@ -172,6 +173,8 @@ export function createHttpServer(options: { fixtureToken?: string; database?: Se
     disableMeetingReminders,
     ...(pushData ? { pushData } : {}),
     ...(pushIos ? { pushIos } : {}),
+    ...(remoteConfig.pushAlert ? { pushAlert: remoteConfig.pushAlert } : {}),
+    quizOpened,
     adminMemberIds: process.env.QINGMU_ADMIN_MEMBER_IDS?.split(',').map((value) => value.trim()).filter(Boolean),
     adminGoogleSubjects,
     ...(devotionalDir ? { devotionalDir } : {}),
@@ -253,6 +256,7 @@ export function createHttpServer(options: { fixtureToken?: string; database?: Se
           console.log(`LINE_QUIZ_LINK ${unseen ? `opened without scores ${unseen}` : state}`);
           if (unseen) void adminAlert({ ...quizWithoutScoresText(unseen), key: `quiz-unseen:${unseen}` });
         }
+        await quizOpened.tell?.();
       },
       ...(bulletins ? { onImage: (image: LineImage) => bulletins.receive(image) } : {}) })
     : null;
@@ -307,9 +311,13 @@ export function createHttpServer(options: { fixtureToken?: string; database?: Se
   });
   if (worker && autostart) worker.start();
   devotionalWatch?.start();
+  // The sheet calls only when there is a new answer, so seven o'clock is looked at from here (server/answerPush.ts).
+  const answerClock = remoteConfig.pushAlert || pushIos ? setInterval(() => { void quizOpened.tell?.(); }, 60_000) as unknown as NodeJS.Timeout : null;
+  answerClock?.unref();
   let databaseClosing: Promise<void> | null = null;
   const closeDatabase = () => {
     devotionalWatch?.stop();
+    if (answerClock) clearInterval(answerClock);
     databaseClosing ??= Promise.allSettled([worker?.stop()]).then(() => { database.close(); });
     return databaseClosing;
   };

@@ -162,7 +162,7 @@ describe('全體 in the 管理者 card of 我的帳戶', () => {
     gamification.getCapabilities.mockResolvedValueOnce({ canViewAllScores: true, canManageRewards: false, canRedeemRewards: false });
     await act(async () => { tree = TestRenderer.create(React.createElement(AdminAllScoresEntry)); });
     const entry = tree.root.find((node) => (node.type as unknown) === 'Pressable' && node.props.accessibilityLabel === '全體');
-    expect(texts(tree)).toEqual(['全體', '每個人的積分、在哪邊聚會、手機版本', '›']);
+    expect(texts(tree)).toEqual(['全體']);
     act(() => entry.props.onPress());
     expect(nav.navigate).toHaveBeenCalledWith('/progress');
     expect(consumeOpenAllScores()).toBe(true);

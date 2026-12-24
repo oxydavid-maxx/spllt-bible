@@ -56,6 +56,8 @@
    npx tsx scripts/ota/ota-update.ts --platform ios --message "修正說明" --publish
    ```
 
+   帶 `--publish` 時先查「定案的每一頁都跟這版程式畫出來的並排比過」(`scripts/screens/approvedGate.ts`，頁的清單在 `approved.json`)：少一頁、比的是舊程式，或跟定案不同而理由不是技術、記憶體、速度、維護者自己改的，就不推。先畫圖、比對，再把資料夾設在 `QINGMU_COMPARED_DIR`。(光佑 2026-12-24)
+
    腳本 (`scripts/ota/ota-update.ts`) 依序做三件事，任何一步失敗就以結束碼 1 停下：
    - 清掉 `dist/ota-<平台>`，用 `npx eas-cli@24.13.0 env:exec production` 帶入 EAS production 環境變數並設 `EXPO_NO_DOTENV=1`，執行 `npx expo export --platform <平台> --output-dir dist/ota-<平台> --dump-sourcemap --dump-assetmap --clear`。這和 `eas update --environment production` 自己打包時的環境與參數相同 (已對照 eas-cli 24.13.0 原始碼)。
    - 跑推送前檢查 `scripts/ota/verify-ota-bundle.ts` 並印出檢查表 (見下一節)。有 FAIL 就不推。

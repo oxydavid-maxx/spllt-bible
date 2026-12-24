@@ -210,8 +210,8 @@ const styles = StyleSheet.create({
   buttonText: { color: theme.colors.white, fontSize: theme.type.body.size, fontWeight: '700' },
   welcome: { gap: theme.spacing.sm },
   welcomeMessage: { textAlign: 'center' },
-  welcomeButton: { minHeight: theme.control.cta, borderRadius: theme.radius.button, backgroundColor: theme.colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: theme.spacing.sm },
+  welcomeButton: { minHeight: 52, borderRadius: 26, borderWidth: 1.4, borderColor: theme.colors.primaryText, backgroundColor: theme.colors.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: theme.spacing.md },
   googleMark: { width: 26, height: 26, borderRadius: 13, backgroundColor: theme.colors.white, alignItems: 'center', justifyContent: 'center' },
   googleMarkText: { color: '#4285F4', fontSize: 15, fontWeight: '800' },
-  welcomeButtonText: { color: theme.colors.white, fontSize: 17, fontWeight: '800' },
+  welcomeButtonText: { color: theme.colors.ink, fontSize: 17, fontWeight: '800' },
 });

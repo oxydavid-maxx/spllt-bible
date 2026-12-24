@@ -19,12 +19,13 @@ describe('我的小組：只顯示，只在我的帳戶改', () => {
     expect(groupRow({ identity: { group: '應許' }, stale: true })).toEqual({ value: '應許 · 請重選', action: '重選', warn: true });
   });
 
-  it('帳戶頁：名字、小組、在哪裡聚會收在自己的名字下面，再來是提醒、朗讀、管理者、登出；面板開著時擋住自動更新', () => {
+  it('帳戶頁：自己的名字、提醒、其他、管理者、登出；名字、小組、在哪裡聚會在個人資料；面板開著時擋住自動更新', () => {
     const surface = source('src/ui/accountSurfaceComponent.tsx');
-    const order = ['{afterCongregation}', '<CongregationSetting />', '<ReminderSettings', '{afterReminders}', '{adminEntry}', 'accessibilityLabel="登出"'].map((tag) => surface.indexOf(tag));
+    const order = ['onPress={onOpenProfile}', '<ReminderSettings', '{others}', '{adminEntry}', 'accessibilityLabel="登出"'].map((tag) => surface.indexOf(tag));
     expect(order.every((index) => index > 0)).toBe(true);
     expect([...order].sort((left, right) => left - right)).toEqual(order);
-    expect(source('app/account.tsx')).toContain('afterCongregation={<><SmallGroupSetting /><NameSetting /></>}');
+    const profile = source('app/profile.tsx');
+    expect(['<NameSetting />', '<SmallGroupSetting />', '<CongregationSetting />'].map((tag) => profile.includes(tag))).toEqual([true, true, true]);
     const row = source('src/ui/quiz/SmallGroupSetting.tsx');
     expect(row).toContain('access.quiz');
     expect(row).toContain("useAutoUpdateHold(open, '正在選小組')");
@@ -44,7 +45,7 @@ describe('朗讀聽完就算讀完：接線', () => {
   it('開關的字；預設開 (沿用接續讀經那個開關的存法，另一個 key)', async () => {
     const setting = source('src/ui/ListenCompletionSetting.tsx');
     expect(setting).toContain("'朗讀聽完就算讀完'");
-    expect(setting).toContain("'從頭聽完今天每一章，就幫你完成讀經'");
+    expect(setting).toContain("'從頭聽完今天每一章'");
     const { createReaderAutoplayPreferencesStore, LISTEN_COMPLETION_KEY } = await import('../../src/services/readerAutoplayPreferences');
     const keys: string[] = [];
     const store = createReaderAutoplayPreferencesStore({ getItem: async () => null, setItem: async (key) => { keys.push(key); } }, LISTEN_COMPLETION_KEY);

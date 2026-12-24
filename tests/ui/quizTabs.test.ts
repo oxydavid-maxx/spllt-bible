@@ -63,14 +63,12 @@ describe('分頁列', () => {
     expect(layout.inviteBars).toBe(0);
   });
 
-  it('沒填邀請碼：只有讀經，分頁列換成一行邀請碼', () => {
+  it('沒填邀請碼：分頁都在，答題、公告、積分各自請他填 (第十七版 b13、d13)', () => {
     state.access = { joinState: 'reading', tabs: ['reader'], quiz: false, previewUpdates: false, tester: false };
     state.waiting = false;
     const layout = render();
-    expect(layout.visible).toEqual(['today']);
-    expect(layout.tabs.screenOptions.tabBarStyle).toEqual({ display: 'none' });
-    expect(layout.options('reader').tabBarStyle).toEqual({ display: 'none' });
-    expect(layout.inviteBars).toBe(1);
+    expect(layout.visible).toEqual(['announcements', 'today', 'progress']);
+    expect(layout.retryBars).toBe(0);
   });
 
   it('剛登入、讀不到這個人看得到什麼：只有讀經和「再試一次」，不是三個都被拒絕的分頁', () => {

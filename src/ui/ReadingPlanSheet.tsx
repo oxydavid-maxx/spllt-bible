@@ -156,12 +156,13 @@ function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, since = '', sta
   const last = days[days.length - 1]?.date;
   const summary = first && last ? `${formatReadingDateLabel(first)}–${formatReadingDateLabel(last)}，共 ${days.length} 天，已讀 ${days.filter(day => day.completed).length} 天` : '目前沒有讀經計畫';
 
+  // The month stays in sight over its days: where each month's own line stands among the lines.
+  const monthRows = listed.flatMap((day, index) => index === 0 || listed[index - 1].date.slice(0, 7) !== day.date.slice(0, 7) ? [index] : []).map((index, months) => index + months);
   return <Modal visible transparent animationType="slide" onShow={() => { modalShown.current = true; scrollToToday(); }} onRequestClose={dismiss}>
     <SafeAreaProvider><SheetBackdrop label="關閉整份讀經計畫" onPress={dismiss} style={styles.scrim}>
-      <Animated.View testID="reading-plan-sheet" onLayout={event => { sheetHeight.current = event.nativeEvent.layout.height; }} style={[styles.sheetWrap, { transform: [{ translateY }] }]}>
-        <SafeAreaView style={styles.sheet} edges={['bottom', 'left', 'right']} accessibilityViewIsModal>
+      <Animated.View testID="reading-plan-sheet" onLayout={event => { sheetHeight.current = event.nativeEvent.layout.height; }} style={[onlyLeft ? styles.wrapLeft : styles.sheetWrap, { transform: [{ translateY }] }]}>
+        <SafeAreaView style={[styles.sheet, onlyLeft ? styles.sheetLeft : styles.fill]} edges={['bottom', 'left', 'right']} accessibilityViewIsModal>
           <View testID="reading-plan-drag-handle" {...pan.panHandlers}>
-            <View style={styles.grab} />
             <View style={styles.header}>
               <Text accessibilityRole="header" style={styles.title}>整份讀經計畫</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="關閉計畫" onPress={dismiss} style={styles.close}><Text style={styles.closeText}>關閉</Text></Pressable>
@@ -170,11 +171,9 @@ function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, since = '', sta
           <Text accessibilityLiveRegion="polite" style={styles.subtitle}>{summary}</Text>
           {visible.loading ? <Text style={styles.notice}>正在更新完成記錄…</Text> : visible.offline ? <Text style={styles.notice}>尚未連上更新，先顯示這支手機的完成記錄。</Text> : null}
           {quizOn ? <View accessibilityRole="tablist" style={styles.tabs}>{([[false, '全部'], [true, `還沒做的 (${left.length})`]] as const).map(([value, label]) =>
-            <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: onlyLeft === value }} onPress={() => setOnlyLeft(value)} style={[styles.tab, onlyLeft === value && styles.tabOn]}><Text style={[styles.tabText, onlyLeft === value && styles.tabTextOn]}>{label}</Text></Pressable>)}</View> : null}
-          {quizOn ? <Text style={styles.legend}>✓ 讀完了　右邊的數字：答題幾分</Text> : null}
-          <ScrollView ref={scroll} style={styles.list} onLayout={event => { viewportHeight.current = event.nativeEvent.layout.height; scrollToToday(); }} onContentSizeChange={(_width, height) => { contentHeight.current = height; scrollToToday(); }}>
-            {listed.length === 0 ? <Text style={styles.allDone}>都做完了。</Text> : null}
-            {listed.flatMap((day, index) => {
+            <Pressable key={label} accessibilityRole="tab" hitSlop={8} accessibilityState={{ selected: onlyLeft === value }} onPress={() => setOnlyLeft(value)} style={[styles.tab, onlyLeft === value && styles.tabOn]}><Text style={[styles.tabText, onlyLeft === value && styles.tabTextOn]}>{label}</Text></Pressable>)}</View> : null}
+          <ScrollView ref={scroll} stickyHeaderIndices={monthRows} style={[styles.list, onlyLeft ? styles.hug : styles.fill]} onLayout={event => { viewportHeight.current = event.nativeEvent.layout.height; scrollToToday(); }} onContentSizeChange={(_width, height) => { contentHeight.current = height; scrollToToday(); }}>
+            {listed.length === 0 ? <Text style={styles.allDone}>都做完了。</Text> : listed.flatMap((day, index) => {
               const isToday = day.date === today;
               const passages = formatReferenceListZhTw(day.references);
               const month = day.date.slice(0, 7);
@@ -185,7 +184,7 @@ function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, since = '', sta
                 ...(index === 0 || listed[index - 1].date.slice(0, 7) !== month ? [<Text key={month} accessibilityRole="header" style={styles.month}>{`${Number(month.slice(5))} 月`}</Text>] : []),
                 <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={spoken} onLayout={day.date === targetDate ? event => { targetY.current = event.nativeEvent.layout.y; scrollToToday(); } : undefined}
                   onPress={() => { if (!closing.current) { onClose(); onSelectDate(day.date, quizOn && onlyLeft); } }} style={[styles.row, isToday && styles.today]}>
-                  <Text style={[styles.date, isToday && styles.todayText]}>{isToday ? '今天' : formatReadingDateWithWeekday(day.date)}</Text>
+                  <Text style={[styles.date, isToday && styles.todayText]}>{isToday ? formatReadingDateWithWeekday(day.date).replace(/^\S+/, '今天') : formatReadingDateWithWeekday(day.date)}</Text>
                   <Text style={[styles.passages, isToday && styles.todayText]}>{passages}{day.completed ? <Text style={styles.read}>{' ✓'}</Text> : null}</Text>
                   {missing ? <Text style={styles.missing}>{missing}</Text> : null}
                   {quiz ? <View style={[styles.score, quiz.status === 'answered' && styles.scoreDone]}><Text style={styles.scoreText}>{quiz.status !== 'answered' ? '' : quiz.score === null ? '✓' : quiz.score}</Text></View> : quizOn ? <View style={styles.noScore} /> : null}
@@ -193,6 +192,7 @@ function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, since = '', sta
               ];
             })}
           </ScrollView>
+          {quizOn && !onlyLeft ? <View style={styles.legend}><Text style={styles.legendText}>✓ 讀完了</Text><View style={styles.swatch} /><Text style={styles.legendText}>答題幾分</Text></View> : null}
         </SafeAreaView>
       </Animated.View>
     </SheetBackdrop></SafeAreaProvider>
@@ -201,23 +201,24 @@ function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, since = '', sta
 
 const styles = StyleSheet.create({
   scrim: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(30,29,27,0.34)' },
-  sheetWrap: { width: '100%', height: '82%' },
-  sheet: { flex: 1, minHeight: 0, backgroundColor: theme.colors.surface, borderTopLeftRadius: theme.radius.card, borderTopRightRadius: theme.radius.card, overflow: 'hidden' },
-  grab: { width: 36, height: 4, borderRadius: 2, backgroundColor: theme.colors.border, alignSelf: 'center', marginTop: 8, marginBottom: 4 },
-  header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md },
-  title: { flexShrink: 1, color: theme.colors.ink, fontSize: theme.type.heading.size, fontWeight: '800' },
-  close: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center' },
+  // 還沒做的 is as tall as what is left (b14).
+  wrapLeft: { width: '100%', maxHeight: '86%' }, hug: { flexGrow: 0, flexShrink: 1 }, sheetLeft: { flexGrow: 0, flexShrink: 1, paddingBottom: 8 }, fill: { flex: 1 },
+  sheetWrap: { width: '100%', height: '86%' },
+  sheet: { minHeight: 0, backgroundColor: theme.colors.surface, borderTopLeftRadius: theme.radius.card, borderTopRightRadius: theme.radius.card, overflow: 'hidden' },
+  header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, height: 38, marginTop: 7 },
+  title: { flexShrink: 1, color: theme.colors.ink, fontSize: 18, fontWeight: '800' },
+  close: { minWidth: theme.control.tap, minHeight: 38, alignItems: 'flex-end', justifyContent: 'center' },
   closeText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '800' },
-  subtitle: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.sm },
-  tabs: { flexDirection: 'row', marginHorizontal: theme.spacing.md, marginBottom: theme.spacing.sm, padding: 3, borderRadius: 12, borderWidth: 1, borderColor: theme.colors.border }, tab: { flex: 1, minHeight: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center' }, tabOn: { backgroundColor: theme.colors.primarySoft }, tabText: { color: theme.colors.muted, fontSize: 15, fontWeight: '700' }, tabTextOn: { color: theme.colors.primaryText, fontWeight: '800' },
-  legend: { color: theme.colors.muted, fontSize: 14, paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.xs }, allDone: { color: theme.colors.muted, fontSize: 16, textAlign: 'center', padding: theme.spacing.xl }, read: { color: theme.colors.primaryText, fontWeight: '800' }, missing: { color: theme.colors.muted, fontSize: 14, fontWeight: '600' },
+  subtitle: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, paddingHorizontal: theme.spacing.md, paddingBottom: 13 },
+  tabs: { flexDirection: 'row', marginHorizontal: theme.spacing.md, marginBottom: theme.spacing.sm, padding: 3, borderRadius: 12, borderWidth: 1, borderColor: theme.colors.border }, tab: { flex: 1, minHeight: 29, borderRadius: 9, alignItems: 'center', justifyContent: 'center' }, tabOn: { backgroundColor: theme.colors.primarySoft }, tabText: { color: theme.colors.muted, fontSize: 15, fontWeight: '700' }, tabTextOn: { color: theme.colors.primaryText, fontWeight: '800' },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingVertical: 9 }, legendText: { color: theme.colors.muted, fontSize: 14, marginRight: 9 }, swatch: { width: 14, height: 14, borderRadius: 4, backgroundColor: theme.colors.primarySoft }, allDone: { color: theme.colors.muted, fontSize: 16, textAlign: 'center', padding: theme.spacing.xl }, read: { color: theme.colors.primaryText, fontWeight: '800' }, missing: { color: theme.colors.muted, fontSize: 15, fontWeight: '600' },
   score: { width: 34, height: 30, borderRadius: 8, borderWidth: 1.6, borderColor: theme.colors.borderStrong, alignItems: 'center', justifyContent: 'center' }, scoreDone: { backgroundColor: theme.colors.primarySoft, borderColor: theme.colors.primarySoft }, scoreText: { color: theme.colors.ink, fontSize: 16, fontWeight: '800' }, noScore: { width: 34 },
   notice: { color: theme.colors.muted, fontSize: theme.type.caption.size, paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.xs },
-  list: { flex: 1, minHeight: 0, borderTopWidth: theme.control.hairline, borderTopColor: theme.colors.border },
-  month: { color: theme.colors.muted, backgroundColor: theme.colors.surfaceMuted, fontSize: theme.type.caption.size, fontWeight: '700', paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs },
+  list: { minHeight: 0 },
+  month: { color: theme.colors.muted, backgroundColor: theme.colors.surfaceMuted, fontSize: theme.type.caption.size, fontWeight: '700', paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
   row: { minHeight: theme.control.tap, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
-  date: { width: 98, color: theme.colors.muted, fontSize: theme.type.label.size },
+  date: { width: 84, color: theme.colors.muted, fontSize: 15 },
   passages: { flex: 1, color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
-  today: { backgroundColor: theme.colors.primarySoft },
+  today: { backgroundColor: `${theme.colors.primarySoft}70` },
   todayText: { color: theme.colors.ink, fontWeight: '800' },
 });

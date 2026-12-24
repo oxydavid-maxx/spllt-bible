@@ -796,15 +796,15 @@ export const ChapterAudioControls = forwardRef<ChapterAudioControlsHandle, Chapt
 
 const styles = StyleSheet.create({
   host: { width: theme.control.tap, height: theme.control.tap, flexShrink: 0, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  readerActionHost: { width: 56, height: 56 },
+  readerActionHost: { width: 53, height: 53 },
   bottomHost: { width: '100%', height: theme.control.tap, flex: 1 },
   slot: { width: theme.control.tap, height: theme.control.tap, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
-  readerActionSlot: { width: 56, height: 56 },
+  readerActionSlot: { width: 53, height: 53 },
   bottomSlot: { width: '100%', height: theme.control.tap, flex: 1, flexDirection: 'row', gap: theme.spacing.xxs },
   // The collapsed overlay keeps a circular boundary; the bottom action row overrides it with borderless chrome.
   button: { width: theme.control.tap, height: theme.control.tap, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.pill, borderWidth: theme.control.hairline, borderColor: theme.colors.primary, backgroundColor: theme.colors.surface },
   bottomButton: { width: '100%', height: theme.control.tap, minHeight: theme.control.tap, flexDirection: 'row', gap: theme.spacing.xxs, borderWidth: 0, borderColor: 'transparent', borderRadius: 0, backgroundColor: 'transparent' },
-  readerActionButton: { width: 56, height: 56, minHeight: 56, flexDirection: 'row', borderRadius: 28, borderWidth: 0, borderColor: 'transparent', backgroundColor: theme.colors.primary },
+  readerActionButton: { width: 53, height: 53, minHeight: 53, flexDirection: 'row', borderRadius: 26.5, borderWidth: 0, borderColor: 'transparent', backgroundColor: theme.colors.primary },
   bottomLabel: { color: theme.colors.ink, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, fontWeight: '700' },
   autoplayNoticeRow: { flexShrink: 0, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs, backgroundColor: theme.colors.surfaceMuted },
   autoplayNoticeText: { color: theme.colors.danger, fontSize: theme.type.micro.size, lineHeight: theme.type.micro.line },

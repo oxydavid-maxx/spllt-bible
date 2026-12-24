@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../Theme';
+import { SettingRow } from '../SettingRows';
 import type { Congregation } from '../../services/devotionClient';
 import { ActionSheet } from '../gamification/ActionSheet';
 import { useCongregation, type CongregationBinding } from './congregationStore';
-import { CHOICES, QUESTION, whereParts, whereSentence } from './congregationCopy';
+import { CHOICES, QUESTION, SIDE_NAME, whereParts, whereSentence } from './congregationCopy';
 
 /**
  * 「我在主堂聚會 (不是青年)」 with its own 「改」 (維護者 2026-10-20, mock v3 ② ⑤). The same line and the same change
@@ -23,8 +24,12 @@ export function CongregationLineView({ variant, congregation }: { variant: 'poin
   const [open, setOpen] = useState(false);
   if (!congregation.value) return null;
   const parts = whereParts(congregation.value);
-  return <View style={variant === 'account' ? styles.accountRow : styles.pointsRow}>
-    <Text accessibilityLabel={whereSentence(congregation.value)} style={[styles.says, variant === 'account' && styles.saysAccount]}>
+  if (variant === 'account') return <>
+    <SettingRow icon="church" title="在哪裡聚會" detail={SIDE_NAME[congregation.value]} label={`${whereSentence(congregation.value)}，改`} onPress={() => setOpen(true)} />
+    {open ? <CongregationChangeSheet current={congregation.value} choose={congregation.choose} onClose={() => setOpen(false)} /> : null}
+  </>;
+  return <View style={styles.pointsRow}>
+    <Text accessibilityLabel={whereSentence(congregation.value)} style={styles.says}>
       {`${parts.says} `}<Text style={styles.not}>{parts.not}</Text>
     </Text>
     <Pressable accessibilityRole="button" accessibilityLabel="改我在哪裡聚會" hitSlop={4} onPress={() => setOpen(true)} style={({ pressed }) => [styles.change, pressed && styles.changePressed]}>
@@ -73,9 +78,7 @@ function CongregationChangeSheet({ current, choose, onClose }: { current: Congre
 
 const styles = StyleSheet.create({
   pointsRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.xxs },
-  accountRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, minHeight: theme.control.tap, paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.card, borderWidth: theme.control.hairline, borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
   says: { flex: 1, color: theme.colors.ink, fontSize: theme.type.label.size, lineHeight: theme.type.label.line, fontWeight: '800' },
-  saysAccount: { fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   not: { color: theme.colors.muted, fontWeight: '600' },
   change: { minHeight: 40, minWidth: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.chip, borderWidth: 1.5, borderColor: theme.colors.primary, backgroundColor: theme.colors.surface },
   changePressed: { backgroundColor: theme.colors.primarySoft },
@@ -87,6 +90,3 @@ const styles = StyleSheet.create({
   hint: { color: theme.colors.muted, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
   error: { color: theme.colors.danger, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
 });
-
-/** The 我的帳戶 row (a sentence and its own small button), shared with 「我的小組」 right under it so the two read alike. */
-export const accountRowStyles = { row: styles.accountRow, says: [styles.says, styles.saysAccount], not: styles.not, change: styles.change, changePressed: styles.changePressed, changeText: styles.changeText };

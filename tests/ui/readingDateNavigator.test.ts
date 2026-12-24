@@ -14,7 +14,7 @@ describe('compact Reader selected-date header', () => {
     const module = await import('../../src/ui/ReadingDateNavigator');
     const format = (module as unknown as { formatReadingDateHeader?: (date: string, today: string) => string }).formatReadingDateHeader;
     expect(format).toBeTypeOf('function');
-    expect(format!('2026-09-24', '2026-09-24')).toBe('今天·9/24（四）');
-    expect(format!('2026-09-23', '2026-09-24')).toBe('9/23（三）');
+    expect(format!('2026-09-24', '2026-09-24')).toBe('今天・9/24 (四)');
+    expect(format!('2026-09-23', '2026-09-24')).toBe('9/23 (三)');
   });
 });

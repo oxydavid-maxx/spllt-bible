@@ -1,5 +1,4 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path, Rect } from 'react-native-svg';
 import type { Announcement } from '../services/announcementClient';
 import type { EventRegistrationSummary } from '../services/eventRegistrationClient';
 import { theme } from './Theme';
@@ -26,18 +25,9 @@ export interface AnnouncementBoardProps {
   registration?: EventRegistrationSummary | null;
 }
 
-function LinkIcon({ kind }: { kind: BoardLink['kind'] }) {
-  return <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={theme.colors.primary} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-    {kind === 'audio' ? <><Path d="M4 15v-3a8 8 0 0 1 16 0v3" /><Rect x={3} y={14} width={4} height={6} rx={1} /><Rect x={17} y={14} width={4} height={6} rx={1} /></>
-      : kind === 'slides' ? <><Rect x={3} y={4} width={18} height={12} rx={1} /><Path d="M12 16v4M8 20h8" /></>
-        : kind === 'video' ? <><Rect x={3} y={5} width={18} height={14} rx={2} /><Path d="M10 9l5 3-5 3z" /></>
-          : <><Path d="M6 3h8l4 4v14H6z" /><Path d="M14 3v4h4M9 12h6M9 16h6" /></>}
-  </Svg>;
-}
-
 function TextLink({ link, onOpen, last }: { link: BoardLink; onOpen: (url: string) => void; last?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={link.label} onPress={() => onOpen(link.url)} style={[styles.textLink, last && styles.textLinkLast]}>
-    <LinkIcon kind={link.kind} /><Text style={styles.textLinkText}>{link.label}</Text>
+  return <Pressable accessibilityRole="button" accessibilityLabel={link.label} hitSlop={9} onPress={() => onOpen(link.url)} style={[styles.textLink, last && styles.textLinkLast]}>
+    <Text style={styles.textLinkText}>{`${link.label} ›`}</Text>
   </Pressable>;
 }
 
@@ -80,7 +70,6 @@ function SundayTimes({ rows }: { rows: SundayRow[] }) {
         <View style={[styles.slotTime, !last && styles.slotGap]}><Text style={styles.slotStart}>{slot.start}</Text><Text style={styles.slotEnd}>{`到 ${slot.end}`}</Text></View>
         <View style={styles.slotRail}>
           <View style={[styles.slotDot, !slot.session && styles.slotDotOpen]} />
-          {last ? null : <View style={styles.slotLine} />}
         </View>
         <View style={[styles.slotCopy, !last && styles.slotGap]}>
           <Text style={styles.slotName}>{slot.name}</Text>
@@ -137,7 +126,7 @@ export function AnnouncementBoard({ announcement, status = 'fresh', onRetry, onO
     </View> : <StatusNote status={status} onRetry={onRetry} />}
 
     {weeks.length ? <>
-      <View style={styles.sectionHeader}><Text accessibilityRole="header" style={styles.sectionTitle}>講道紀錄</Text><View style={styles.sectionRule} /></View>
+      <View style={styles.sectionHeader}><Text accessibilityRole="header" style={styles.sectionTitle}>講道紀錄</Text></View>
       <View style={styles.weeks} accessibilityLabel="講道紀錄">
         {weeks.map((week) => <View key={week.week} style={styles.weekCard} accessibilityLabel={`${shortWeek(week.week, today)} 的講道`}>
           <View style={styles.weekDate}>
@@ -162,36 +151,35 @@ export function AnnouncementBoard({ announcement, status = 'fresh', onRetry, onO
 }
 
 const styles = StyleSheet.create({
-  page: { padding: theme.spacing.md, gap: theme.spacing.sm, paddingBottom: theme.spacing.xl },
-  card: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, padding: theme.spacing.md, gap: theme.spacing.xxs },
-  nextCard: { flexDirection: 'row', gap: theme.spacing.md, backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, padding: theme.spacing.md },
+  page: { paddingHorizontal: 12, paddingTop: 0, gap: 8, paddingBottom: theme.spacing.xl },
+  card: { backgroundColor: theme.colors.surface, borderRadius: 14, padding: 14, gap: theme.spacing.xxs },
+  nextCard: { flexDirection: 'row', gap: theme.spacing.md, backgroundColor: theme.colors.surface, borderRadius: 14, paddingHorizontal: 14, paddingTop: 9, paddingBottom: 24 },
   nextCardDay: { flexDirection: 'column', gap: theme.spacing.md },
   dayHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
-  dayTitle: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dayDate: { overflow: 'hidden', borderRadius: 10, backgroundColor: theme.colors.primary, color: theme.colors.white, fontSize: theme.type.heading.size, lineHeight: theme.type.heading.line, fontWeight: '800', paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs },
+  dayTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dayDate: { overflow: 'hidden', borderRadius: 9, backgroundColor: theme.colors.primarySoft, color: theme.colors.ink, fontSize: 18, lineHeight: 26, fontWeight: '800', paddingHorizontal: 11, paddingVertical: 4 },
   dayCopy: { gap: theme.spacing.md },
   slotRow: { flexDirection: 'row', gap: theme.spacing.sm },
   slotTime: { minWidth: 56, alignItems: 'flex-end' },
-  slotStart: { color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line, fontWeight: '800' },
-  slotEnd: { color: theme.colors.muted, fontSize: theme.type.micro.size, lineHeight: theme.type.micro.line },
+  slotStart: { color: theme.colors.ink, fontSize: 17, lineHeight: 24, fontWeight: '800' },
+  slotEnd: { color: theme.colors.ink, fontSize: 13, lineHeight: 18 },
   slotRail: { width: 14, alignItems: 'center' },
   slotDot: { width: 11, height: 11, borderRadius: 6, marginTop: 6, backgroundColor: theme.colors.primary },
   slotDotOpen: { backgroundColor: theme.colors.surface, borderWidth: 2, borderColor: theme.colors.borderStrong },
-  slotLine: { flex: 1, width: 2, marginBottom: -6, backgroundColor: theme.colors.border },
   slotCopy: { flex: 1, minWidth: 0 },
-  slotGap: { paddingBottom: 14 },
-  slotName: { color: theme.colors.primaryText, fontSize: theme.type.label.size, lineHeight: theme.type.body.line, fontWeight: '800' },
-  dateBlock: { width: 58, alignSelf: 'flex-start', alignItems: 'center', justifyContent: 'center', paddingVertical: theme.spacing.sm, borderRadius: 10, backgroundColor: theme.colors.primary },
-  dateBlockSmall: { color: theme.colors.white, fontSize: theme.type.micro.size, lineHeight: theme.type.micro.line, fontWeight: '700' },
-  dateBlockDay: { color: theme.colors.white, fontSize: 26, lineHeight: 30, fontWeight: '800' },
+  slotGap: { paddingBottom: 12 },
+  slotName: { color: theme.colors.primaryText, fontSize: 15, lineHeight: 24, fontWeight: '800' },
+  dateBlock: { width: 58, alignSelf: 'flex-start', alignItems: 'center', justifyContent: 'center', paddingVertical: theme.spacing.sm, borderRadius: 9, backgroundColor: theme.colors.primarySoft },
+  dateBlockSmall: { color: theme.colors.ink, fontSize: theme.type.micro.size, lineHeight: theme.type.micro.line, fontWeight: '700' },
+  dateBlockDay: { color: theme.colors.ink, fontSize: 26, lineHeight: 30, fontWeight: '800' },
   nextCopy: { flex: 1, minWidth: 0, gap: 6 },
-  nextEyebrow: { color: theme.colors.accent, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, fontWeight: '800' },
+  nextEyebrow: { color: theme.colors.ink, fontSize: 15, lineHeight: 21, fontWeight: '800' },
   nextSession: { gap: 2 },
   nextByline: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   titleLine: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   sessionTag: { flexShrink: 0, alignSelf: 'flex-start', overflow: 'hidden', borderRadius: theme.radius.chip, backgroundColor: theme.colors.primarySoft, color: theme.colors.primaryText, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, fontWeight: '800', paddingHorizontal: theme.spacing.sm, paddingVertical: 2 },
-  sessionTitle: { flexShrink: 1, color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line, fontWeight: '800' },
-  byline: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
+  sessionTitle: { flexShrink: 1, color: theme.colors.ink, fontSize: 17, lineHeight: 24, fontWeight: '700' },
+  byline: { color: theme.colors.ink, fontSize: 15, lineHeight: 21 },
   roleGrid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 1, borderTopWidth: theme.control.hairline, borderTopColor: theme.colors.border, paddingTop: 6 },
   role: { flexBasis: '45%', flexGrow: 1, minWidth: 0, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   roleLabel: { color: theme.colors.muted },
@@ -200,15 +188,14 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: theme.colors.white, fontSize: theme.type.body.size, fontWeight: '800' },
   signups: { gap: 2 },
   friends: { color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line, fontWeight: '700' },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingTop: 6, paddingHorizontal: theme.spacing.xxs },
-  sectionTitle: { color: theme.colors.ink, fontSize: theme.type.body.size, fontWeight: '800' },
-  sectionRule: { flex: 1, height: theme.control.hairline, backgroundColor: theme.colors.border },
+  sectionHeader: { paddingVertical: 2, paddingHorizontal: 4 },
+  sectionTitle: { color: theme.colors.ink, fontSize: 17, lineHeight: 24, fontWeight: '800' },
   weeks: { gap: theme.spacing.sm },
-  weekCard: { flexDirection: 'row', overflow: 'hidden', backgroundColor: theme.colors.surface, borderRadius: theme.radius.card },
-  weekDate: { width: 58, alignItems: 'center', gap: 2, paddingVertical: theme.spacing.md, backgroundColor: theme.colors.primarySoft },
-  weekDateText: { color: theme.colors.primaryText, fontSize: theme.type.heading.size, lineHeight: theme.type.heading.line, fontWeight: '800' },
-  latest: { overflow: 'hidden', color: theme.colors.white, backgroundColor: theme.colors.accent, borderRadius: 6, fontSize: 11, lineHeight: 15, fontWeight: '800', paddingHorizontal: 5, paddingVertical: 1 },
-  weekBody: { flex: 1, minWidth: 0, paddingTop: 10, paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.xs },
+  weekCard: { backgroundColor: theme.colors.surface, borderRadius: 14, paddingVertical: 13, paddingHorizontal: 14, gap: 4 },
+  weekDate: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  weekDateText: { color: theme.colors.ink, fontSize: 18, lineHeight: 25, fontWeight: '800' },
+  latest: { color: theme.colors.ink, fontSize: 14, lineHeight: 20, fontWeight: '700' },
+  weekBody: { minWidth: 0 },
   sermonSession: { flexDirection: 'column', alignItems: 'stretch', paddingBottom: 2 },
   sessionDivider: { borderTopWidth: theme.control.hairline, borderTopColor: theme.colors.background, paddingTop: theme.spacing.sm },
   compactSession: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
@@ -217,7 +204,7 @@ const styles = StyleSheet.create({
   compactTitle: { flexShrink: 1, color: theme.colors.muted, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
   spacer: { flex: 1 },
   textLinks: { flexDirection: 'row', flexWrap: 'wrap' },
-  textLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 14 },
+  textLink: { minHeight: 24, marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 14 },
   textLinkLast: { paddingRight: 0 },
   textLinkText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '800' },
   standing: { color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },

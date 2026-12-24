@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({ quiz: true, focus: [] as Array<() => void | (() => void)>, fetches: vi.fn(), client: { getPoints: vi.fn(), getFriends: vi.fn(async () => []) } }));
 vi.mock('react-native', () => {
   const primitive = (name: string) => (props: { children?: unknown }) => require('react').createElement(name, props, props.children);
-  return { AppState: { currentState: 'active', addEventListener: vi.fn(() => ({ remove: vi.fn() })) }, Pressable: primitive('Pressable'), Text: primitive('Text'), TextInput: primitive('TextInput'), View: primitive('View'), StyleSheet: { create: (value: unknown) => value } };
+  return { BackHandler: { addEventListener: () => ({ remove() {} }) }, AppState: { currentState: 'active', addEventListener: vi.fn(() => ({ remove: vi.fn() })) }, Pressable: primitive('Pressable'), Text: primitive('Text'), TextInput: primitive('TextInput'), View: primitive('View'), StyleSheet: { create: (value: unknown) => value } };
 });
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: (props: any) => props.children, SafeAreaView: (props: any) => props.children }));
 vi.mock('../../src/services/useCompletionController', () => ({ useCompletionController: (options: { planId: string; taskDate: string }) => ({ record: { memberId: 'self', planId: options.planId, taskDate: options.taskDate, status: 'UNREPORTED', revision: 0, syncStatus: 'CONFIRMED' }, pending: false, syncError: false, retryable: false, complete: vi.fn(async () => undefined), requestUndo: vi.fn() }) }));
@@ -26,7 +26,7 @@ vi.mock('expo-secure-store', () => ({ getItemAsync: async () => null, setItemAsy
 vi.mock('../../src/services/authSession', () => { const auth = { status: 'signed-in', session: { memberId: 'self', sessionToken: 'token' }, profile: null, profileStatus: 'ready', epoch: 1 }; return { getAuthSnapshot: () => auth, isCurrentAuthSession: () => true, registerAuthLifecycleListener: () => () => undefined, useAuthSnapshot: () => auth }; });
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn() }));
 vi.mock('expo-router', () => ({ router: { navigate: vi.fn() }, useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]) }));
-vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: { quiz: state.quiz } }), useQuizClient: () => state.client }));
+vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: { joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: state.quiz } }), useQuizClient: () => state.client }));
 vi.mock('../../src/ui/gamification/PointsBoard', () => ({ PointsBoard: (props: object) => createElement('PointsBoard', props) }));
 vi.mock('../../src/services/gamificationApiClient', async (load) => ({ ...await load<object>(), createGamificationApiClient: () => new Proxy({}, { get: (_target, name) => (...args: unknown[]) => { state.fetches(name, args); return new Promise(() => undefined); } }) }));
 import ProgressScreen from '../../app/(tabs)/progress';

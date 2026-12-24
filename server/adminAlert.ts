@@ -8,7 +8,7 @@ import type { ApnsAlertSender } from './apnsSender';
  * phone shows by itself; iPhone the usual APNs alert. A send that fails is logged as a class only.
  */
 
-export type AndroidAlertSender = (token: string, alert: { title: string; body: string; collapseKey?: string }) => Promise<unknown>;
+export type AndroidAlertSender = (token: string, alert: { title: string; body: string; collapseKey?: string; data?: Record<string, string> }) => Promise<unknown>;
 export interface AdminAlertSenders { android?: AndroidAlertSender; ios?: ApnsAlertSender }
 export type AdminAlert = (alert: { title: string; body: string; key: string }) => Promise<{ sent: number; failed: number }>;
 

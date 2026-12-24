@@ -29,6 +29,9 @@ const nameKey = (name: string) => name.normalize('NFKC').replace(/\s+/g, '').toL
 /** 「豐盛」 on last year's form and in the app is 「豐盛小組」 on this year's. */
 export const groupKey = (group: string) => { const plain = groupLabel(group.normalize('NFKC').replace(/\s+/g, '')); return plain.replace(/小組$/, '') || plain; };
 
+/** Whether anybody of this name answered that day, whichever small group they chose. */
+export const someoneAnswered = (db: DatabaseSync, name: string, date: string): boolean => db.prepare('SELECT 1 FROM church_answers WHERE task_date = ? AND name_key = ?').get(date, nameKey(name)) !== undefined;
+
 export function ensureQuizResponsesSchema(db: DatabaseSync): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS church_forms (
@@ -318,6 +321,12 @@ export function quizPointsMonth(db: DatabaseSync, memberId: string, me: Me, mont
     leaves: leavesSince(db, memberId, me.group, year, end), forest: forestOf(db, me.group, church.groups, today),
     points2026: Number((db.prepare("SELECT COALESCE(SUM(amount), 0) AS points FROM daily_point_entitlements WHERE active = 1 AND member_id = ? AND task_date < '2027-01-01'").get(memberId) as { points: number }).points),
     reading: readingMonth(db, memberId, me.group, month, today) };
+}
+
+/** A member without the invitation code: the days they read, and every other number empty. */
+export function ownLeaves(db: DatabaseSync, memberId: string, today: string): QuizPointsMonth | null {
+  const all = quizPointsMonth(db, memberId, { name: '', group: null }, today.slice(0, 7), today);
+  return all && { ...all, days: {}, church: [], people: { total: 0, trend: [], months: [] }, forest: { points: [], mine: null }, reading: { myPoints: 0, groupPoints: null, days: {}, devotions: 0 } as unknown as QuizPointsMonth['reading'] };
 }
 
 /** 好友: each friend's points since 1 January and the line they make, never a day's own score to look at. */

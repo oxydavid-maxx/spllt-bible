@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
@@ -17,6 +17,10 @@ import { UpdateCard } from '../../src/ui/UpdateCard';
 import { AppStoreMoveBanner } from '../../src/ui/AppStoreMoveBanner';
 import { PLACES, PlacePin } from '../../src/ui/PlacePin';
 import { installedVersionCode } from '../../src/ui/UpdatePrompt';
+import { Segments } from '../../src/ui/Segments';
+import { readingOnly } from '../../src/domain/quiz';
+import { InviteRow } from '../../src/ui/quiz/InviteSheet';
+import { useAccessSnapshot } from '../../src/ui/quiz/accessStore';
 import { theme } from '../../src/ui/Theme';
 import { useCongregation } from '../../src/ui/congregation/congregationStore';
 import { SIDE_NAME, SIDE_ORDER } from '../../src/ui/congregation/congregationCopy';
@@ -41,10 +45,20 @@ import { bulletinPageSource, fetchBulletins, type BulletinWeek } from '../../src
  * that side does need the backend.
  */
 
-const SIDES = SIDE_ORDER.map((value) => ({ value, name: SIDE_NAME[value] }));
+const SIDES = SIDE_ORDER.map((value) => [value, SIDE_NAME[value]] as const);
 type Side = Congregation;
 
+/** The church's own news needs the code; without it this tab says so and asks for it. */
 export default function AnnouncementsScreen() {
+  const { access } = useAccessSnapshot();
+  if (!readingOnly(access)) return <Announcements />;
+  return <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+    <View style={styles.toolbar}><Text accessibilityRole="header" style={styles.title}>公告</Text><AccountEntryButton /></View>
+    <View style={styles.sides}><InviteRow text="填邀請碼，就能看公告" /></View>
+  </SafeAreaView>;
+}
+
+function Announcements() {
   const [client] = useState(() => createAnnouncementClient({
     storage: {
       getItem: (key) => SecureStore.getItemAsync(key),
@@ -105,18 +119,7 @@ export default function AnnouncementsScreen() {
       <Text accessibilityRole="header" style={styles.title}>公告</Text>
       <AccountEntryButton />
     </View>
-    <View accessibilityRole="tablist" style={styles.sides}>
-      {SIDES.map((item) => <Pressable
-        key={item.value}
-        accessibilityRole="tab"
-        accessibilityLabel={item.name}
-        accessibilityState={{ selected: side === item.value }}
-        onPress={() => setPicked(item.value)}
-        style={[styles.side, side === item.value && styles.sideActive]}
-      >
-        <Text style={[styles.sideText, side === item.value && styles.sideTextActive]}>{item.name}</Text>
-      </Pressable>)}
-    </View>
+    <View style={styles.sides}><Segments label="看哪一邊" items={SIDES} value={side} onChange={setPicked} /></View>
     <AppStoreMoveBanner platform={Platform.OS} />
     <PlacePin key={`${side}:${visits}`} place={PLACES[side]} />
     <UpdateCard state={update} onUpdate={() => { void startAppUpdate(update, (url) => Linking.openURL(url)); }} />
@@ -143,13 +146,9 @@ export default function AnnouncementsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
-  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm },
-  title: { color: theme.colors.ink, fontSize: theme.type.title.size, fontWeight: '800' },
-  sides: { flexDirection: 'row', gap: theme.spacing.xs, paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.sm },
-  side: { flex: 1, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface },
-  sideActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
-  sideText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '800' },
-  sideTextActive: { color: theme.colors.white },
+  toolbar: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, backgroundColor: theme.colors.surface, borderBottomWidth: 1, borderBottomColor: theme.colors.border },
+  title: { color: theme.colors.ink, fontSize: 20, fontWeight: '800' },
+  sides: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: theme.spacing.sm },
   offline: { paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.md },
   empty: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line, paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.md },
 });

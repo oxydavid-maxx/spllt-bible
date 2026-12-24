@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { QuizIdentitySetting } from '../../domain/quiz';
-import { ActionSheet } from '../gamification/ActionSheet';
 import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
-import { GroupPicker } from './GroupPicker';
 import { GROUP_SAVE_FAILED } from './quizModel';
 import type { DayQuiz } from './useDayQuiz';
 
@@ -17,6 +16,7 @@ export function QuizGroupAsk({ quiz }: { quiz: Pick<DayQuiz, 'ask' | 'answerAsk'
   const [setting, setSetting] = useState<QuizIdentitySetting | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [seen, setSeen] = useState(0);
   const client = ask?.client ?? null;
   useEffect(() => {
     setSetting(null); setFailed(false); setSaving(false);
@@ -32,14 +32,25 @@ export function QuizGroupAsk({ quiz }: { quiz: Pick<DayQuiz, 'ask' | 'answerAsk'
     setSaving(true); setFailed(false);
     try { await ask.client.saveGroup(group); answerAsk(true); } catch { setFailed(true); setSaving(false); }
   };
-  return <ActionSheet visible title="先選你的小組" onClose={() => { if (!saving) answerAsk(false); }} dismissOnOutsideTap={!saving}>
-    <Text style={styles.why}>只要選這一次，之後表單都會先填好。</Text>
-    {setting ? <GroupPicker value={null} options={setting.groupOptions} onChange={(group) => { void choose(group); }} disabled={saving} startOpen /> : null}
-    {failed ? <Text accessibilityRole="alert" style={styles.failed}>{setting ? GROUP_SAVE_FAILED : '沒有連上，請檢查網路再試一次。'}</Text> : null}
-  </ActionSheet>;
+  const cancel = () => { if (!saving) answerAsk(false); }, rows = setting?.groupOptions ?? [], below = Math.max(0, rows.length - seen);
+  return <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={cancel}><SafeAreaProvider><View style={styles.dim}>
+    <Pressable accessible={false} importantForAccessibility="no" style={styles.outside} onPress={cancel} />
+    <View accessibilityViewIsModal style={styles.sheet}><SafeAreaView edges={['bottom']} style={styles.inner}>
+      <Text accessibilityRole="header" style={styles.title}>你的小組</Text>
+      {setting || failed ? null : <ActivityIndicator color={theme.colors.primary} />}
+      <ScrollView style={styles.list} scrollEventThrottle={100} onLayout={(event) => { const { height } = event.nativeEvent.layout; setSeen((now) => Math.max(now, Math.floor(height / ROW))); }} onScroll={({ nativeEvent: at }) => setSeen(Math.floor((at.contentOffset.y + at.layoutMeasurement.height + 4) / ROW))}>
+        {rows.map((group) => <Pressable key={group} accessibilityRole="radio" accessibilityState={{ checked: false, disabled: saving }} accessibilityLabel={group} disabled={saving} onPress={() => { void choose(group); }} style={[styles.row, styles.line]}><Text style={styles.name}>{group}</Text></Pressable>)}
+      </ScrollView>
+      {failed ? <Text accessibilityRole="alert" style={styles.failed}>{setting ? GROUP_SAVE_FAILED : '沒有連上，請檢查網路再試一次。'}</Text> : below > 0 ? <Text accessible={false} style={styles.more}>{`往下還有 ${below} 個 ▾`}</Text> : null}
+    </SafeAreaView></View>
+  </View></SafeAreaProvider></Modal>;
 }
+const ROW = 43;
 
 const styles = StyleSheet.create({
-  why: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
+  dim: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(30,29,27,0.42)' }, outside: { flex: 1, minHeight: 146 },
+  sheet: { flexShrink: 1, backgroundColor: theme.colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14 }, inner: { flexShrink: 1 },
+  title: { color: theme.colors.ink, fontSize: 21, lineHeight: 28, fontWeight: '800', marginBottom: 11 }, list: { flexGrow: 0, flexShrink: 1 },
+  row: { height: ROW, justifyContent: 'center' }, line: { borderTopWidth: 1, borderTopColor: theme.colors.background }, name: { color: theme.colors.ink, fontSize: 17, fontWeight: '700' }, more: { color: theme.colors.muted, fontSize: 14, textAlign: 'center', paddingTop: 8 },
   failed: { color: theme.colors.danger, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
 });

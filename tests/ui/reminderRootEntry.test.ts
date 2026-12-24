@@ -41,6 +41,7 @@ vi.mock('../../src/storage/mobileDatabase', () => ({ openQingmuRepository: vi.fn
 vi.mock('../../src/services/apiClient', () => ({ createApiClient: () => ({ getProfile: async () => null }) }));
 // The update prompt also lives at Root and listens for the foreground; it has its own test, and here
 // it would take the one AppState listener this file captures for the reminder wiring.
+vi.mock('../../src/ui/ChoiceSheet', () => ({ askChoice: vi.fn(), ChoiceHost: () => null, ChoiceSheet: 'ChoiceSheet' }));
 vi.mock('../../src/ui/UpdatePrompt', () => ({ UpdatePrompt: () => null }));
 // The first-run 青年/主堂 choice also lives at Root; this file's backend never answers, and since 2026-10-20 a
 // member whose choice cannot be read is asked (its own test: tests/ui/congregationChoice.test.ts).

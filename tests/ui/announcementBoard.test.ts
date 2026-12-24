@@ -232,7 +232,7 @@ it('shows every file when a session has multiple teaching decks', () => {
   const board = render({ ...FULL, sessions: [session] } as Announcement);
   // Two files of one kind are numbered, never printed by file name (2026-10-14).
   const labels = board.textNodes().map((node) => node.props.children);
-  expect(labels).toEqual(expect.arrayContaining(['講道投影片 1', '講道投影片 2']));
+  expect(labels).toEqual(expect.arrayContaining(['講道投影片 1 ›', '講道投影片 2 ›']));
   expect(labels).not.toContain('教學二');
 });
 
@@ -261,7 +261,7 @@ describe('the notice board as decided on 2026-10-14', () => {
     const board = render({ ...FULL, sessions: [{ ...FULL.sermon!, label: '第一堂' }, youth] });
     const row = board.byLabel('青年主日崇拜');
     expect(Object.assign({}, ...[row.props.style].flat().filter(Boolean))).toMatchObject({ flexDirection: 'row', minHeight: 44 });
-    expect(row.findAll((node) => String(node.type) === 'Text').map((node) => node.props.children)).toEqual(['青年主日崇拜', '青少團契', '教材']);
+    expect(row.findAll((node) => String(node.type) === 'Text').map((node) => node.props.children)).toEqual(['青年主日崇拜', '青少團契', '教材 ›']);
     // Tag and title share one line: the tag is centred like the title, not pinned to the row's top.
     const tag = row.findAll((node) => String(node.type) === 'Text' && node.props.children === '青年主日崇拜')[0];
     expect(Object.assign({}, ...[tag.props.style].flat().filter(Boolean))).toMatchObject({ alignSelf: 'center' });

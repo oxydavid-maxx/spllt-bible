@@ -1,10 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
 import { useViewerCapabilities } from '../../services/viewerCapabilities';
 import { AdminAllScoresEntry } from '../AdminAllScoresEntry';
 import { BackOfficeEntry } from './BackOffice';
 import { AdminOtaUpdatesEntry, useEndPreviewForNonAdministrator } from './OtaUpdates';
-import { useAccessSnapshot } from '../quiz/accessStore';
-import { theme } from '../Theme';
+import { SettingGroup } from '../SettingRows';
 
 /**
  * 我的帳戶的「管理者」區塊 (維護者 2026-10-31，選 A：「同意：我的帳戶管理入口照 A 收成一個管理者區塊」). The three
@@ -19,32 +17,14 @@ export function AdminSection() {
   const capabilities = useViewerCapabilities();
   // Before drawing nothing: a role removed during this sign-in still takes the phone off preview (Codex review).
   useEndPreviewForNonAdministrator(capabilities);
-  const { access } = useAccessSnapshot();
   if (!capabilities) return null;
   if (!capabilities.canViewAllScores) {
     if (!capabilities.canUsePreviewUpdates) return null;
-    return <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.heading}>測試者 · 只有你看得到</Text>
-      <View style={styles.card}>
-        <AdminOtaUpdatesEntry />
-      </View>
-    </View>;
+    return <SettingGroup title="測試者 (只有你看得到)"><AdminOtaUpdatesEntry /></SettingGroup>;
   }
-  return <View style={styles.section}>
-    <Text accessibilityRole="header" style={styles.heading}>管理者 · 只有你看得到</Text>
-    <View style={styles.card}>
-      <AdminAllScoresEntry />
-      <View style={styles.divider} />
-      <BackOfficeEntry />
-      <View style={styles.divider} />
-      <AdminOtaUpdatesEntry />
-    </View>
-  </View>;
+  return <SettingGroup title="管理者 (只有你看得到)">
+    <AdminAllScoresEntry />
+    <BackOfficeEntry />
+    <AdminOtaUpdatesEntry />
+  </SettingGroup>;
 }
-
-const styles = StyleSheet.create({
-  section: { gap: theme.spacing.xs, marginTop: theme.spacing.xs },
-  heading: { color: theme.colors.muted, fontSize: theme.type.label.size, fontWeight: '700', paddingHorizontal: theme.spacing.xs },
-  card: { borderRadius: theme.radius.card, borderWidth: theme.control.hairline, borderColor: theme.colors.primary, backgroundColor: theme.colors.surface, overflow: 'hidden' },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.border },
-});

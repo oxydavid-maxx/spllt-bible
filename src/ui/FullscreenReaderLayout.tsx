@@ -10,7 +10,7 @@ import { NavigationBar } from 'expo-navigation-bar';
 import { ChapterAudioAutoplayNotice, ChapterAudioAutoplayToggle, ChapterAudioControls, type ChapterAudioControlsHandle } from './ChapterAudioControls';
 import { SettingSwitchRow } from './SettingSwitchRow';
 import { devotionFab } from './devotion/devotionFabModel';
-import { BookGlyph, GrownLeafGlyph, LeafGlyph, PlayPauseGlyph } from './devotion/glyphs';
+import { BookGlyph, Dots, GrownLeafGlyph, LeafGlyph, PenGlyph, PlayPauseGlyph } from './devotion/glyphs';
 import { formatChapterTitleZhTw, formatReferenceZhTw } from '../domain/scriptureReference';
 import { theme } from './Theme';
 import { formatReadingDateHeader, formatReadingDateLabel } from './ReadingDateNavigator';
@@ -25,16 +25,19 @@ import { taipeiDate } from '../domain/gamificationV1';
 
 // Layout A (docs/design/reader-page.md §5, §5.1), in dp. Every tool floats over the scripture, so the
 // reader never changes size between normal and collapsed; the canvas keeps room under the tools.
-const ROW = 48; // header date row, chapter chips row, collapsed bar
+const ROW = 48; // the collapsed bar
+// The header as approved (第十七版 b2): a date row and a chips row; what is tapped in them reaches past the row (hitSlop).
+const DATE_ROW = 42, CHIPS_ROW = 45, HEADER = DATE_ROW + CHIPS_ROW;
 const TAB_BAR = 49; // bottom tabs above the system inset (expo-router's tab bar height)
-const ACTION = 56; // ○ and ▶
+const ACTION = 53; // ○ and ▶
 const GAP = 12;
 const CARD_ROOM = 64; // chapter-end card above ○ ▶
 
+/** `notice`: a bar under the header (補 12/22): the chapter's own heading starts below it. */
 /** Room the scripture keeps under the overlays, from insets taken with the system bars showing. */
-export function readerCanvasInsets(insets: { top: number; bottom: number }): ReaderCanvasInsets {
+export function readerCanvasInsets(insets: { top: number; bottom: number }, notice = 0): ReaderCanvasInsets {
   return {
-    top: Math.round(insets.top + ROW * 2 + GAP),
+    top: Math.round(insets.top + HEADER + GAP + notice),
     bottom: Math.round(TAB_BAR + insets.bottom + GAP + ACTION + GAP + CARD_ROOM),
   };
 }
@@ -201,6 +204,8 @@ export interface FullscreenReaderLayoutProps {
   onComplete?: () => void;
   onUndo?: () => void;
   noPlanMessage?: string;
+  /** 主日: this in place of the scripture, with no chapter chosen. */
+  restDay?: { title: string; body: string };
   statusMessage?: string;
   canOpenYouVersion?: boolean;
   onOpenYouVersion?: () => void;
@@ -220,7 +225,7 @@ export interface FullscreenReaderLayoutProps {
   /** Which of the day's chapters are read: every one once the day is completed, each as it is listened to before that. */
   readReferences?: readonly boolean[];
 }
-export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerActive = chrome.focused, selectionSource = 'ASSIGNED', activeReferenceIndex = 0, chapterUsfm, versionId, references, onSelectReference, selectedDate, previousDate, nextDate, onSelectDate, onOpenReadingPlan, completed = false, completionDisabled = false, completionPending = false, completionFailed = false, completionLabel, completionFeedback, onComplete, onUndo, noPlanMessage, statusMessage, canOpenYouVersion = false, onOpenYouVersion, versionOptions, onSelectVersion, metadata, accountEntry, loginGate, updateBanner, topNotice, narrationSpeed = 1, onSelectNarrationSpeed, devotion, quiz, readReferences }: FullscreenReaderLayoutProps) {
+export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerActive = chrome.focused, selectionSource = 'ASSIGNED', activeReferenceIndex = 0, restDay, chapterUsfm, versionId, references, onSelectReference, selectedDate, previousDate, nextDate, onSelectDate, onOpenReadingPlan, completed = false, completionDisabled = false, completionPending = false, completionFailed = false, completionLabel, completionFeedback, onComplete, onUndo, noPlanMessage, statusMessage, canOpenYouVersion = false, onOpenYouVersion, versionOptions, onSelectVersion, metadata, accountEntry, loginGate, updateBanner, topNotice, narrationSpeed = 1, onSelectNarrationSpeed, devotion, quiz, readReferences }: FullscreenReaderLayoutProps) {
   const insets = chrome.settledInsets;
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const [versionPageOpen, setVersionPageOpen] = useState(false);
@@ -255,8 +260,9 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
   const widestAdjacentDate = Math.max(formatReadingDateLabel(previousDate ?? '').length, formatReadingDateLabel(nextDate ?? '').length);
   const adjacentDateTextWidth = widestAdjacentDate * theme.type.caption.size * fontScale * 0.56;
   const nextDateControlWidth = Math.max(theme.control.tap, adjacentDateTextWidth + 18 + theme.spacing.xxs * 2);
-  const headerColumnWidth = (windowWidth - insets.left - insets.right - theme.spacing.xxs * 4) / 3;
-  const showAdjacentDateLabels = headerColumnWidth >= theme.control.tap + nextDateControlWidth;
+  // The day in the middle is written whole; what is left is shared by the two sides.
+  const headerColumnWidth = (windowWidth - insets.left - insets.right - theme.spacing.xxs * 4 - (selectedDateHeader.length * 13 + 12) * fontScale) / 2;
+  const showAdjacentDateLabels = headerColumnWidth >= nextDateControlWidth;
   const completionAccessibilityLabel = completionFailed ? '同步失敗，重試同步' : completionPending ? '同步中' : completed ? '已完成，可撤銷完成確認' : completionDisabled ? completionLabel ?? '目前無法完成' : '完成讀經';
   const completionActionDisabled = completionDisabled || completionPending;
   const assignedIndex = selectionSource === 'ASSIGNED' && references.length > 0
@@ -280,6 +286,7 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
   // The last chapter read to its end: the same ○ grows into the day's completion call (one button, one record).
   // Not while 回到朗讀處 holds the bottom-left: on a 360 dp phone the grown ○ would run into it.
   const completionExpanded = atEnd && assignedIndex >= 0 && nextIndex < 0 && !completed && !completionActionDisabled && !completionFailed && !chrome.returnToNarrationVisible;
+  const quizCalls = quiz?.status === 'open' && (completed || restDay !== undefined) && !quiz.looking;
   const nextReference = atEnd && nextIndex >= 0 ? references[nextIndex] : undefined;
   const currentChipLabel = assignedIndex >= 0 ? formatReferenceZhTw(references[assignedIndex]) : `自由 ${formatReferenceZhTw(chapterUsfm)}`;
   const actionBottom = TAB_BAR + insets.bottom + GAP;
@@ -301,8 +308,9 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
   return (
     <View style={styles.root}>
       {chrome.focused && <><StatusBar hidden={chrome.collapsed} style="dark" /><NavigationBar hidden={chrome.barsHidden} style="dark" /></>}
-      {onDevotion && devotion ? <View style={styles.devotionLayer}>{devotion.renderView({ top: insets.top + ROW * 2, bottom: aboveActions + 56 })}</View> : null}
-      <View accessibilityLabel="經文" importantForAccessibility={onDevotion ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={onDevotion} style={[styles.surface, { paddingLeft: insets.left, paddingRight: insets.right }, !controls.ready && { paddingTop: insets.top + ROW * 2, paddingBottom: aboveActions }]}>{reader}</View>
+      {onDevotion && devotion ? <View style={styles.devotionLayer}>{devotion.renderView({ top: insets.top + HEADER, bottom: aboveActions + ACTION })}</View> : null}
+      <View accessibilityLabel="經文" importantForAccessibility={onDevotion || restDay ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={onDevotion || Boolean(restDay)} style={[styles.surface, { paddingLeft: insets.left, paddingRight: insets.right }, !controls.ready && { paddingTop: insets.top + HEADER, paddingBottom: aboveActions }]}>{reader}</View>
+      {restDay ? <View style={styles.rest}><Text accessibilityRole="header" style={styles.restTitle}>{restDay.title}</Text><Text style={styles.restBody}>{restDay.body}</Text></View> : null}
       {chrome.collapsed ? <Pressable
         accessibilityRole="button"
         accessibilityLabel="展開閱讀工具"
@@ -321,8 +329,8 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
       </Pressable> : <SafeAreaView edges={['top', 'left', 'right']} accessibilityLabel="閱讀工具列" style={styles.header}>
         <View accessibilityLabel="閱讀日期工具列" style={styles.dateRow}>
           <View style={styles.headerSide}>
-            <Pressable accessibilityRole="button" accessibilityLabel="上一個排定讀經日" accessibilityHint={previousDate ? `前往${formatReadingDateLabel(previousDate)}` : undefined} disabled={!previousDate} onPress={() => previousDate && onSelectDate(previousDate)} style={[styles.dateStep, !previousDate && styles.disabled]}>
-              <MaterialCommunityIcons name="chevron-left" size={18} color={previousDate ? theme.colors.primary : theme.colors.muted} />
+            <Pressable accessibilityRole="button" accessibilityLabel="上一個排定讀經日" hitSlop={4} accessibilityHint={previousDate ? `前往${formatReadingDateLabel(previousDate)}` : undefined} disabled={!previousDate} onPress={() => previousDate && onSelectDate(previousDate)} style={[styles.dateStep, !previousDate && styles.disabled]}>
+              <MaterialCommunityIcons name="chevron-left" size={15} color={previousDate ? theme.colors.primary : theme.colors.muted} />
               {previousDate && showAdjacentDateLabels ? <Text numberOfLines={1} style={styles.sideDateText}>{formatReadingDateLabel(previousDate)}</Text> : null}
             </Pressable>
           </View>
@@ -331,15 +339,15 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
             <Text style={styles.dateCaret}>▾</Text>
           </Pressable>
           <View style={[styles.headerSide, styles.trailingSide]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="下一個排定讀經日" accessibilityHint={nextDate ? `前往${formatReadingDateLabel(nextDate)}` : undefined} disabled={!nextDate} onPress={() => nextDate && onSelectDate(nextDate)} style={[styles.dateStep, styles.nextDateStep, !nextDate && styles.disabled]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="下一個排定讀經日" hitSlop={4} accessibilityHint={nextDate ? `前往${formatReadingDateLabel(nextDate)}` : undefined} disabled={!nextDate} onPress={() => nextDate && onSelectDate(nextDate)} style={[styles.dateStep, styles.nextDateStep, !nextDate && styles.disabled]}>
               {nextDate && showAdjacentDateLabels ? <Text numberOfLines={1} style={styles.sideDateText}>{formatReadingDateLabel(nextDate)}</Text> : null}
-              <MaterialCommunityIcons name="chevron-right" size={18} color={nextDate ? theme.colors.primary : theme.colors.muted} />
+              <MaterialCommunityIcons name="chevron-right" size={15} color={nextDate ? theme.colors.primary : theme.colors.muted} />
             </Pressable>
           </View>
         </View>
-        <View accessibilityLabel="今日讀經章節" style={styles.chipsRow}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroller} contentContainerStyle={styles.chipsContent}>
-            {assignedIndex < 0 ? <ReaderChip label={currentChipLabel} accessibilityLabel={`自由閱讀：${chapterTitle}`} accessibilityHint="選擇其他章節" selected onPress={openChapterPicker} /> : null}
+        <View accessibilityLabel="今日讀經章節" style={[styles.chipsRow, restDay && !quiz && styles.chipsNone]}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={restDay ? styles.hidden : styles.chipsScroller} contentContainerStyle={styles.chipsContent}>
+            {assignedIndex < 0 && !restDay ? <ReaderChip label={currentChipLabel} accessibilityLabel={`自由閱讀：${chapterTitle}`} accessibilityHint="選擇其他章節" selected onPress={openChapterPicker} /> : null}
             {references.map((reference, index) => {
               const selected = index === assignedIndex && !onDevotion;
               return <ReaderChip
@@ -356,13 +364,14 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
             {noPlanMessage ? <Text accessibilityRole="text" numberOfLines={2} style={styles.noPlanText}>{noPlanMessage}</Text> : null}
           </ScrollView>
           {/* Outside the scroller: three chapters and 靈修 already fill the row, and 答題 must be in sight. */}
-          {quiz ? <View style={styles.quizChip}><ReaderChip
+          {quiz ? <View style={restDay ? undefined : styles.quizChip}><ReaderChip
             pencil label={quiz.looking ? '查分數中' : quiz.status === 'answered' && quiz.score !== null ? `${quiz.score}分` : '答題'}
             accessibilityLabel={quiz.status === 'answered' ? `答題，已經答了${quiz.score === null ? '' : `，${quiz.score}分`}` : quiz.looking ? '答題，正在查你的分數' : quiz.status === 'open' ? '答題，還沒答' : '答題，題目還沒放上來'}
             accessibilityHint={quiz.status === 'none' ? undefined : '打開教會的表單'}
             selected={false} done={quiz.status === 'answered'} tick={quiz.score === null} onPress={quiz.onPress} /></View> : null}
-          <Pressable accessibilityRole="button" accessibilityLabel="更多閱讀工具" onPress={chrome.openMore} android_ripple={{ color: theme.colors.primarySoft }} style={styles.iconButton}>
-            <MaterialCommunityIcons name="dots-horizontal" size={24} color={theme.colors.ink} />
+          <View style={styles.chipsGap} />
+          <Pressable accessibilityRole="button" accessibilityLabel="更多閱讀工具" hitSlop={restDay && !quiz ? 12 : 6} onPress={chrome.openMore} android_ripple={{ color: theme.colors.primarySoft }} style={[styles.iconButton, restDay && !quiz && styles.moreSmall]}>
+            <Dots />
           </Pressable>
         </View>
         {topNotice}
@@ -392,7 +401,7 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
           {leaf.done ? <GrownLeafGlyph /> : <LeafGlyph size={leaf.expanded ? 20 : 24} />}
           {leaf.expanded ? <Text style={styles.leafExpandedText}>{leaf.label}</Text> : null}
         </Pressable>}
-        {chrome.collapsed ? null : <Pressable
+        {chrome.collapsed || restDay ? null : <Pressable
           accessibilityRole="button"
           accessibilityLabel={completionAccessibilityLabel}
           accessibilityHint={completed ? '長按查看說明；點按可撤銷所選日期的完成確認' : '長按查看完成狀態說明'}
@@ -403,7 +412,7 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
           android_ripple={{ color: theme.colors.primarySoft }}
           style={[styles.completionAction, completionExpanded && styles.completionExpanded, completed && styles.completionActionComplete, completionActionDisabled && styles.disabled]}
         >
-          {completionPending || completionFailed ? <MaterialCommunityIcons name={completionPending ? 'clock-outline' : 'sync-alert'} size={26} color={theme.colors.primary} /> : <BookGlyph completed={completed} size={completionExpanded ? 20 : undefined} />}
+          {completionPending || completionFailed ? <MaterialCommunityIcons name={completionPending ? 'clock-outline' : 'sync-alert'} size={26} color={theme.colors.primary} /> : <BookGlyph completed={completed} size={26} />}
           {completionExpanded ? <Text style={styles.completionExpandedText}>完成今日讀經</Text> : null}
         </Pressable>}
         {chrome.collapsed || !quiz ? null : <Pressable
@@ -411,13 +420,13 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
           accessibilityLabel={quiz.status === 'answered' ? `看答題${quiz.score === null ? '' : `，${quiz.score}分`}` : '去答題'}
           onPress={quiz.onPress}
           android_ripple={{ color: theme.colors.primarySoft }}
-          style={[styles.quizAction, quiz.status === 'open' && completed && !quiz.looking && styles.quizExpanded, quiz.status === 'answered' && styles.quizDone]}
+          style={[styles.quizAction, quizCalls && styles.quizExpanded, quiz.status === 'answered' && styles.quizDone]}
         >
           {quiz.status === 'answered' ? quiz.score === null ? <MaterialCommunityIcons name="check" size={26} color={theme.colors.white} /> : <Text numberOfLines={1} style={styles.quizScore}>{`${quiz.score}分`}</Text>
-            : quiz.looking ? <MaterialCommunityIcons name="clock-outline" size={26} color={theme.colors.primary} /> : <MaterialCommunityIcons name="pencil-outline" size={26} color={theme.colors.primary} />}
-          {quiz.status === 'open' && completed && !quiz.looking ? <Text style={styles.completionExpandedText}>去答題</Text> : null}
+            : quiz.looking ? <MaterialCommunityIcons name="clock-outline" size={26} color={theme.colors.primary} /> : <PenGlyph size={26} />}
+          {quizCalls ? <Text style={styles.completionExpandedText}>去答題</Text> : null}
         </Pressable>}
-        <View accessible={false} style={styles.audioCell}>
+        <View accessible={false} style={restDay ? styles.hidden : styles.audioCell}>
           {/* Kept mounted on the 靈修 tab: it owns the chapter's player. */}
           <View style={onDevotion ? styles.hidden : styles.audioInner}>
             <ChapterAudioControls ref={audioControlRef} chapterUsfm={chapterUsfm} versionId={versionId} translationName={metadata?.translationName} bottomCell={false} readerAction active={audioOwnerActive} visible={chrome.focused} sharedOwner />
@@ -502,9 +511,10 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
   );
 }
 
+const CHIP_REACH = { top: 5, bottom: 5 };
 function ReaderChip({ label, accessibilityLabel, accessibilityHint, selected, onPress, leaf = false, pencil = false, done = false, tick = true }: { pencil?: boolean; done?: boolean; /** Shows ✓ when done; 答題 shows its score instead. */ tick?: boolean; label: string; accessibilityLabel: string; accessibilityHint?: string; selected: boolean; onPress: () => void; leaf?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint} accessibilityState={{ selected }} accessibilityValue={done ? { text: '已完成' } : undefined} onPress={onPress} style={styles.chipTouch}>
-    <View style={[styles.chip, leaf && styles.chipLeaf, done && styles.chipDone, selected && styles.chipSelected]}>{leaf ? <LeafGlyph size={15} color={theme.colors.ink} /> : null}{pencil ? <MaterialCommunityIcons name="pencil-outline" size={16} color={theme.colors.ink} /> : null}<Text numberOfLines={1} style={[styles.chipText, selected && styles.chipTextSelected]}>{done && tick ? `${label} ✓` : label}</Text></View>
+  return <Pressable hitSlop={CHIP_REACH} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint} accessibilityState={{ selected }} accessibilityValue={done ? { text: '已完成' } : undefined} onPress={onPress} style={styles.chipTouch}>
+    <View style={[styles.chip, (leaf || pencil) && styles.chipLeaf, pencil && !done && styles.chipCalls, done && styles.chipDone, selected && styles.chipSelected]}>{leaf ? <LeafGlyph size={15} color={theme.colors.ink} /> : null}{pencil ? <PenGlyph size={14} color={theme.colors.primaryText} /> : null}<Text numberOfLines={1} style={[styles.chipText, selected && styles.chipTextSelected]}>{done && tick ? `${label} ✓` : label}</Text></View>
   </Pressable>;
 }
 
@@ -573,28 +583,30 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.surface },
   surface: { flex: 1 },
   header: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2, backgroundColor: theme.colors.surface, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
-  dateRow: { minHeight: ROW, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: theme.spacing.xxs, paddingHorizontal: theme.spacing.xxs },
-  dateTitle: { flex: 1, minWidth: 0, color: theme.colors.ink, fontSize: 16, lineHeight: 22, fontWeight: '600', textAlign: 'center' },
+  rest: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', paddingBottom: 20, backgroundColor: theme.colors.surface }, restTitle: { color: theme.colors.ink, fontSize: 20, lineHeight: 28, fontWeight: '800' }, restBody: { color: theme.colors.muted, fontSize: 16, lineHeight: 24, marginTop: 7 },
+  dateRow: { minHeight: DATE_ROW, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: theme.spacing.xxs, paddingHorizontal: theme.spacing.xxs },
+  dateTitle: { flexShrink: 1, color: theme.colors.ink, fontSize: 19, lineHeight: 26, fontWeight: '800', textAlign: 'center' },
   headerSide: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
-  planDate: { flex: 1, minWidth: 0, minHeight: theme.control.tap, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  planDate: { flexShrink: 0, maxWidth: '64%', minHeight: DATE_ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   dateCaret: { color: theme.colors.primaryText, fontSize: theme.type.micro.size, paddingLeft: theme.spacing.xxs },
   trailingSide: { justifyContent: 'flex-end' },
-  dateStep: { minWidth: 48, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: theme.spacing.xxs, paddingHorizontal: theme.spacing.xxs },
+  dateStep: { minWidth: 48, minHeight: DATE_ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 0, paddingHorizontal: theme.spacing.xxs },
   nextDateStep: { justifyContent: 'flex-end' },
-  sideDateText: { color: theme.colors.primaryText, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, fontWeight: '700' },
-  chipsRow: { minHeight: ROW, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, paddingLeft: theme.spacing.sm, paddingRight: theme.spacing.xs },
-  chipsScroller: { flex: 1, minWidth: 0 },
-  chipsContent: { alignItems: 'center', gap: theme.spacing.sm },
-  chipTouch: { minHeight: ROW, justifyContent: 'center' },
-  chip: { height: 34, justifyContent: 'center', paddingHorizontal: theme.spacing.lg, borderRadius: 17, borderWidth: theme.control.hairline, borderColor: theme.colors.border, backgroundColor: theme.colors.white },
+  sideDateText: { color: theme.colors.primaryText, fontSize: 14, lineHeight: 20, fontWeight: '700' },
+  chipsRow: { minHeight: CHIPS_ROW, paddingBottom: 6, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, paddingLeft: theme.spacing.sm, paddingRight: theme.spacing.xs },
+  chipsNone: { minHeight: 27, paddingBottom: 9 }, moreSmall: { minHeight: 23 },
+  chipsScroller: { flexGrow: 0, flexShrink: 1, minWidth: 0 }, chipsGap: { flex: 1 },
+  chipsContent: { alignItems: 'center', gap: 4 },
+  chipTouch: { minHeight: CHIPS_ROW - 6, justifyContent: 'center' },
+  chip: { height: 33, justifyContent: 'center', paddingHorizontal: 7, borderRadius: 17, borderWidth: theme.control.hairline, borderColor: theme.colors.border, backgroundColor: theme.colors.white },
   chipSelected: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primarySoft },
-  quizChip: { paddingLeft: theme.spacing.sm },
-  chipDone: { borderColor: theme.colors.surfaceMuted, backgroundColor: theme.colors.surfaceMuted },
-  chipLeaf: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: theme.spacing.md },
-  chipText: { color: theme.colors.ink, fontSize: 16, lineHeight: 20, fontWeight: '700' },
+  quizChip: {},
+  chipDone: { borderColor: 'transparent', backgroundColor: `${theme.colors.primarySoft}70` }, chipCalls: { borderColor: theme.colors.primary, borderWidth: 1.8 },
+  chipLeaf: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  chipText: { color: theme.colors.ink, fontSize: 14, lineHeight: 20, fontWeight: '700' },
   chipTextSelected: { color: theme.colors.ink, fontWeight: '800' },
   noPlanText: { maxWidth: 240, color: theme.colors.muted, fontSize: theme.type.micro.size, lineHeight: theme.type.micro.line },
-  iconButton: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
+  iconButton: { minHeight: CHIPS_ROW - 6, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
   collapsedBar: { position: 'absolute', top: 0, left: 0, right: 0, height: ROW, zIndex: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: theme.colors.surface, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
   collapsedGroup: { flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'hidden' },
   collapsedChip: { flexShrink: 0, borderRadius: 13, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: theme.colors.primary },
@@ -608,14 +620,14 @@ const styles = StyleSheet.create({
   statusBanner: { alignSelf: 'flex-end', color: theme.colors.ink, backgroundColor: theme.colors.surfaceMuted, borderRadius: theme.radius.chip, overflow: 'hidden', fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs },
   nextCard: { height: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: theme.spacing.lg, borderRadius: 26, backgroundColor: theme.colors.primary, ...floating },
   nextCardText: { color: theme.colors.white, fontSize: 17, lineHeight: 22, fontWeight: '700' },
-  actionRow: { position: 'absolute', zIndex: 3, flexDirection: 'row', alignItems: 'center', gap: GAP },
+  actionRow: { position: 'absolute', zIndex: 3, flexDirection: 'row', alignItems: 'center', gap: 11 },
   completionAction: { width: ACTION, height: ACTION, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: theme.spacing.sm, borderRadius: ACTION / 2, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.white, ...floating },
-  completionExpanded: { width: 'auto', paddingLeft: 14, paddingRight: 18 },
+  completionExpanded: { width: 'auto', paddingLeft: 11, paddingRight: 15, gap: 6 },
   completionActionComplete: { backgroundColor: theme.colors.primary },
-  completionExpandedText: { color: theme.colors.primaryText, fontSize: 16, lineHeight: 20, fontWeight: '800' },
+  completionExpandedText: { color: theme.colors.primaryText, fontSize: 17, lineHeight: 20, fontWeight: '800' },
   leafAction: { width: ACTION, height: ACTION, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: theme.spacing.sm, borderRadius: ACTION / 2, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.white, ...floating },
   quizAction: { minWidth: ACTION, height: ACTION, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: ACTION / 2, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.white, ...floating },
-  quizExpanded: { paddingLeft: 12, paddingRight: 16 }, quizDone: { backgroundColor: theme.colors.primary, paddingHorizontal: 6 }, quizScore: { color: theme.colors.white, fontSize: 17, fontWeight: '800' },
+  quizExpanded: { paddingLeft: 11, paddingRight: 15 }, quizDone: { backgroundColor: theme.colors.primary, paddingHorizontal: 6 }, quizScore: { color: theme.colors.white, fontSize: 17, fontWeight: '800' },
   leafExpanded: { width: 'auto', paddingLeft: 14, paddingRight: 18 },
   leafDone: { backgroundColor: theme.colors.primary },
   leafExpandedText: { color: theme.colors.primaryText, fontSize: 16, lineHeight: 20, fontWeight: '800' },

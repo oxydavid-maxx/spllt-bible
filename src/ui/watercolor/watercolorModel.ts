@@ -26,6 +26,8 @@ const ratio = (value: number): number => Math.min(1, Math.max(0, value || 0));
 
 const n1 = (value: number) => Math.round(value * 10) / 10;
 const disc = (x: number, y: number, r: number) => `M${n1(x - r)} ${n1(y)}a${n1(r)} ${n1(r)} 0 1 0 ${n1(2 * r)} 0a${n1(r)} ${n1(r)} 0 1 0 ${n1(-2 * r)} 0Z`;
+/** Where a shape starts. */
+const startOf = (d: string): [number, number] => { const at = /^M(-?[\d.]+)[ ,]?(-?[\d.]+)/.exec(d); return [Number(at?.[1] ?? 0), Number(at?.[2] ?? 0)]; };
 const joined = <T,>(items: readonly T[], colours: readonly string[], colourOf: (item: T) => number, d: (item: T) => string, opacity: number): Stroke[] => colours.flatMap((fill, index) => {
   const path = items.filter((item) => colourOf(item) === index).map(d).join('');
   return path ? [{ d: path, fill, opacity }] : [];
@@ -49,6 +51,7 @@ export function branchPicture(daysRead: number, scores: readonly number[]): Pict
   for (const at of [...shownLeaves.map((leaf) => leaf[2]), ...shownFruit.map((item) => item[3])]) for (let k = at; k >= 0 && !limb.has(k); k = limbs[k][0]) limb.add(k);
   return { width: 336, height: 214, strokes: [
     { d: limbs.filter((_, index) => limb.has(index)).map((item) => item[1]).join(''), fill: data.bark, opacity: 0.85 },
+    ...joined(shownLeaves, data.sage, (leaf) => leaf[1], (leaf) => { const [x, y] = startOf(leaf[0]); return disc(x, y, 9 + (x * 7) % 8); }, 0.1),
     ...joined(shownLeaves, data.sage, (leaf) => leaf[1], (leaf) => leaf[0], 0.8),
     ...fruit(shownFruit.map(([x, y, colour], index) => ({ x, y, colour, r: 1.9 + 2.9 * ratio(scores[index]) ** 1.8 }))),
   ] };
@@ -58,10 +61,12 @@ const TREE = 200;
 /** A small group: as tall as its points, a leaf for a day somebody read, a fruit for each day it answered. */
 export function treePicture(points: number, daysRead: number, scores: readonly number[]): { picture: Picture; scale: number; x: number; y: number } {
   const size = share(points), tall = 14 + 188 * size, scale = tall / TREE;
-  const wash = data.tree.wash.slice(0, Math.round(16 + 54 * size));
+  const wash = data.tree.wash.slice(0, Math.round(16 + 80 * size));
   return { scale, x: 168, y: 198, picture: { width: 336, height: 214, strokes: [
+    // Its shade on the ground, and washes that stay as wide on the screen as they were drawn, however small the tree.
+    { d: `M-72 0a72 ${n1(7 / scale)} 0 1 0 144 0a72 ${n1(7 / scale)} 0 1 0 -144 0Z`, fill: '#4A4030', opacity: 0.14 },
     { d: data.tree.wood, fill: data.bark, opacity: 0.85 },
-    ...joined(wash, data.sage, (item) => item[1], (item) => item[0], 0.3),
+    ...joined(wash, data.sage, (item) => item[1], (item) => { const [x, y] = startOf(item[0]); return disc(x, y + 6, (12 + (Math.abs(x) * 7) % 8) / Math.max(scale, 0.3)); }, 0.26),
     ...joined(data.tree.leaves.slice(0, Math.max(0, daysRead)), data.sage, (leaf) => leaf[1], (leaf) => leaf[0], 0.8),
     ...fruit(data.tree.fruits.slice(0, scores.length).map(([x, y, colour], index) => ({ x, y, colour, r: (2.4 + 3.6 * ratio(scores[index])) * 0.8 / Math.max(scale, 0.45) }))),
   ] } };
@@ -77,11 +82,12 @@ export function forestTrees(points: readonly number[], mine: number | null): For
     const place = data.places[own ? 0 : index === wide ? 1 : next++ % data.places.length];
     const crown = own ? data.own : data.crowns[data.shapeOf[index % data.shapeOf.length]], fill = own ? OWN_TREE : data.trees[index % data.trees.length];
     const size = share(score), tall = 9 + 74 * size, reach = tall * 0.42 + 6;
-    const spots = crown.spots.slice(0, Math.round(15 * size));
+    const spots = crown.spots.slice(0, Math.floor(3 + 12 * size));
     return { key: index, mine: own, scale: tall / 100, x: Math.max(reach, Math.min(330 - reach, place[0])), y: place[1], strokes: [
+      { d: 'M-24 0a24 4.5 0 1 0 48 0a24 4.5 0 1 0 -48 0Z', fill: '#4A4030', opacity: 0.13 },
       { d: crown.wood, fill: data.bark, opacity: 0.8 },
       ...crown.soft.map((d) => ({ d, fill, opacity: crown.soft.length === 1 ? 0.72 : 0.5 })),
-      ...(spots.length ? [{ d: spots.map(([x, y]) => disc(x, y, 1.8)).join(''), fill: data.fruit[index % 3], opacity: 1 }] : []),
+      ...(spots.length ? [{ d: spots.map(([x, y]) => disc(x, y, Math.max(1.8, 110 / tall))).join(''), fill: data.fruit[index % 3], opacity: 1 }] : []),
     ] };
   });
   // The largest stand behind, the viewer's own in front: no group's tree is hidden by another's.

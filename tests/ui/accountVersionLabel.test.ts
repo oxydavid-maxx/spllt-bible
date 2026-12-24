@@ -41,19 +41,19 @@ async function versionTexts(): Promise<string[]> {
 describe('account page version', () => {
   it('shows the installed version to a signed-in member', async () => {
     state.profileLoaded = true;
-    expect(await versionTexts()).toEqual(['版本 0.5.24 (47)']);
+    expect(await versionTexts()).toEqual(['版本 0.5.24']);
   });
 
   it('still shows it when the profile failed to load', async () => {
     state.profileLoaded = false;
-    expect(await versionTexts()).toEqual(['版本 0.5.24 (47)']);
+    expect(await versionTexts()).toEqual(['版本 0.5.24']);
   });
 
   it('adds the downloaded update, so a tester can say which one they run', async () => {
     state.profileLoaded = true;
     Object.assign(update, { isEmbeddedLaunch: false, updateId: '0a1b2c3d-4e5f-4789-abcd-ef0123456789', createdAt: new Date(2026, 9, 20, 13, 5) });
     try {
-      expect(await versionTexts()).toEqual(['版本 0.5.24 (47) · 更新 20261020-456789']);
+      expect(await versionTexts()).toEqual(['版本 0.5.24 · 更新 20261020-456789']);
     } finally {
       Object.assign(update, { isEmbeddedLaunch: true, updateId: null, createdAt: null });
     }
@@ -68,7 +68,7 @@ describe('account page version', () => {
       const preview = await versionTexts();
       Object.assign(update, { updateId: '01a158f0-23ea-7b91-abca-86ca1fbff271', createdAt: new Date(2026, 9, 20, 18, 51) });
       const production = await versionTexts();
-      expect([preview, production]).toEqual([['版本 0.5.24 (47) · 更新 20261020-8a8355'], ['版本 0.5.24 (47) · 更新 20261020-bff271']]);
+      expect([preview, production]).toEqual([['版本 0.5.24 · 更新 20261020-8a8355'], ['版本 0.5.24 · 更新 20261020-bff271']]);
     } finally {
       Object.assign(update, { isEmbeddedLaunch: true, updateId: null, createdAt: null });
     }
@@ -78,7 +78,7 @@ describe('account page version', () => {
     state.profileLoaded = true;
     Object.assign(update, { isEmbeddedLaunch: true, updateId: '0a1b2c3d-4e5f-4789-abcd-ef0123456789', createdAt: new Date(2026, 9, 1) });
     try {
-      expect(await versionTexts()).toEqual(['版本 0.5.24 (47)']);
+      expect(await versionTexts()).toEqual(['版本 0.5.24']);
     } finally {
       Object.assign(update, { isEmbeddedLaunch: true, updateId: null, createdAt: null });
     }

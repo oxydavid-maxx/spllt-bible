@@ -21,6 +21,8 @@ const image = vi.hoisted(() => (props: { source?: unknown }) => {
   React.useEffect(() => { state.mounts.set(uri, (state.mounts.get(uri) ?? 0) + 1); }, []);
   return React.createElement('Image', props);
 });
+vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: { joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: false } }) }));
+vi.mock('../../src/ui/quiz/InviteSheet', () => ({ InviteRow: 'InviteRow' }));
 vi.mock('react-native', () => ({
   AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
   Animated: { Value: class { constructor(public value: number) {} setValue(next: number) { this.value = next; } }, Image: primitive('AnimatedImage'), View: primitive('AnimatedView') },
