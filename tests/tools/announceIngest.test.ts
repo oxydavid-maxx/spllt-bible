@@ -318,6 +318,15 @@ describe('content-based session assignment', () => {
     expect(classifyWeek).toHaveBeenCalledTimes(1);
     expect(classifyWeek.mock.calls[0]?.[0]).toMatchObject({ files: [{ content: expect.stringContaining('一本書終結') }], sessions: [{ title: '十架：耶穌為什麼死？' }, { context: expect.stringContaining('讀書會') }] });
   });
+  it('keeps a deck named 信息 in the first session when the model says otherwise', async () => {
+    october11();
+    const sermon = { id: 'sermon-deck', name: '青崇信息1011.pptx', mimeType: entry.mimeType };
+    sources.fetchFolderHtml.mockImplementation(async (id: string) => id === PARENT_FOLDER ? listing(['week11', '20261011']) : id === 'week11' ? listing([sermon.id, sermon.name]) : null);
+    const classifyWeek = vi.fn(async () => ({ files: [{ id: sermon.id, session: 2, role: 'other' as const, title: null, speaker: null }] }));
+    const result = await buildAnnouncement({ today: '2026-10-13', classifyWeek } as Parameters<typeof buildAnnouncement>[0]);
+    expect(result.announcement?.sessions?.[0]?.sermonSlides).toContain(sermon.id);
+    expect(result.announcement?.sessions?.[1]?.sermonSlides).toBeNull();
+  });
   it('publishes with the legacy filename rules and logs every file when the classifier fails', async () => {
     october11();
     const log = vi.fn();

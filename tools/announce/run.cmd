@@ -15,6 +15,7 @@ set "PATH=C:\Program Files\nodejs;%PATH%"
 set "REPO=C:\dev\apps\qingmu-bible"
 set "CODE=C:\dev\machine\worktrees\qingmu-announce-code"
 set "LOG=%REPO%\tools\announce\last-run.log"
+set "ALERT=C:\dev\machine\services\qingmu-announce-alert\alert.py"
 
 cd /d "%REPO%" || exit /b 1
 
@@ -31,11 +32,13 @@ node "%REPO%\node_modules\tsx\dist\cli.mjs" "%CODE%\tools\announce\index.ts" %* 
 set "RC=%ERRORLEVEL%"
 echo %DATE% %TIME% exit=%RC% >> "%LOG%"
 
-REM The log is the whole alerting story on purpose: this runs on the owner's own machine, and a
-REM refusal to publish leaves last week's file in place, which is stale but not wrong.
+REM A refusal to publish leaves last week's file in place, which is stale but not wrong. The owner's machine
+REM may hold an alert script; it reads this log and says when the run failed or the classifier was down.
+if exist "%ALERT%" python -X utf8 "%ALERT%" >> "%LOG%" 2>&1
 exit /b %RC%
 
 :no_code
 REM Without main's code nothing is published, for the same reason: stale is better than wrong.
 echo %DATE% %TIME% exit=1 could not check out main's code >> "%LOG%"
+if exist "%ALERT%" python -X utf8 "%ALERT%" >> "%LOG%" 2>&1
 exit /b 1
