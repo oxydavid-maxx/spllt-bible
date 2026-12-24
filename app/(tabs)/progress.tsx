@@ -1,4 +1,4 @@
-import { AppState, Pressable, StyleSheet, Text, View, type ScrollView } from 'react-native';
+import { AppState, BackHandler, Pressable, StyleSheet, Text, View, type ScrollView } from 'react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { runtimeConfig } from '../../src/config/runtime';
@@ -775,6 +775,15 @@ function FullProgress({ onMine }: { onMine?: () => void }) {
       if (owns()) { exportRequest.current = null; setExportBusy(false); }
     }
   };
+  // Android's back, one page at a time: 掃朋友的, 加好友, a friend, the list, 積分.
+  const stepBack = useRef<() => void>(() => undefined);
+  stepBack.current = () => { if (sheet === 'scan') setSheet('qr'); else if (sheet === 'qr') closeQrSheet(); else if (selected) closeProfile(); else onMine?.(); };
+  const pages = Boolean(onMine) && scope !== 'all' && focused;
+  useEffect(() => {
+    if (!pages) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => { stepBack.current(); return true; });
+    return () => back.remove();
+  }, [pages]);
   if (!session) return <View style={styles.screen}><Text style={styles.title}>積分</Text><Text style={styles.note}>請先登入以查看積分。</Text></View>;
   const ownProfile = profile?.memberId === session.memberId ? profile : null;
   const showingProfile = scope !== 'me' && selected && profile;

@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { QuizPointsMonth } from '../../domain/quiz';
@@ -24,6 +24,7 @@ export function InviteSheet() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useAutoUpdateHold(shown, '填邀請碼');
+  useEffect(() => () => { if (open) set(false); }, [access.client]);
   if (!shown) return null;
   const close = () => { if (!saving) { setError(null); setCode(''); set(false); } };
   const submit = async () => {

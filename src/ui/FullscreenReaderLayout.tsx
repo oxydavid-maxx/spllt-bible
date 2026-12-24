@@ -309,7 +309,7 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
     <View style={styles.root}>
       {chrome.focused && <><StatusBar hidden={chrome.collapsed} style="dark" /><NavigationBar hidden={chrome.barsHidden} style="dark" /></>}
       {onDevotion && devotion ? <View style={styles.devotionLayer}>{devotion.renderView({ top: insets.top + HEADER, bottom: aboveActions + ACTION })}</View> : null}
-      <View accessibilityLabel="經文" importantForAccessibility={onDevotion ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={onDevotion} style={[styles.surface, { paddingLeft: insets.left, paddingRight: insets.right }, !controls.ready && { paddingTop: insets.top + HEADER, paddingBottom: aboveActions }]}>{reader}</View>
+      <View accessibilityLabel="經文" importantForAccessibility={onDevotion || restDay ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={onDevotion || Boolean(restDay)} style={[styles.surface, { paddingLeft: insets.left, paddingRight: insets.right }, !controls.ready && { paddingTop: insets.top + HEADER, paddingBottom: aboveActions }]}>{reader}</View>
       {restDay ? <View style={styles.rest}><Text accessibilityRole="header" style={styles.restTitle}>{restDay.title}</Text><Text style={styles.restBody}>{restDay.body}</Text></View> : null}
       {chrome.collapsed ? <Pressable
         accessibilityRole="button"

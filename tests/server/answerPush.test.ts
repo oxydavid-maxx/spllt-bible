@@ -21,7 +21,7 @@ function setup(posted: string | null = `${DATE}T01:00:00Z`) {
   return { db, api, post: () => db.prepare("INSERT INTO church_forms(form_id, task_date, title, public_url, groups_json, synced_at, posted_at) VALUES('F', ?, '答題', 'https://docs.google.com/forms/d/e/F/viewform', '[]', '', ?)").run(DATE, posted) };
 }
 const senders = () => ({ android: vi.fn(async (_token: string, _alert: unknown) => undefined), ios: vi.fn(async (_token: string, _alert: unknown) => undefined) });
-const input = (hour = '01') => ({ date: DATE, settings, passages: '使 1–3', nowIso: `${DATE}T${hour}:00:00Z` });
+const input = (time = '01:05') => ({ date: DATE, settings, passages: '使 1–3', nowIso: `${DATE}T${time}:00Z` });
 
 describe('答題提醒', () => {
   it('tells those who have read, on both kinds of phone, once; not those who turned it off or have not read', async () => {
@@ -35,8 +35,22 @@ describe('答題提醒', () => {
     const early = setup(null), to = senders(); early.post();
     expect(await notifyAnswersOpen(early.db, to, input())).toEqual({ sent: 0, failed: 0 });
     const night = setup(); night.post();
-    expect(await notifyAnswersOpen(night.db, to, input('15'))).toEqual({ sent: 0, failed: 0 });
+    expect(await notifyAnswersOpen(night.db, to, input('15:00'))).toEqual({ sent: 0, failed: 0 });
     expect(to.android).not.toHaveBeenCalled();
+  });
+  it('waits for seven when the form opens earlier, and does not tell hours later', async () => {
+    const dawn = setup('2027-01-05T22:30:00Z'), to = senders(); dawn.post();
+    expect(await notifyAnswersOpen(dawn.db, to, { ...input(), nowIso: '2027-01-05T22:31:00Z' })).toEqual({ sent: 0, failed: 0 });
+    expect(await notifyAnswersOpen(dawn.db, to, { ...input(), nowIso: '2027-01-05T23:01:00Z' })).toMatchObject({ sent: 3 });
+    const late = setup(); late.post();
+    expect(await notifyAnswersOpen(late.db, to, input('07:00'))).toEqual({ sent: 0, failed: 0 });
+  });
+  it('leaves alone whoever answered in LINE before choosing a small group in the app', async () => {
+    const { db, post } = setup(); const to = senders(); post();
+    db.prepare("UPDATE quiz_members SET small_group = NULL WHERE member_id = 'read'").run();
+    db.prepare("INSERT INTO church_answers(form_id, response_id, task_date, name_key, name, small_group, answered_at) VALUES('F', 'r', ?, 'read', 'read', '應許小組', ?)").run(DATE, `${DATE}T01:02:00Z`);
+    await notifyAnswersOpen(db, to, input());
+    expect(to.android.mock.calls.map(([token]) => token)).toEqual(['token-off']);
   });
   it('is on until the member turns it off on 我的帳戶', async () => {
     const { db, api } = setup(); const headers = { authorization: 'Bearer t', 'x-qingmu-member-id': 'read' }, url = '/api/me/answer-reminder';

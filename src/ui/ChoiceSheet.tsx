@@ -1,6 +1,7 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { useAuthSnapshot } from '../services/authSession';
 import { theme } from './Theme';
 import { useAutoUpdateHold } from './useAutoUpdateHold';
 
@@ -27,6 +28,9 @@ export const askChoice = (choice: Choice): void => set(choice);
 export function ChoiceHost() {
   const choice = useSyncExternalStore((listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; }, () => asked, () => asked);
   const open = choice !== null;
+  // A question asked of one member is not left for the next who signs in.
+  const { epoch } = useAuthSnapshot();
+  useEffect(() => () => set(null), [epoch]);
   useAutoUpdateHold(open, '問題開著');
   if (!choice) return null;
   return <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => set(null)}><SafeAreaProvider><ChoiceSheet choice={choice} onClose={() => set(null)} /></SafeAreaProvider></Modal>;

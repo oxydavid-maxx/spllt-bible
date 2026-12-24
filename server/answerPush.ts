@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { answersOpenNotificationText } from '../src/domain/friendNotificationText';
 import { memberAccess, quizIdentity, type QuizSettings } from './quiz';
-import { quizLinkView } from './quizResponses';
+import { quizLinkView, someoneAnswered } from './quizResponses';
 
 /**
  * 答題提醒 (光佑 2026-12-24, 第十七版 f2, g4): 「今日答題已開放」, once, to whoever finished today's reading before the form
@@ -19,22 +19,28 @@ export function saveAnswerReminder(db: DatabaseSync, memberId: string, enabled: 
   db.prepare('INSERT INTO answer_reminders(member_id, enabled, updated_at) VALUES(?, ?, ?) ON CONFLICT(member_id) DO UPDATE SET enabled = excluded.enabled, updated_at = excluded.updated_at').run(memberId, enabled ? 1 : 0, nowIso);
 }
 
+const FRESH_MS = 30 * 60_000;
 export interface AnswerPushSenders { android?: (token: string, alert: AnswerAlert) => Promise<unknown>; ios?: (token: string, alert: AnswerAlert) => Promise<unknown> }
 interface AnswerAlert { title: string; body: string; data: Record<string, string>; collapseId: string; collapseKey: string }
 
 /** Asked whenever a form may have opened; the first time a day's form is seen open it tells those who have read, and never again. */
 export async function notifyAnswersOpen(db: DatabaseSync, senders: AnswerPushSenders, input: { date: string; settings: QuizSettings; passages: string; nowIso: string }): Promise<{ sent: number; failed: number }> {
-  if (!db.prepare('SELECT 1 FROM church_forms WHERE task_date = ? AND posted_at IS NOT NULL').get(input.date)) return { sent: 0, failed: 0 };
+  const form = db.prepare('SELECT MIN(COALESCE(first_posted_at, posted_at)) AS at FROM church_forms WHERE task_date = ? AND posted_at IS NOT NULL').get(input.date) as { at: string | null };
+  const now = Date.parse(input.nowIso), seven = Date.parse(`${input.date}T07:00:00+08:00`);
+  // Opened before seven: asked again every minute (the sheet's sync), and told at seven.
+  if (form.at === null || now < seven) return { sent: 0, failed: 0 };
   // Kept before sending: a link posted twice in a row never rings twice. A form opened at night tells nobody.
   if (Number(db.prepare('INSERT OR IGNORE INTO answer_pushes(task_date, told_at) VALUES(?, ?)').run(input.date, input.nowIso).changes) === 0) return { sent: 0, failed: 0 };
-  const hour = (new Date(input.nowIso).getUTCHours() + 8) % 24;
-  if (hour < 7 || hour >= 22) return { sent: 0, failed: 0 };
+  // Late at night, or long open already (this server was away, or is new): it is no news any more.
+  if ((new Date(now).getUTCHours() + 8) % 24 >= 22 || now - Math.max(seven, Date.parse(form.at)) > FRESH_MS) return { sent: 0, failed: 0 };
   const read = db.prepare("SELECT DISTINCT c.member_id AS id FROM completions c JOIN members m ON m.id = c.member_id WHERE c.task_date = ? AND c.status = 'COMPLETED' AND m.disabled_at IS NULL").all(input.date) as Array<{ id: string }>;
   const text = answersOpenNotificationText(input.passages);
   let sent = 0, failed = 0;
   for (const { id } of read) {
     if (!memberAccess(db, id, input.settings, false).quiz || !answerReminderOn(db, id)) continue;
-    if (quizLinkView(db, quizIdentity(db, id), input.date, input.date).status !== 'open') continue;
+    const me = quizIdentity(db, id);
+    // Without a small group no answer is known to be theirs; one under the same name is taken for it.
+    if (quizLinkView(db, me, input.date, input.date).status !== 'open' || (!me.group && someoneAnswered(db, me.name, input.date))) continue;
     const tokens = db.prepare('SELECT token, platform FROM device_delivery_tokens WHERE member_id = ? AND revoked_at IS NULL').all(id) as Array<{ token: string; platform: string }>;
     await Promise.all(tokens.map(async ({ token, platform }) => {
       try {

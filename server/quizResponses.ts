@@ -29,6 +29,9 @@ const nameKey = (name: string) => name.normalize('NFKC').replace(/\s+/g, '').toL
 /** 「豐盛」 on last year's form and in the app is 「豐盛小組」 on this year's. */
 export const groupKey = (group: string) => { const plain = groupLabel(group.normalize('NFKC').replace(/\s+/g, '')); return plain.replace(/小組$/, '') || plain; };
 
+/** Whether anybody of this name answered that day, whichever small group they chose. */
+export const someoneAnswered = (db: DatabaseSync, name: string, date: string): boolean => db.prepare('SELECT 1 FROM church_answers WHERE task_date = ? AND name_key = ?').get(date, nameKey(name)) !== undefined;
+
 export function ensureQuizResponsesSchema(db: DatabaseSync): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS church_forms (

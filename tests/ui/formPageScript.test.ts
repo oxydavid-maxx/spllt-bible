@@ -29,3 +29,10 @@ it('keeps what was chosen on a form left half way, for that member and day, unti
   keepDraft('m', '2027-01-06', null);
   expect(withDraft('m', '2027-01-06', url)).toBe(url);
 });
+
+it('keeps only what the member chose: a small group changed in between is the new one', () => {
+  const link = (group: string) => `https://docs.google.com/forms/d/e/F/viewform?usp=pp_url&entry.1=me&entry.2=${group}`;
+  withDraft('m2', '2027-01-06', link('old'));
+  keepDraft('m2', '2027-01-06', 'entry.1=me&entry.2=old&entry.3=b');
+  expect(new URL(withDraft('m2', '2027-01-06', link('new'))).searchParams.toString()).toBe('usp=pp_url&entry.1=me&entry.2=new&entry.3=b');
+});
