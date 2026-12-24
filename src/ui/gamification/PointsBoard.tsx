@@ -114,7 +114,7 @@ const Grown = memo(function Grown({ view, who, onExport }: { view: QuizPointsMon
       <Text accessibilityRole="header" style={styles.title}>{title}</Text>
       {who === 'me' ? <Pressable accessibilityRole="button" accessibilityLabel="匯出讀經卡" hitSlop={8} onPress={onExport} style={styles.link}><Text style={styles.linkText}>匯出讀經卡 ›</Text></Pressable> : <Text style={styles.legend}>{view.today.slice(0, 4)}</Text>}
     </View>
-    {who === 'me' ? <BranchArt daysRead={view.leaves.mine} scores={mine} /> : <View style={styles.art}>{ who === 'group' ? <TreeArt name={view.group ?? ''} points={view.groupPoints ?? 0} daysRead={view.leaves.group} scores={ours} />
+    {who === 'me' ? <BranchArt daysRead={view.leaves.mine} scores={mine} /> : <View style={styles.art}>{ who === 'group' ? <TreeArt name={view.group ?? ''} points={view.groupPoints ?? 0} daysRead={view.leaves.group} myDays={view.leaves.mine} scores={ours} />
       : <ForestArt points={view.forest.points} mine={view.forest.mine} name={view.group} />}</View>}
     <Text style={[styles.legend, who !== 'me' && styles.under]}>{who === 'me' ? `葉子：讀經 ${view.leaves.mine} 天　果子：答題 ${mine.length} 天，越高分越大` : who === 'group' ? '樹：小組一共幾分　葉子：大家讀經\n果子：一天一顆，那天分數越高越大' : '一棵是一個小組，分數越高，樹越高'}</Text>
   </View>;

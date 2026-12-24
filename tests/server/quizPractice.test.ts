@@ -24,7 +24,7 @@ function setup(options: { launched?: boolean; practiceForms?: string[] } = {}) {
   // 2026-12-08 is a Tuesday in Taipei.
   const api = createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: ['admin'], now: () => new Date('2026-12-08T02:00:00Z'), quizFetch,
     quiz: { testerMemberIds: ['tester', 'admin'], launched: options.launched ?? false, practiceForms: options.practiceForms ?? PRACTICE } });
-  const call = (memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const call = (memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'x-qingmu-quiz-2027': '1', 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const formUrl = () => (db.db.prepare('SELECT form_url FROM quiz_forms WHERE task_date = ?').get('2026-12-08') as { form_url: string } | undefined)?.form_url ?? null;
   return { db, call, read, sent, formUrl };
 }
@@ -162,7 +162,7 @@ describe('練習的日子不進統計、不改小組清單', () => {
     databases.push(db);
     const quizFetch: FormFetch = async (url) => ({ ok: true, status: 200, url, text: async () => fixture(url.includes('/viewform') ? 'viewform.html' : url.includes('/formResponse') ? 'response.html' : 'viewscore-20.html'), headers: { get: () => null } });
     const make = (launched: boolean, iso = '2026-12-08T02:00:00Z') => createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: [], now: () => new Date(iso), quizFetch, quiz: { testerMemberIds: ['tester'], launched, practiceForms: PRACTICE } });
-    const call = (api: ReturnType<typeof make>, memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const call = (api: ReturnType<typeof make>, memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'x-qingmu-quiz-2027': '1', 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     const before = make(false);
     await call(before, 'tester', 'PUT', '/api/me/quiz-identity', { group: '應許' });
     await call(before, 'tester', 'GET', '/api/quiz/today');
@@ -183,7 +183,7 @@ describe('練習的日子不進統計、不改小組清單', () => {
       return { ok: true, status: 200, url, text: async () => fixture(url.includes('/viewform') ? 'viewform.html' : url.includes('/formResponse') ? 'response.html' : 'viewscore-20.html'), headers: { get: () => null } };
     };
     const api = createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: ['admin'], now: () => new Date('2026-12-08T02:00:00Z'), quizFetch, quiz: { testerMemberIds: ['tester', 'admin'], launched: false, practiceForms: PRACTICE } });
-    const call = (memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const call = (memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'x-qingmu-quiz-2027': '1', 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     await call('tester', 'PUT', '/api/me/quiz-identity', { group: '應許' });
     await call('tester', 'GET', '/api/quiz/today');
     const sending = call('tester', 'POST', '/api/quiz/2026-12-08/answers', { answers });

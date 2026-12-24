@@ -30,7 +30,7 @@ function setup(options: { testers?: string[]; launched?: boolean; admins?: strin
   let clock = new Date(options.now ?? '2026-12-08T02:00:00Z');
   const api = createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: options.admins ?? ['admin'], now: () => clock, quizFetch,
     quiz: { testerMemberIds: options.testers ?? ['tester', 'admin'], launched: options.launched ?? false, inviteCode: TEST_CODE } });
-  const call = (memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const call = (memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'x-qingmu-quiz-2027': '1', 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const access = async (memberId: string) => ((await call(memberId, 'GET', '/api/me/profile')).body as { access: { joinState: string; tabs: string[]; quiz: boolean; previewUpdates: boolean; tester: boolean } }).access;
   const setForm = (date = '2026-12-08') => call('admin', 'PUT', `/api/admin/quiz-forms/${date}`, { url: `${FORM}viewform?usp=sf_link` });
   const identity = (memberId: string) => call(memberId, 'PUT', '/api/me/quiz-identity', { name: '王小明', group: '應許' });
@@ -49,6 +49,14 @@ function formPage(change: (items: any[]) => void): string {
 }
 
 describe('測試者名單：新功能只對名單上的人打開', () => {
+  it('測試者換回大家用的版本，看到的跟會友一樣，只多測試版開關；上線後不看版本', async () => {
+    const seen = async (f: ReturnType<typeof setup>, memberId: string) => ((await f.api({ method: 'GET', url: '/api/me/profile', headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId } })).body as { access: Record<string, unknown> }).access;
+    const member = { joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: false, tester: false };
+    expect(await seen(setup(), 'tester')).toEqual({ ...member, previewUpdates: true });
+    expect(await seen(setup(), 'other')).toEqual({ ...member, previewUpdates: false });
+    expect(await seen(setup({ launched: true }), 'tester')).toMatchObject({ quiz: true, tester: true });
+  });
+
   it('非測試者拿不到新功能，維持三個分頁', async () => {
     const f = setup();
     expect(await f.access('other')).toEqual({ joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: false, previewUpdates: false, tester: false });

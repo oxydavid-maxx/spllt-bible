@@ -36,7 +36,7 @@ import { listBulletins } from './bulletins';
 import { createBulletinPhoneCopies } from './bulletinsResize';
 import { issueBulletinCookie, readBulletinCookie } from './bulletinAccess';
 import { readAdminLinks } from './adminLinks';
-import { JOIN_SCREEN_HEADER } from '../src/domain/quiz';
+import { JOIN_SCREEN_HEADER, LEGACY_ACCESS, QUIZ_2027_HEADER } from '../src/domain/quiz';
 import { acceptInvite, applyDueGroupRenames, changeQuizName, clearOwnAnswer, dropPracticeAfterLaunch, ensureQuizSchema, fillPracticeForm, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinGroupOptions, joinMember, listQuizForms, memberAccess, nameChangeFrom, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentity, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, retakeAllowed, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
 import type { FormFetch } from './quizForm';
 import { createDeviceSession, isLegacySessionRevoked, isMemberEnabled, resolveDeviceSession, revokeSession } from './mobileSessions';
@@ -1173,7 +1173,8 @@ export function createApiHandler(options: ApiHandlerOptions) {
         const capabilities = getViewerCapabilities(options.db.db, auth.memberId, resolvedAdminMemberIds());
         return gamificationJson(200, {
           // What this member sees (server/quiz.ts); an older app ignores it.
-          access: access(),
+          // A tester who went back to the version everybody has sees what everybody sees, and keeps the switch.
+          access: access().tester && !quizSettings.launched && request.headers[QUIZ_2027_HEADER] !== '1' ? { ...LEGACY_ACCESS, previewUpdates: true } : access(),
           memberId: member.id,
           displayName: member.display_name,
           avatarUrl: null,

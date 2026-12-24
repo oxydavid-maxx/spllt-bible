@@ -108,7 +108,7 @@ describe('the full reading plan shared by both entry points', () => {
     act(() => tab.props.onPress());
     expect(tree!.root.findAll(node => String(node.type) === 'Pressable' && String(node.props.accessibilityLabel).startsWith('2026-09-01'))).toHaveLength(0);
     expect(row('2026-09-29').props.accessibilityLabel).toContain('還沒答題');
-    expect(texts()).toContain('還沒答');
+    expect(texts()).toContain('還沒答題');
   });
 
   it('closes and opens any chosen reading date without a completion mutation', async () => {

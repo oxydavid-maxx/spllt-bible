@@ -12,6 +12,11 @@ function Frame({ kind, height, label, children }: { kind: 'branch' | 'tree' | 'f
     <View style={styles.sky}><Svg width="100%" height="100%" viewBox={`0 0 336 ${height}`}>{children}</Svg></View>
   </View>;
 }
+/** The name on what is the viewer's own: their bough in the group's tree, the group's tree in 全教會. */
+function Tag({ x, y, label }: { x: number; y: number; label: string }) {
+  const wide = label.length * 12 + 14;
+  return <G transform={`translate(${x} ${y})`}><Rect x={-wide / 2} y={-9} width={wide} height={18} rx={9} fill="#2B2926" /><SvgText textAnchor="middle" y={4.5} fontSize={12} fontWeight="700" fill="#FFFFFF">{label}</SvgText></G>;
+}
 const same = (left: readonly number[], right: readonly number[]) => left.length === right.length && left.every((value, index) => value === right[index]);
 
 export const BranchArt = memo(function BranchArt({ daysRead, scores }: { daysRead: number; scores: readonly number[] }) {
@@ -19,17 +24,18 @@ export const BranchArt = memo(function BranchArt({ daysRead, scores }: { daysRea
   return <Frame kind="branch" height={214} label={`我的枝子：${daysRead} 片葉子，${scores.length} 顆果子`}><Strokes strokes={picture.strokes} /></Frame>;
 }, (left, right) => left.daysRead === right.daysRead && same(left.scores, right.scores));
 
-export const TreeArt = memo(function TreeArt({ name, points, daysRead, scores }: { name: string; points: number; daysRead: number; scores: readonly number[] }) {
-  const tree = useMemo(() => treePicture(points, daysRead, scores), [points, daysRead, scores]);
-  return <Frame kind="tree" height={214} label={`${name}的樹：${points} 分`}><G transform={`translate(${tree.x} ${tree.y}) scale(${tree.scale})`}><Strokes strokes={tree.picture.strokes} /></G></Frame>;
-}, (left, right) => left.name === right.name && left.points === right.points && left.daysRead === right.daysRead && same(left.scores, right.scores));
+export const TreeArt = memo(function TreeArt({ name, points, daysRead, myDays, scores }: { name: string; points: number; daysRead: number; myDays: number; scores: readonly number[] }) {
+  const tree = useMemo(() => treePicture(points, daysRead, scores, myDays), [points, daysRead, scores, myDays]);
+  return <Frame kind="tree" height={214} label={`${name}的樹：${points} 分，金色那一枝是我`}><G transform={`translate(${tree.x} ${tree.y}) scale(${tree.scale})`}><Strokes strokes={tree.picture.strokes} /></G>
+    <Tag x={tree.x + tree.tip[0] * tree.scale + 16} y={Math.max(12, tree.y + tree.tip[1] * tree.scale - 12)} label="我" /></Frame>;
+}, (left, right) => left.name === right.name && left.points === right.points && left.daysRead === right.daysRead && left.myDays === right.myDays && same(left.scores, right.scores));
 
 export const ForestArt = memo(function ForestArt({ points, mine, name }: { points: readonly number[]; mine: number | null; name: string | null }) {
   const trees = useMemo(() => forestTrees(points, mine), [points, mine]);
-  const own = trees.find((tree) => tree.mine), label = name?.replace(/小組$/, '') ?? '', wide = label.length * 12 + 14;
+  const own = trees.find((tree) => tree.mine), label = name?.replace(/小組$/, '') ?? '';
   return <Frame kind="forest" height={250} label={`全教會的森林：${points.length} 個小組，一組一棵樹`}>
     {trees.map((tree) => <G key={tree.key} transform={`translate(${tree.x} ${tree.y}) scale(${tree.scale})`}><Strokes strokes={tree.strokes} /></G>)}
-    {own && label ? <G transform={`translate(${own.x} ${Math.min(own.y + 11, 240)})`}><Rect x={-wide / 2} y={-9} width={wide} height={18} rx={9} fill="#2B2926" /><SvgText textAnchor="middle" y={4.5} fontSize={12} fontWeight="700" fill="#FFFFFF">{label}</SvgText></G> : null}
+    {own && label ? <Tag x={own.x} y={Math.min(own.y + 11, 240)} label={label} /> : null}
   </Frame>;
 }, (left, right) => left.mine === right.mine && left.name === right.name && same(left.points, right.points));
 

@@ -1,6 +1,6 @@
 import { notifyAuthExpired } from './authState';
 import { withClientHeaders } from './clientInfo';
-import { readGroupAnswering, readMemberAccess, readQuizDay, readQuizDays, readQuizFriends, readQuizLinkView, type QuizFriend, readQuizPointsMonth, type QuizYear, type QuizLinkView, type QuizPointsMonth, readQuizGroupMismatches, readQuizIdentitySetting, type GroupAnsweringView, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting } from '../domain/quiz';
+import { QUIZ_2027_HEADER, readGroupAnswering, readMemberAccess, readQuizDay, readQuizDays, readQuizFriends, readQuizLinkView, type QuizFriend, readQuizPointsMonth, type QuizYear, type QuizLinkView, type QuizPointsMonth, readQuizGroupMismatches, readQuizIdentitySetting, type GroupAnsweringView, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting } from '../domain/quiz';
 
 /**
  * 答題, the 加入 screen and the invitation code (光佑 2026-12-12): the app's side of server/quiz.ts. The app never
@@ -29,7 +29,7 @@ export function createQuizClient(options: QuizClientOptions) {
     try {
       response = await fetchImpl(`${options.baseUrl}${path}`, {
         method: init.method ?? 'GET', signal: controller.signal,
-        headers: { authorization: `Bearer ${options.token}`, ...(init.body === undefined ? {} : { 'content-type': 'application/json' }) },
+        headers: { authorization: `Bearer ${options.token}`, [QUIZ_2027_HEADER]: '1', ...(init.body === undefined ? {} : { 'content-type': 'application/json' }) },
         ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
       });
     } catch { throw new QuizApiError(controller.signal.aborted ? 'READ_TIMEOUT' : 'NETWORK_ERROR', true, 0); }

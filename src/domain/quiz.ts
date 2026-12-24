@@ -39,6 +39,12 @@ export interface MemberAccess {
  */
 export const JOIN_SCREEN_HEADER = 'x-qingmu-join-screen';
 
+/**
+ * Sent by an app with the 2027 答題 (光佑 2026-12-24: 「要回到大家使用的版本，不是我的測試版」). Before the launch, a tester
+ * whose app does not send it is running the version everybody has, and is shown what everybody sees.
+ */
+export const QUIZ_2027_HEADER = 'x-qingmu-quiz-2027';
+
 export const LEGACY_ACCESS: MemberAccess = Object.freeze({ joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: false, previewUpdates: false, tester: false }) as MemberAccess;
 
 const TABS: readonly AppTab[] = ['announcements', 'reader', 'quiz', 'progress'];

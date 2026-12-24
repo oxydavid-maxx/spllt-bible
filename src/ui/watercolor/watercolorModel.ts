@@ -10,14 +10,14 @@ export interface Picture { width: number; height: number; strokes: Stroke[] }
 interface Art {
   sage: string[]; fruit: string[]; bark: string; trees: string[];
   branch: { limbs: Array<[number, string]>; leaves: Array<[string, number, number]>; fruits: Array<[number, number, number, number]> };
-  tree: { wood: string; wash: Array<[string, number]>; leaves: Array<[string, number]>; fruits: Array<[number, number, number]> };
+  tree: { own: { wood: string; leaves: string[]; tip: [number, number] }; wood: string; wash: Array<[string, number]>; leaves: Array<[string, number]>; fruits: Array<[number, number, number]> };
   /** Twelve shapes, and which one each place has. */
   crowns: Crown[]; shapeOf: number[]; own: Crown; places: Array<[number, number]>;
 }
 interface Crown { wood: string; soft: string[]; spots: Array<[number, number]> }
 const data = art as unknown as Art;
 export const YEAR_OF_DAYS = data.branch.leaves.length;
-const OWN_TREE = '#B5443F', SHADE = '#8E2F33';
+const OWN_TREE = '#B5443F', SHADE = '#8E2F33', OWN_WOOD = '#8A5A12', OWN_LEAF = '#E3A622';
 /** Python's `(score / a whole year) ** .32`: small and large stay far apart, nothing is ever full and nothing shrinks. */
 const YEAR_OF_POINTS = 60_000;
 export const share = (points: number): number => (Math.max(0, points || 0) / YEAR_OF_POINTS) ** 0.32;
@@ -58,17 +58,24 @@ export function branchPicture(daysRead: number, scores: readonly number[]): Pict
 }
 
 const TREE = 200;
-/** A small group: as tall as its points, a leaf for a day somebody read, a fruit for each day it answered. */
-export function treePicture(points: number, daysRead: number, scores: readonly number[]): { picture: Picture; scale: number; x: number; y: number } {
+/**
+ * A small group: as tall as its points, a leaf for a day somebody read, a fruit for each day it answered. One bough is
+ * the viewer's own (光佑 2026-12-24: 「看得出來自己是哪一枝」), in gold; `tip`: where its name goes.
+ */
+export function treePicture(points: number, daysRead: number, scores: readonly number[], myDays = 0): { picture: Picture; scale: number; x: number; y: number; tip: [number, number] } {
   const size = share(points), tall = 14 + 188 * size, scale = tall / TREE;
   const wash = data.tree.wash.slice(0, Math.round(16 + 80 * size));
-  return { scale, x: 168, y: 198, picture: { width: 336, height: 214, strokes: [
+  const own = data.tree.own, mine = own.leaves.slice(0, Math.max(0, myDays));
+  return { scale, x: 168, y: 198, tip: own.tip, picture: { width: 336, height: 214, strokes: [
     // Its shade on the ground, and washes that stay as wide on the screen as they were drawn, however small the tree.
     { d: `M-72 0a72 ${n1(7 / scale)} 0 1 0 144 0a72 ${n1(7 / scale)} 0 1 0 -144 0Z`, fill: '#4A4030', opacity: 0.14 },
     { d: data.tree.wood, fill: data.bark, opacity: 0.85 },
     ...joined(wash, data.sage, (item) => item[1], (item) => { const [x, y] = startOf(item[0]); return disc(x, y + 6, (12 + (Math.abs(x) * 7) % 8) / Math.max(scale, 0.3)); }, 0.26),
-    ...joined(data.tree.leaves.slice(0, Math.max(0, daysRead)), data.sage, (leaf) => leaf[1], (leaf) => leaf[0], 0.8),
+    ...joined(data.tree.leaves.slice(0, Math.max(0, daysRead - mine.length)), data.sage, (leaf) => leaf[1], (leaf) => leaf[0], 0.8),
     ...fruit(data.tree.fruits.slice(0, scores.length).map(([x, y, colour], index) => ({ x, y, colour, r: (2.4 + 3.6 * ratio(scores[index])) * 0.8 / Math.max(scale, 0.45) }))),
+    // Over the fruit, in gold: green is everybody's, red is the fruit.
+    { d: own.wood, fill: OWN_WOOD, opacity: 1 },
+    ...(mine.length ? [{ d: mine.join(''), fill: OWN_LEAF, opacity: 0.95 }] : []),
   ] } };
 }
 
