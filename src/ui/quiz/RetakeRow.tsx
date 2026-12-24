@@ -13,7 +13,9 @@ export function RetakeRow({ today }: { today: string }) {
   const retake = () => {
     if (state === 'busy') return;
     setState('busy');
-    client.retakeToday().then(async (day) => { await forgetScorePage(getAuthSnapshot().session?.memberId ?? '', day.date); setState('done'); }).catch(() => setState('failed'));
+    // The kept score page goes first: the server may have opened the day although its answer never arrived.
+    const member = getAuthSnapshot().session?.memberId ?? '';
+    void forgetScorePage(member, today).then(() => client.retakeToday()).then((day) => forgetScorePage(member, day.date)).then(() => setState('done'), () => setState('failed'));
   };
   return <SettingRow testID="quiz-retake" icon="pen" title="再答一次今天的題目" onPress={retake}
     detail={state === 'done' ? '好了，回讀經頁按「答題」' : state === 'busy' ? '正在清掉今天的分數…' : state === 'failed' ? '沒有成功，請選好小組、連上網路再按一次' : '今天的分數會清掉重算'} />;

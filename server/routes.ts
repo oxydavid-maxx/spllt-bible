@@ -780,7 +780,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
         }
         if (url.pathname === '/api/quiz/link/retake' && request.method === 'POST') {
           if (!tester) return gamificationError({ status: 403, code: 'TESTER_REQUIRED' });
-          if (!retakeDay(options.db.db, quizIdentity(options.db.db, auth.memberId), today, now().toISOString())) return gamificationError({ status: 409, code: 'QUIZ_RETAKE_NOT_ALLOWED' });
+          if (!retakeDay(options.db.db, auth.memberId, quizIdentity(options.db.db, auth.memberId), today, now().toISOString())) return gamificationError({ status: 409, code: 'QUIZ_RETAKE_NOT_ALLOWED' });
           return gamificationJson(200, quizLinkView(options.db.db, quizIdentity(options.db.db, auth.memberId), today, today) as unknown as Record<string, unknown>);
         }
         // The plan list's marks for one year: the days alone.

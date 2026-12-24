@@ -64,7 +64,7 @@ export function ensureQuizResponsesSchema(db: DatabaseSync): void {
       public_url TEXT PRIMARY KEY,
       posted_at TEXT NOT NULL
     );
-    CREATE TABLE IF NOT EXISTS tester_retakes (task_date TEXT NOT NULL, name_key TEXT NOT NULL, group_key TEXT NOT NULL, after TEXT NOT NULL, PRIMARY KEY (task_date, name_key, group_key));
+    CREATE TABLE IF NOT EXISTS tester_retakes (member_id TEXT NOT NULL, task_date TEXT NOT NULL, name_key TEXT NOT NULL, group_key TEXT NOT NULL, after TEXT NOT NULL, PRIMARY KEY (task_date, name_key, group_key));
     CREATE TABLE IF NOT EXISTS church_facts (name TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
   // The first trial database (2026-12-24) has no group_key.
@@ -248,9 +248,9 @@ const ANSWERS = `SELECT a.task_date, a.name_key, a.name, a.small_group, a.group_
     AND NOT EXISTS (SELECT 1 FROM tester_retakes t WHERE t.task_date = a.task_date AND t.name_key = a.name_key AND t.group_key = a.group_key AND a.answered_at <= t.after)`;
 
 /** 再答一次 (光佑 2026-12-24, 測試者才有，到 2026-12-31): what a tester sent for this day until now is left out of every number, so the day is open again. The church's form keeps every answer. */
-export function retakeDay(db: DatabaseSync, me: Me, date: string, nowIso: string): boolean {
+export function retakeDay(db: DatabaseSync, memberId: string, me: Me, date: string, nowIso: string): boolean {
   if (!me.group || date >= '2027-01-01') return false;
-  db.prepare('INSERT INTO tester_retakes(task_date, name_key, group_key, after) VALUES(?, ?, ?, ?) ON CONFLICT(task_date, name_key, group_key) DO UPDATE SET after = excluded.after').run(date, nameKey(me.name), groupKey(me.group), nowIso);
+  db.prepare('INSERT INTO tester_retakes(member_id, task_date, name_key, group_key, after) VALUES(?, ?, ?, ?, ?) ON CONFLICT(task_date, name_key, group_key) DO UPDATE SET member_id = excluded.member_id, after = excluded.after').run(memberId, date, nameKey(me.name), groupKey(me.group), nowIso);
   return true;
 }
 
