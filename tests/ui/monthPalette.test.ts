@@ -13,6 +13,7 @@ describe('the month’s colours (光佑 2026-12-24)', () => {
     }
     for (const paper of ['#FFFFFF', palette.background, palette.surfaceMuted]) expect(contrast(theme.colors.muted, paper)).toBeGreaterThanOrEqual(7);
     expect(contrast('#FFFFFF', palette.primary)).toBeGreaterThanOrEqual(5);
+    expect(contrast(theme.colors.goldOnPrimary, palette.primary)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(palette.borderStrong, palette.background)).toBeGreaterThanOrEqual(3);
   });
   it('turns at midnight in Taipei', () => {

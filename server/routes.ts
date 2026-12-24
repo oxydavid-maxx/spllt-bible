@@ -750,7 +750,8 @@ export function createApiHandler(options: ApiHandlerOptions) {
         if (url.pathname === '/api/quiz/link' && request.method === 'GET') {
           const date = url.searchParams.get('date') ?? today;
           if (!isQuizDate(date)) return gamificationError({ status: 400, code: 'INVALID_DATE' });
-          if (date <= today) await readFormFacts(options.db.db, date, quizFetch, now());
+          if (date <= today) // Google is waited for a moment at most; a slow answer is there for the next ask.
+            await Promise.race([readFormFacts(options.db.db, date, quizFetch, now()).catch(() => undefined), new Promise((next) => setTimeout(next, 1_500).unref?.())]);
           return gamificationJson(200, quizLinkView(options.db.db, quizIdentity(options.db.db, auth.memberId), date, today) as unknown as Record<string, unknown>);
         }
         if (url.pathname === '/api/quiz/link' && request.method === 'POST') {

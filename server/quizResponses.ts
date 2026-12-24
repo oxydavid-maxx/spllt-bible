@@ -71,7 +71,7 @@ export function ensureQuizResponsesSchema(db: DatabaseSync): void {
   const rekey = db.prepare('UPDATE church_answers SET group_key = ? WHERE group_key = ?');
   for (const { group_key: key } of db.prepare("SELECT DISTINCT group_key FROM church_answers WHERE group_key <> ''").all() as Array<{ group_key: string }>) if (groupKey(key) !== key) rekey.run(groupKey(key), key);
   // What the form itself says, read once from its own page (readFormFacts): the 讀經進度 answer to fill in, and whether Google wants a sign-in.
-  for (const column of ['read_entry TEXT', 'sign_in INTEGER', 'facts_at TEXT']) if (!db.prepare("SELECT 1 FROM pragma_table_info('church_forms') WHERE name = ?").get(column.split(' ')[0])) db.exec(`ALTER TABLE church_forms ADD COLUMN ${column}`);
+  for (const column of ['read_entry TEXT', 'sign_in INTEGER', 'facts_at TEXT', 'first_posted_at TEXT']) if (!db.prepare("SELECT 1 FROM pragma_table_info('church_forms') WHERE name = ?").get(column.split(' ')[0])) db.exec(`ALTER TABLE church_forms ADD COLUMN ${column}`);
   db.exec(`DROP INDEX IF EXISTS idx_church_answers_person;
     CREATE INDEX IF NOT EXISTS idx_church_answers_me ON church_answers(name_key, group_key, task_date);
     CREATE INDEX IF NOT EXISTS idx_church_answers_group ON church_answers(group_key, task_date);`);
@@ -114,6 +114,7 @@ export function applyQuizForm(db: DatabaseSync, form: QuizFormPush, complete: bo
     for (const answer of form.responses) keep.run(form.formId, answer.id, form.date, nameKey(answer.name), answer.name, answer.group, groupKey(answer.group), answer.score, answer.maxScore, new Date(answer.at).toISOString());
     const posted = db.prepare('SELECT posted_at FROM church_posts WHERE public_url = ?').get(form.publicUrl) as { posted_at: string } | undefined;
     if (posted) db.prepare("UPDATE church_forms SET posted_at = ?, posted_by = 'line' WHERE form_id = ? AND (posted_at IS NULL OR posted_by = 'answers')").run(posted.posted_at, form.formId);
+    if (posted) db.prepare('UPDATE church_forms SET first_posted_at = COALESCE(first_posted_at, ?) WHERE form_id = ?').run(posted.posted_at, form.formId);
     const answers = Number((db.prepare("SELECT COUNT(DISTINCT name_key || '|' || group_key) AS n FROM church_answers WHERE form_id = ?").get(form.formId) as { n: number }).n);
     const opened = answers >= QUIZ_ANSWERS_MEAN_POSTED
       && Number(db.prepare("UPDATE church_forms SET posted_at = ?, posted_by = 'answers' WHERE form_id = ? AND posted_at IS NULL").run(at, form.formId).changes) > 0;
@@ -142,6 +143,8 @@ export function markPosted(db: DatabaseSync, publicUrl: string, at: Date): 'open
   const iso = at.toISOString();
   db.prepare('INSERT INTO church_posts(public_url, posted_at) VALUES(?, ?) ON CONFLICT(public_url) DO UPDATE SET posted_at = MAX(posted_at, excluded.posted_at)').run(publicUrl, iso);
   db.prepare("UPDATE church_forms SET posted_at = ?, posted_by = 'line' WHERE public_url = ? AND (posted_at IS NULL OR posted_by = 'answers' OR posted_at < ?)").run(iso, publicUrl, iso);
+  // Posting the same link again moves posted_at; the first time stays.
+  db.prepare('UPDATE church_forms SET first_posted_at = COALESCE(first_posted_at, ?) WHERE public_url = ?').run(iso, publicUrl);
   years.delete(db);
   return db.prepare('SELECT 1 FROM church_forms WHERE public_url = ?').get(publicUrl) ? 'opened' : 'waiting';
 }
@@ -231,13 +234,13 @@ function readLink(form: FormRow, link: string): string | null {
 /**
  * Each person's answer on each day. One person is one name in one small group; their first answer of the day counts, and
  * on a day with two open forms the corrected one's answer is used when they gave one. From 2027 an answer sent earlier than
- * the day before (whoever wrote the questions trying the form) is in no number.
+ * the day before, when the form had not been posted in LINE yet (whoever wrote the questions trying it), is in no number.
  */
 const ANSWERS = `SELECT a.task_date, a.name_key, a.name, a.small_group, a.group_key, a.score, a.max_score, a.answered_at,
     ROW_NUMBER() OVER (PARTITION BY a.task_date, a.name_key, a.group_key ORDER BY ${LATEST}, a.answered_at, a.response_id) AS turn
   FROM church_answers a JOIN church_forms f ON f.form_id = a.form_id
   WHERE f.posted_at IS NOT NULL AND a.task_date >= ? AND a.task_date <= ?
-    AND (a.task_date < '2027-01-01' OR a.answered_at >= strftime('%Y-%m-%dT16:00:00', a.task_date, '-2 days'))`;
+    AND (a.task_date < '2027-01-01' OR a.answered_at >= MIN(strftime('%Y-%m-%dT16:00:00', a.task_date, '-2 days'), COALESCE(f.first_posted_at, '9999')))`;
 
 /** A day on the reader's 答題: closed until the form is posted, then the link, then the score once the form has it. */
 export function quizLinkView(db: DatabaseSync, me: Me, date: string, today: string): QuizLinkView {

@@ -87,11 +87,19 @@ describe('答題 2027: the church form is opened and added up', () => {
 
   it('leaves out the answers of whoever tried a 2027 form before its day', async () => {
     const { database, get, push } = setup();
-    await push('2027-01-06', [['光佑', '應許小組', 3, '2026-12-24T12:00:00Z'], ['王媽媽', '應許小組', 10, '2026-12-24T12:00:00Z']]); markPosted(database.db, url('F2027-01-06'), new Date());
+    await push('2027-01-06', [['光佑', '應許小組', 3, '2026-12-24T12:00:00Z'], ['王媽媽', '應許小組', 10, '2026-12-24T12:00:00Z']]); markPosted(database.db, url('F2027-01-06'), new Date('2027-01-06T00:00:00Z'));
     expect((await get('/api/quiz/link')).status).toBe('open');
     await push('2027-01-06', [['光佑', '應許小組', 3, '2026-12-24T12:00:00Z'], ['光佑', '應許小組', 9, '2027-01-05T23:00:00Z']]);
     expect(await get('/api/quiz/link')).toMatchObject({ status: 'answered', score: 9 });
     expect((await get('/api/quiz/points?month=2027-01')).groupPoints).toBe(9);
+  });
+
+  it('counts an answer sent days early when the form was already posted in LINE, however often it is posted again', async () => {
+    const { database, get, push } = setup();
+    markPosted(database.db, url('F2027-01-06'), new Date('2027-01-03T10:00:00Z'));
+    await push('2027-01-06', [['光佑', '應許小組', 7, '2027-01-03T13:00:00Z']]);
+    markPosted(database.db, url('F2027-01-06'), new Date('2027-01-06T01:00:00Z'));
+    expect(await get('/api/quiz/link')).toMatchObject({ status: 'answered', score: 7 });
   });
 
   it('asks Google once when everybody opens the day together', async () => {

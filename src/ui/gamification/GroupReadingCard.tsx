@@ -14,7 +14,7 @@ import { SideSwitch } from '../congregation/SideSwitch';
  */
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
-const LEVEL_STYLE = [{ backgroundColor: theme.colors.surfaceMuted }, { backgroundColor: theme.colors.primarySoft }, { backgroundColor: '#A9CDB7' }, { backgroundColor: theme.colors.primary }] as const;
+const LEVEL_STYLE = [{ backgroundColor: theme.colors.surfaceMuted }, { backgroundColor: theme.colors.primarySoft }, { backgroundColor: theme.colors.bar }, { backgroundColor: theme.colors.primary }] as const;
 
 export interface GroupReadingCardProps {
   view: GroupReading;
@@ -166,10 +166,10 @@ const groupCardStyles = StyleSheet.create({
   weekday: { color: theme.colors.muted, fontSize: theme.type.micro.size, lineHeight: theme.type.micro.line, textAlign: 'center', paddingBottom: 2 },
   cell: { height: 46, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   cellFuture: { backgroundColor: theme.colors.surfaceMuted },
-  futureText: { color: '#B5C2B9', fontSize: theme.type.micro.size, fontWeight: '600' },
+  futureText: { color: theme.colors.muted, fontSize: theme.type.micro.size, fontWeight: '600' },
   cellToday: { borderWidth: 2, borderColor: theme.colors.accent },
   cellDay: { position: 'absolute', top: 3, left: 5, color: theme.colors.muted, fontSize: 10, lineHeight: 11, fontWeight: '600' },
-  cellDayDark: { color: theme.colors.primarySoft },
+  cellDayDark: { color: theme.colors.white },
   cellCount: { color: theme.colors.ink, fontSize: 16, fontWeight: '800' },
   cellCountDark: { color: theme.colors.white },
   legendRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },

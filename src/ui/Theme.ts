@@ -30,7 +30,7 @@ export const theme = {
     // Gold is reserved for devotional calendar marks and chart dashes, never action buttons
     gold: '#9A6B0F', // legacy palette value; actions use primary
     goldText: '#8A5F0A', // gold words on white, 5.4:1
-    goldOnPrimary: '#F0C75E', // gold marks on a green cell or bar
+    goldOnPrimary: '#FFF6DC', // 靈修 marks on a filled cell or bar, 4.9:1 or more in every month
     goldLine: '#D2A645', // the dashed 靈修 line on charts (decorative)
     // rules
     border: MONTH_PALETTE.border, // decorative hairline only (no 3:1 requirement)

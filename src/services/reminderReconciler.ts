@@ -46,7 +46,9 @@ export function createReminderReconciler(scheduler: ReminderScheduler) {
         const same = desired && reminder.taskDate === desired.taskDate && reminder.triggerAt === desired.triggerAt
           && reminder.targetId === desired.targetId && reminder.scheduleRevision === desired.scheduleRevision;
         if (same) unchanged.push(reminder.reminderId);
-        else {
+        // One that is wanted in other words or at another time stays until schedule() puts the new one in its place, so
+        // closing the app halfway never leaves the phone without its reminders.
+        else if (!desired || !snapshot.readingEnabled) {
           await scheduler.cancel(reminder.reminderId);
           cancelled.push(reminder.reminderId);
         }
