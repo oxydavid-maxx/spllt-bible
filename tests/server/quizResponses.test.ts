@@ -247,6 +247,11 @@ describe('答題 2027: the church form is opened and added up', () => {
     database.db.prepare("UPDATE church_forms SET groups_json = ?").run(JSON.stringify(['應許小組', '蒙愛', '青少', '尚未加入小組']));
     const later = (await get('/api/quiz/points?month=2027-01')).forest as { mine: number; kinds: number[] };
     expect([later.kinds[later.mine], [...later.kinds].sort()]).toEqual([1, [0, 1, 2]]);
+    // 「其他...」 is a choice on the form and no group; two groups that hold one kind end with two.
+    database.db.prepare("UPDATE church_forms SET groups_json = ?").run(JSON.stringify(['應許小組', '蒙愛', '青少', '尚未加入小組', '其他...']));
+    database.db.exec("UPDATE church_facts SET value = '0' WHERE name LIKE 'tree:%'");
+    const apart = (await get('/api/quiz/points?month=2027-01')).forest as { kinds: number[] };
+    expect(new Set(apart.kinds).size).toBe(3); expect(apart.kinds).toHaveLength(3);
   });
 
   it('fills in 已經完成 for a day read in the app, and says when Google wants a sign-in', async () => {
