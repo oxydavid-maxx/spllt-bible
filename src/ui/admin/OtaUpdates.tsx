@@ -1,3 +1,4 @@
+import { SWITCH_COLORS } from '../switchColors';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import * as Updates from 'expo-updates';
@@ -154,7 +155,7 @@ export function AdminOtaUpdatesEntry() {
         <Text style={adminRowStyles.title}>先收到測試版更新</Text>
         <Text style={adminRowStyles.note}>先拿到還沒發給大家的修正，驗收用。</Text>
       </View>
-      <Switch testID="ota-preview-switch" accessibilityLabel="先收到測試版更新" accessibilityHint="先拿到還沒發給大家的修正，驗收用。" value={preview} onValueChange={changeChannel} trackColor={{ true: theme.colors.primary }} />
+      <Switch testID="ota-preview-switch" accessibilityLabel="先收到測試版更新" accessibilityHint="先拿到還沒發給大家的修正，驗收用。" value={preview} onValueChange={changeChannel} {...SWITCH_COLORS} />
     </View>
     {message ? <Text accessibilityLiveRegion="polite" style={[adminRowStyles.note, styles.message]}>{message}</Text> : null}
   </View>;

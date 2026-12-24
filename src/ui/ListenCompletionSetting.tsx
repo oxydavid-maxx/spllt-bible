@@ -1,3 +1,4 @@
+import { SWITCH_COLORS } from './switchColors';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useAuthSnapshot } from '../services/authSession';
@@ -23,7 +24,7 @@ export function ListenCompletionSetting() {
   return <View accessibilityLabel={LISTEN_COMPLETION_TITLE} style={styles.card}>
     <Pressable style={styles.row} accessibilityRole="switch" accessibilityLabel={`${LISTEN_COMPLETION_TITLE}列`} accessibilityState={{ checked: enabled }} onPress={() => change(!enabled)}>
       <View style={styles.copy}><Text style={styles.label}>{LISTEN_COMPLETION_TITLE}</Text><Text style={styles.body}>{LISTEN_COMPLETION_DETAIL}</Text></View>
-      <Switch accessibilityLabel={LISTEN_COMPLETION_TITLE} value={enabled} onValueChange={change} />
+      <Switch {...SWITCH_COLORS} accessibilityLabel={LISTEN_COMPLETION_TITLE} value={enabled} onValueChange={change} />
     </Pressable>
     {snapshot.saveError ? <Text accessibilityRole="alert" style={styles.body}>沒有存到，請再按一次。</Text> : null}
   </View>;

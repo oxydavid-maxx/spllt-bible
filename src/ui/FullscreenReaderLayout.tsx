@@ -504,7 +504,7 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
 
 function ReaderChip({ label, accessibilityLabel, accessibilityHint, selected, onPress, leaf = false, pencil = false, done = false, tick = true }: { pencil?: boolean; done?: boolean; /** Shows ✓ when done; 答題 shows its score instead. */ tick?: boolean; label: string; accessibilityLabel: string; accessibilityHint?: string; selected: boolean; onPress: () => void; leaf?: boolean }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint} accessibilityState={{ selected }} accessibilityValue={done ? { text: '已完成' } : undefined} onPress={onPress} style={styles.chipTouch}>
-    <View style={[styles.chip, leaf && styles.chipLeaf, done && styles.chipDone, selected && styles.chipSelected]}>{leaf ? <LeafGlyph size={15} color={theme.colors.ink} /> : null}{pencil ? <MaterialCommunityIcons name="pencil-outline" size={16} color={theme.colors.ink} /> : null}<Text numberOfLines={1} style={[styles.chipText, selected && styles.chipTextSelected]}>{done && tick ? `${label} ✓` : label}</Text></View>
+    <View style={[styles.chip, (leaf || pencil) && styles.chipLeaf, done && styles.chipDone, selected && styles.chipSelected]}>{leaf ? <LeafGlyph size={15} color={theme.colors.ink} /> : null}{pencil ? <MaterialCommunityIcons name="pencil-outline" size={16} color={theme.colors.ink} /> : null}<Text numberOfLines={1} style={[styles.chipText, selected && styles.chipTextSelected]}>{done && tick ? `${label} ✓` : label}</Text></View>
   </Pressable>;
 }
 

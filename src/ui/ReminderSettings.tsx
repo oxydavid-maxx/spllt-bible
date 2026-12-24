@@ -1,3 +1,4 @@
+import { SWITCH_COLORS } from './switchColors';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { TimeWheelPicker } from './TimeWheelPicker';
 import { useState } from 'react';
@@ -42,7 +43,7 @@ export function ReminderSettings({
       {error && onRetry ? <Pressable accessibilityRole="button" accessibilityLabel={error === 'load' ? '重試讀取提醒設定' : '重試儲存提醒設定'} disabled={retrying} onPress={() => { setRetrying(true); void onRetry().catch(() => undefined).finally(() => setRetrying(false)); }} style={styles.button}><Text style={styles.buttonText}>{retrying ? '重試中…' : error === 'load' ? '重新讀取' : '重試儲存'}</Text></Pressable> : null}
       <Pressable style={styles.row} accessibilityRole="switch" accessibilityLabel="讀經提醒列" accessibilityState={{ checked: readingEnabled }} onPress={() => onReadingChange(!readingEnabled)}>
         <View style={styles.copy}><Text style={styles.label}>讀經提醒</Text><Text style={styles.body}>{permission === 'denied' ? model.permissionLabel : '到了時間還沒讀，提醒你'}</Text></View>
-        <Switch accessibilityLabel="讀經提醒" value={readingEnabled} onValueChange={onReadingChange} />
+        <Switch {...SWITCH_COLORS} accessibilityLabel="讀經提醒" value={readingEnabled} onValueChange={onReadingChange} />
       </Pressable>
       <View style={styles.timeRow}>
         <View style={styles.time}>
@@ -57,7 +58,7 @@ export function ReminderSettings({
       </View>}
       {showMeeting && <Pressable style={styles.row} accessibilityRole="switch" accessibilityLabel="聚會提醒列" accessibilityState={{ checked: meetingEnabled }} onPress={() => onMeetingChange(!meetingEnabled)}>
         <View style={styles.copy}><Text style={styles.label}>聚會提醒</Text><Text style={styles.body}>{model.deliveryLabel}</Text></View>
-        <Switch accessibilityLabel="聚會提醒" value={meetingEnabled} onValueChange={onMeetingChange} />
+        <Switch {...SWITCH_COLORS} accessibilityLabel="聚會提醒" value={meetingEnabled} onValueChange={onMeetingChange} />
       </Pressable>}
       {permission === 'denied' && onOpenSettings ? <Pressable accessibilityRole="button" accessibilityLabel="開啟系統通知設定" onPress={onOpenSettings} style={styles.button}><Text style={styles.buttonText}>開啟系統設定</Text></Pressable> : null}
     </View>
