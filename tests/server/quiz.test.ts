@@ -13,7 +13,7 @@ const databases: Array<{ close(): void }> = [];
 afterEach(() => databases.splice(0).forEach((db) => db.close()));
 
 // 2026-12-08 is a Tuesday in Taipei.
-function setup(options: { testers?: string[]; launched?: boolean; admins?: string[]; now?: string; scorePage?: string } = {}) {
+function setup(options: { openTrial?: boolean; testers?: string[]; launched?: boolean; admins?: string[]; now?: string; scorePage?: string } = {}) {
   const db = createDatabase({ members: ['tester', 'other', 'admin'].map((id) => ({ id, displayName: `測試${id}`, groupId: 'g' })) });
   databases.push(db);
   const calls: Array<{ method: string; url: string; body?: string }> = [];
@@ -29,7 +29,7 @@ function setup(options: { testers?: string[]; launched?: boolean; admins?: strin
   };
   let clock = new Date(options.now ?? '2026-12-08T02:00:00Z');
   const api = createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: options.admins ?? ['admin'], now: () => clock, quizFetch,
-    quiz: { testerMemberIds: options.testers ?? ['tester', 'admin'], launched: options.launched ?? false, inviteCode: TEST_CODE } });
+    quiz: { openTrial: options.openTrial, testerMemberIds: options.testers ?? ['tester', 'admin'], launched: options.launched ?? false, inviteCode: TEST_CODE } });
   const call = (memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'x-qingmu-quiz-2027': '1', 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const access = async (memberId: string) => ((await call(memberId, 'GET', '/api/me/profile')).body as { access: { joinState: string; tabs: string[]; quiz: boolean; previewUpdates: boolean; tester: boolean } }).access;
   const setForm = (date = '2026-12-08') => call('admin', 'PUT', `/api/admin/quiz-forms/${date}`, { url: `${FORM}viewform?usp=sf_link` });
@@ -49,6 +49,17 @@ function formPage(change: (items: any[]) => void): string {
 }
 
 describe('測試者名單：新功能只對名單上的人打開', () => {
+  it('試用不用登記：每個會友都有測試版開關，打開就是測試者；沒打開的跟以前一樣，2027 起不再有', async () => {
+    const seen = async (f: ReturnType<typeof setup>) => ((await f.api({ method: 'GET', url: '/api/me/profile', headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': 'other' } })).body as { access: Record<string, unknown> }).access;
+    const open = setup({ openTrial: true });
+    expect(await seen(open)).toEqual({ joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: false, previewUpdates: true, tester: false });
+    expect(await open.access('other')).toMatchObject({ quiz: true, tester: true });
+    expect((await open.call('other', 'GET', '/api/quiz/link')).status).toBe(200);
+    expect((await open.call('other', 'GET', '/api/points/people?scope=all')).status).toBe(403);
+    expect(await setup().access('other')).toMatchObject({ quiz: false, tester: false, previewUpdates: false });
+    const later = setup({ openTrial: true, now: '2027-01-02T02:00:00Z' });
+    expect([await seen(later), await later.access('other')]).toEqual([expect.objectContaining({ previewUpdates: false }), expect.objectContaining({ tester: false })]);
+  });
   it('測試者換回大家用的版本，看到的跟會友一樣，只多測試版開關；上線後不看版本', async () => {
     const seen = async (f: ReturnType<typeof setup>, memberId: string) => ((await f.api({ method: 'GET', url: '/api/me/profile', headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId } })).body as { access: Record<string, unknown> }).access;
     const member = { joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: false, tester: false };

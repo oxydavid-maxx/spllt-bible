@@ -22,6 +22,11 @@ import { loadForm, readScore, sendFormResponse, QuizFormError, type FormFetch, t
 export interface QuizSettings {
   /** Member IDs who get the new features before everyone else. Private settings, never the repository. */
   testerMemberIds: readonly string[];
+  /**
+   * 試用不用登記 (光佑 2026-12-24「No hassle」): until 2027 every member has the switch 先收到測試版更新, and whoever turns it on is a
+   * tester. Nobody is asked to report a name and wait.
+   */
+  openTrial?: boolean;
   /** The maintainer's switch: on for everyone, and new members start at the 加入 screen. */
   launched: boolean;
   /** The church's invitation code. Private settings; absent means no code is ever right. */
