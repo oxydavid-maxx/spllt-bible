@@ -27,7 +27,7 @@ interface AnswerAlert { title: string; body: string; data: Record<string, string
 export async function notifyAnswersOpen(db: DatabaseSync, senders: AnswerPushSenders, input: { date: string; settings: QuizSettings; passages: string; nowIso: string }): Promise<{ sent: number; failed: number }> {
   const form = db.prepare('SELECT MIN(COALESCE(first_posted_at, posted_at)) AS at FROM church_forms WHERE task_date = ? AND posted_at IS NOT NULL').get(input.date) as { at: string | null };
   const now = Date.parse(input.nowIso), seven = Date.parse(`${input.date}T07:00:00+08:00`);
-  // Opened before seven: asked again every minute (the sheet's sync), and told at seven.
+  // Opened before seven: asked again every minute (http.ts), and told at seven.
   if (form.at === null || now < seven) return { sent: 0, failed: 0 };
   // Kept before sending: a link posted twice in a row never rings twice. A form opened at night tells nobody.
   if (Number(db.prepare('INSERT OR IGNORE INTO answer_pushes(task_date, told_at) VALUES(?, ?)').run(input.date, input.nowIso).changes) === 0) return { sent: 0, failed: 0 };

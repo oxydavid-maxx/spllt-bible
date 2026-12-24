@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   slotDot: { width: 11, height: 11, borderRadius: 6, marginTop: 6, backgroundColor: theme.colors.primary },
   slotDotOpen: { backgroundColor: theme.colors.surface, borderWidth: 2, borderColor: theme.colors.borderStrong },
   slotCopy: { flex: 1, minWidth: 0 },
-  slotGap: { paddingBottom: 14 },
+  slotGap: { paddingBottom: 12 },
   slotName: { color: theme.colors.primaryText, fontSize: 15, lineHeight: 24, fontWeight: '800' },
   dateBlock: { width: 58, alignSelf: 'flex-start', alignItems: 'center', justifyContent: 'center', paddingVertical: theme.spacing.sm, borderRadius: 9, backgroundColor: theme.colors.primarySoft },
   dateBlockSmall: { color: theme.colors.ink, fontSize: theme.type.micro.size, lineHeight: theme.type.micro.line, fontWeight: '700' },

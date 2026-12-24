@@ -311,9 +311,13 @@ export function createHttpServer(options: { fixtureToken?: string; database?: Se
   });
   if (worker && autostart) worker.start();
   devotionalWatch?.start();
+  // The sheet calls only when there is a new answer, so seven o'clock is looked at from here (server/answerPush.ts).
+  const answerClock = remoteConfig.pushAlert || pushIos ? setInterval(() => { void quizOpened.tell?.(); }, 60_000) as unknown as NodeJS.Timeout : null;
+  answerClock?.unref();
   let databaseClosing: Promise<void> | null = null;
   const closeDatabase = () => {
     devotionalWatch?.stop();
+    if (answerClock) clearInterval(answerClock);
     databaseClosing ??= Promise.allSettled([worker?.stop()]).then(() => { database.close(); });
     return databaseClosing;
   };
