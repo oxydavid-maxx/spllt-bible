@@ -309,8 +309,9 @@ async function sessionFiles(entries: DriveEntry[], program: Buffer, week: string
       const kind = kindFor(entry, speaker);
       decision = { id: entry.id, session: 1, role: ['poster', 'video', 'other'].includes(kind) ? 'other' : kind as MaterialRole };
     }
-    // A deck named 信息, 講章 or 講道 is the first session's sermon whatever the model says (11/29 青崇感恩節信息 went to the second).
-    if (decision.session === 2 && classifyFile(entry.name, entry.mimeType) === 'sermonSlides' && !isSecondSessionFile(entry.name)) decision = { ...decision, session: 1, role: 'sermonSlides' };
+    // A deck named 信息, 講章 or 講道, or a PDF named after the speaker, is the first session's sermon whatever the model
+    // says: 11/29 青崇感恩節信息 went to the second session, and 11/15 淑君 青年館1115.pdf was kept on one run and left out on the next.
+    if (kindFor(entry, speaker) === 'sermonSlides' && !isSecondSessionFile(entry.name)) decision = { ...decision, session: 1, role: 'sermonSlides' };
     if (decision.role === 'other' || decision.session === null) continue;
     const session = sessions[decision.session - 1];
     if (decision.role !== 'slides' && decision.title) session.title = decision.title;
