@@ -310,7 +310,7 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
       {chrome.focused && <><StatusBar hidden={chrome.collapsed} style="dark" /><NavigationBar hidden={chrome.barsHidden} style="dark" /></>}
       {onDevotion && devotion ? <View style={styles.devotionLayer}>{devotion.renderView({ top: insets.top + HEADER, bottom: aboveActions + ACTION })}</View> : null}
       <View accessibilityLabel="經文" importantForAccessibility={onDevotion || restDay ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={onDevotion || Boolean(restDay)} style={[styles.surface, { paddingLeft: insets.left, paddingRight: insets.right }, !controls.ready && { paddingTop: insets.top + HEADER, paddingBottom: aboveActions }]}>{reader}</View>
-      {restDay ? <View style={styles.rest}><Text accessibilityRole="header" style={styles.restTitle}>{restDay.title}</Text><Text style={styles.restBody}>{restDay.body}</Text></View> : null}
+      {restDay ? <View style={[styles.rest, !quiz && styles.restAlone]}><Text accessibilityRole="header" style={styles.restTitle}>{restDay.title}</Text><Text style={styles.restBody}>{restDay.body}</Text></View> : null}
       {chrome.collapsed ? <Pressable
         accessibilityRole="button"
         accessibilityLabel="展開閱讀工具"
@@ -583,6 +583,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.surface },
   surface: { flex: 1 },
   header: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2, backgroundColor: theme.colors.surface, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
+  restAlone: { paddingBottom: 28 },
   rest: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', paddingBottom: 20, backgroundColor: theme.colors.surface }, restTitle: { color: theme.colors.ink, fontSize: 20, lineHeight: 28, fontWeight: '800' }, restBody: { color: theme.colors.muted, fontSize: 16, lineHeight: 24, marginTop: 7 },
   dateRow: { minHeight: DATE_ROW, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: theme.spacing.xxs, paddingHorizontal: theme.spacing.xxs },
   dateTitle: { flexShrink: 1, color: theme.colors.ink, fontSize: 19, lineHeight: 26, fontWeight: '800', textAlign: 'center' },
@@ -594,7 +595,7 @@ const styles = StyleSheet.create({
   nextDateStep: { justifyContent: 'flex-end' },
   sideDateText: { color: theme.colors.primaryText, fontSize: 14, lineHeight: 20, fontWeight: '700' },
   chipsRow: { minHeight: CHIPS_ROW, paddingBottom: 6, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, paddingLeft: theme.spacing.sm, paddingRight: theme.spacing.xs },
-  chipsNone: { minHeight: 27, paddingBottom: 9 }, moreSmall: { minHeight: 23 },
+  chipsNone: { minHeight: 27, paddingBottom: 9 }, moreSmall: { minHeight: 27 },
   chipsScroller: { flexGrow: 0, flexShrink: 1, minWidth: 0 }, chipsGap: { flex: 1 },
   chipsContent: { alignItems: 'center', gap: 4 },
   chipTouch: { minHeight: CHIPS_ROW - 6, justifyContent: 'center' },

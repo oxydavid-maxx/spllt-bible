@@ -49,8 +49,8 @@ const ROW = 43;
 
 const styles = StyleSheet.create({
   dim: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(30,29,27,0.42)' }, outside: { flex: 1, minHeight: 146 },
-  sheet: { flexShrink: 1, backgroundColor: theme.colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14 }, inner: { flexShrink: 1 },
+  sheet: { flexShrink: 1, backgroundColor: theme.colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 11 }, inner: { flexShrink: 1 },
   title: { color: theme.colors.ink, fontSize: 21, lineHeight: 28, fontWeight: '800', marginBottom: 11 }, list: { flexGrow: 0, flexShrink: 1 },
-  row: { height: ROW, justifyContent: 'center' }, line: { borderTopWidth: 1, borderTopColor: theme.colors.background }, name: { color: theme.colors.ink, fontSize: 17, fontWeight: '700' }, more: { color: theme.colors.muted, fontSize: 14, textAlign: 'center', paddingTop: 8 },
+  row: { height: ROW, justifyContent: 'center' }, line: { borderTopWidth: 1, borderTopColor: theme.colors.background }, name: { color: theme.colors.ink, fontSize: 17, fontWeight: '700' }, more: { color: theme.colors.muted, fontSize: 14, textAlign: 'center', paddingTop: 10 },
   failed: { color: theme.colors.danger, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
 });
