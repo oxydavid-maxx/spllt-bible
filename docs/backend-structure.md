@@ -34,7 +34,6 @@
 | `server/bibleCacheBackfill.ts` | 照書卷清單把一個譯本的每一章經由 `officialBibleAdapter.ts` 讀一次，寫進後端讀的 `bible-cache/<譯本>/`；已存的不問 bible.com，每抓一章停一下，連續失敗就停 | `scripts/bible-cache-backfill.ts` (手動跑一次，不在 HTTP 請求內) |
 | `server/bulletinAccess.ts` | 簽發與驗證週刊相容 cookie，供不帶圖片 Bearer 的舊版 App 使用 | `routes.ts` 的週刊清單/圖片路徑 |
 | `server/adminAlert.ts` | 推播給設定檔裡的管理員 (Android 一般通知、iPhone APNs)；靈修收不進來、早上還沒進來的提醒文字 | `http.ts`、`devotionalWatch.ts`、`remoteConfiguration.ts` 引用型別 |
-| `server/joinedNotice.ts` | 每天 20:00 推播一則給設定檔裡的管理員：上一則之後第一次登入的人 (名字、小組)；沒有新人就不送 | `http.ts` |
 | `server/bulletins.ts` | 聚合同發送者、時間相近的 A4 圖為週刊；檔案儲存、保留最近 8 週、讀清單與原圖 | `http.ts`、`routes.ts`、`bulletinsResize.ts`；`lineWebhook.ts` 引用圖片型別；`scripts/ios/make-bulletin-fixture.ts`、`scripts/ios/check-bulletin-requests.ts` |
 | `server/bulletinsImage.ts` | 尋找與載入純 JS `jimp-compact`，提供週刊圖片工具型別 | `bulletinsResize.ts` 尋找套件；`scripts/ios/make-bulletin-fixture.ts`、`scripts/ios/check-bulletin-viewer.ts` 載入工具 |
 | `server/bulletinsResize.ts` | 以 worker thread 串行製作 720/1080/1440 寬週刊副本，存原圖旁；等待超時或不可解碼退回原圖 | `routes.ts`；`scripts/ios/make-bulletin-fixture.ts` 預製 fixture 副本 |
@@ -113,7 +112,6 @@
 | `church_posts` | LINE 公布欄貼過的表單作答網址和時間，不存訊息內容；`quizResponses.ts` | `http.ts` 收 LINE | `quizResponses.ts` | 不含會員資料，保留 |
 | `church_facts` | 森林排樹用的隨機字串，讓順序看不出是哪一組；`tree:<小組>` 是抽到的樹種；`quizResponses.ts` | `quizResponses.ts` | `quizResponses.ts` | 不含會員資料，保留 |
 | `tester_retakes` | 測試者「再答一次」：那一天、那個人在這個時間以前的答案不算 (2027 起不能用)；`quizResponses.ts` | `routes.ts` (`/api/quiz/link/retake`) | `quizResponses.ts` | 跟帳號一起刪。要刪這張表，先拿掉 `quizResponses.ts` 讀它的兩處；刪了以後 2026 年 12 月會算回第一次的答案 |
-| `joined_notices` | 「誰加入了」每次通知算到幾點，重開機才不會重複或漏掉 (沒有會員資料)；`joinedNotice.ts` | `joinedNotice.ts` | `joinedNotice.ts` | 沒有個人資料，不用刪 |
 | `answer_reminders` | 會員有沒有關掉「答題提醒」；`answerPush.ts` | `routes.ts` (`/api/me/answer-reminder`) | `answerPush.ts` | 跟帳號一起刪 |
 | `answer_pushes` | 哪一天已經通知過「今日答題已開放」；`answerPush.ts` | `answerPush.ts` | `answerPush.ts` | 不含會員資料，保留 |
 | `quiz_group_renames` | 管理者貼表單時回答的組名對應：舊名、新名、生效日 (那份表單的日期)、套用時間；`quiz.ts` | `quiz.ts` 管理者按「確認對應」(一次整份)、到期套用；重貼或拿掉那天的表單時刪掉還沒生效的；生效時新名字不在那天表單的選項裡也刪掉 | `quiz.ts` 到生效日把成員和答題紀錄的舊組名改成新組名；列表單清單時讀出已存的對應 | 公共內容保留 (不含會員 ID) |
