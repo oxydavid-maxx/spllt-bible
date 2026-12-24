@@ -16,7 +16,6 @@ vi.mock('../../src/ui/AdminAllScoresEntry', () => ({ AdminAllScoresEntry: primit
 vi.mock('../../src/ui/admin/BackOffice', () => ({ BackOfficeEntry: primitive('BackOfficeRow') }));
 const endPreview = vi.hoisted(() => vi.fn());
 vi.mock('../../src/ui/admin/OtaUpdates', () => ({ AdminOtaUpdatesEntry: primitive('OtaRow'), useEndPreviewForNonAdministrator: endPreview }));
-vi.mock('../../src/ui/admin/QuizForms', () => ({ QuizFormsEntry: primitive('QuizFormsRow'), ReplayJoinEntry: primitive('ReplayJoinRow') }));
 vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: state.access }) }));
 import { AdminSection } from '../../src/ui/admin/AdminSection';
 
@@ -57,20 +56,20 @@ describe('the 測試者 card on 我的帳戶', () => {
   const rows = () => tree!.root.findAll((node) => rowTypes.includes(String(node.type))).map((node) => String(node.type));
   const headings = () => tree!.root.findAll((node) => String(node.type) === 'Text' && node.props.accessibilityRole === 'header').map((node) => node.props.children);
 
-  it('gives a tester the preview switch and the 加入 replay, and no administrator row', async () => {
+  it('gives a tester the preview switch and no administrator row', async () => {
     state.capabilities = { canViewAllScores: false, canUsePreviewUpdates: true };
     state.access = { quiz: true, tester: true };
     await render();
     expect(headings()).toEqual(['測試者 · 只有你看得到']);
-    expect(rows()).toEqual(['OtaRow', 'ReplayJoinRow']);
+    expect(rows()).toEqual(['OtaRow']);
   });
 
-  it('gives an administrator who is also a tester 答題表單 and the replay, after the rows they always had', async () => {
+  it('gives an administrator the rows they always had: no daily link to paste, no test rows (光佑 2026-12-24)', async () => {
     state.capabilities = { canViewAllScores: true };
     state.access = { quiz: true, tester: true };
     await render();
     expect(headings()).toEqual(['管理者 · 只有你看得到']);
-    expect(rows()).toEqual(['AllScoresRow', 'BackOfficeRow', 'QuizFormsRow', 'OtaRow', 'ReplayJoinRow']);
+    expect(rows()).toEqual(['AllScoresRow', 'BackOfficeRow', 'OtaRow']);
   });
 });
 

@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { QUIZ_ANSWERS_MEAN_POSTED, type QuizDayStatus, type QuizLinkView, type QuizPointsMonth } from '../src/domain/quiz';
+import { readReadingDays, totalEarned } from './gamification';
 import { formBaseUrl, isShortFormLink, type FormFetch } from './quizForm';
 
 /**
@@ -161,7 +162,7 @@ export function quizLinkView(db: DatabaseSync, me: Me, date: string, today: stri
 }
 
 /** 積分 → 答題: my days and points, my small group's points, and how many people in the church answered each day. */
-export function quizPointsMonth(db: DatabaseSync, me: Me, month: string, today: string): QuizPointsMonth | null {
+export function quizPointsMonth(db: DatabaseSync, memberId: string, me: Me, month: string, today: string): QuizPointsMonth | null {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month > today.slice(0, 7)) return null;
   const first = `${month}-01`, last = `${month}-31`;
   const mine = new Map((me.group ? db.prepare(`SELECT task_date, score FROM (${ANSWERS} AND a.name_key = ? AND a.small_group = ?) WHERE turn = 1`)
@@ -176,7 +177,18 @@ export function quizPointsMonth(db: DatabaseSync, me: Me, month: string, today: 
     .map((row) => ({ date: row.date, people: Number(row.people) }));
   return { month, today, group: me.group, days, church,
     myPoints: me.group ? total('AND a.name_key = ? AND a.small_group = ?', nameKey(me.name), me.group) : 0,
-    groupPoints: me.group ? total('AND a.small_group = ?', me.group) : null };
+    groupPoints: me.group ? total('AND a.small_group = ?', me.group) : null,
+    reading: readingMonth(db, memberId, me.group, month, today) };
+}
+
+/** 讀經積分 is what it always was (server/gamification.ts); the group's is its members' in the app added up. */
+function readingMonth(db: DatabaseSync, memberId: string, group: string | null, month: string, today: string): QuizPointsMonth['reading'] {
+  const devotions = new Set((db.prepare('SELECT task_date FROM devotion_completions WHERE member_id = ? AND task_date >= ? AND task_date <= ?').all(memberId, `${month}-01`, `${month}-31`) as Array<{ task_date: string }>).map((row) => row.task_date));
+  const read = readReadingDays(db, `${month}-01`, `${month}-31`, today, memberId).filter((day) => day.status === 'COMPLETED');
+  const group_ = group ? db.prepare(`SELECT COALESCE(SUM(e.amount), 0) AS n FROM daily_point_entitlements e JOIN quiz_members q ON q.member_id = e.member_id JOIN members m ON m.id = e.member_id
+    WHERE q.small_group = ? AND e.active = 1 AND (m.disabled_at IS NULL OR m.disabled_at = 0)`).get(group) as { n: number } : null;
+  return { myPoints: totalEarned(db, memberId), groupPoints: group_ ? Number(group_.n) : null, devotions: devotions.size,
+    days: Object.fromEntries(read.map((day) => [day.taskDate, { devotion: devotions.has(day.taskDate) }])) };
 }
 
 export interface QuizStatsRow { group: string; name: string; days: number; points: number }

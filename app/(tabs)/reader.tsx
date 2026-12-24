@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Alert, Linking, Platform, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { YouVersionReader } from '../../src/ui/YouVersionReader';
@@ -15,7 +15,7 @@ import { createNativeReaderPreferencesStore } from '../../src/services/nativeRea
 import { createReaderAutoplayPreferencesStore } from '../../src/services/readerAutoplayPreferences';
 import type { ReaderPreferencesPatch } from '../../src/services/readerPreferences';
 import { useReaderPreferences } from '../../src/ui/useReaderPreferences';
-import { setSelectedReadingDate, useReadingDateRollover, useReadingSession } from '../../src/ui/readingSession';
+import { getReadingPlanMonths, setSelectedReadingDate, useReadingDateRollover, useReadingSession } from '../../src/ui/readingSession';
 import { useAuthSnapshot } from '../../src/services/authSession';
 import * as SecureStore from 'expo-secure-store';
 import { isWithinCompletionWindow, taipeiDate } from '../../src/domain/gamificationV1';
@@ -30,6 +30,8 @@ import { CompletionAwardFeedback, LISTEN_COMPLETION_NOTE } from '../../src/ui/Co
 import { useListenCompletion } from '../../src/ui/useListenCompletion';
 import { useReaderRetrySignal } from '../../src/ui/readerRetrySignal';
 import { ReadingPlanSheet } from '../../src/ui/ReadingPlanSheet';
+import { useDayQuiz, useQuizDays } from '../../src/ui/quiz/useDayQuiz';
+import { listenedChapters } from '../../src/ui/listenCompletionStores';
 import { useReaderDevotion } from '../../src/ui/devotion/useReaderDevotion';
 
 let handledTodayReaderTabPressRevision = 0;
@@ -324,6 +326,18 @@ export default function ReaderScreen() {
   const withinCompletionWindow = isWithinCompletionWindow(selectedDate, taipeiDate());
   const completionLabel = !memberId ? '登入後完成' : !day ? '無排定讀經' : !withinCompletionWindow ? '超過補登期限' : '完成讀經';
   const completionDisabled = completionPending || (!completed && !completionFailed && (!memberId || !day || !withinCompletionWindow));
+  const quiz = useDayQuiz(selectedDate, chrome.focused);
+  const quizMonths = useMemo(() => { const now = taipeiDate().slice(0, 7); return getReadingPlanMonths().filter(month => month <= now).slice(-12); }, [planOpen]);
+  const quizDays = useQuizDays(planOpen && chrome.focused, quizMonths);
+  // Listened to the end: the form waits for the 靈修 and its song to finish, and for the reader to be on screen.
+  const [listenedQuiz, setListenedQuiz] = useState<string | null>(null);
+  const quiet = audio.state !== 'playing' && !readerDevotion.narrationActive;
+  useEffect(() => {
+    if (listenedQuiz !== selectedDate || !chrome.focused || !quiet) return;
+    // The 靈修 starts a moment after the last chapter; a short silence tells the two apart from the end.
+    const timer = setTimeout(() => { setListenedQuiz(null); quiz.openAfterReading(); }, 4000);
+    return () => clearTimeout(timer);
+  }, [listenedQuiz, selectedDate, chrome.focused, quiet, quiz.view?.status]);
   const onComplete = () => { void completion.complete(); };
   // 朗讀聽完就算讀完 (光佑 2026-12-13): the same complete() as the button, when every chapter of this day was listened to.
   const listenCompletion = useListenCompletion({
@@ -332,7 +346,7 @@ export default function ReaderScreen() {
     references,
     canComplete: Boolean(memberId && day) && withinCompletionWindow && !completed && !completionPending,
     completed,
-    complete: onComplete,
+    complete: () => { onComplete(); setListenedQuiz(selectedDate); },
   });
   firstListenExplanation.current = listenCompletion.takeFirstExplanation;
   const requestUndo = completion.requestUndo;
@@ -422,7 +436,9 @@ export default function ReaderScreen() {
           completionPending={completionPending}
           completionFailed={completionFailed}
           completionLabel={completionLabel}
-          onComplete={onComplete}
+          onComplete={() => { const again = completionFailed; onComplete(); if (!again) quiz.openAfterReading(); }}
+          quiz={quiz.view ? { status: quiz.view.status, score: quiz.view.score, onPress: quiz.open } : null}
+          readReferences={references.map(reference => completed || (memberId !== null && listenedChapters.dayListened(memberId, selectedDate, [reference])))}
           onUndo={requestUndo}
           noPlanMessage={!day ? `這一天沒有排定讀經。${formatReadingDateLabel(selectedDate)}仍可自由閱讀。` : undefined}
           statusMessage={syncError ? '同步遇到問題，完成狀態已保留；連線後會重試。' : completionPending ? '已記錄，等待同步。同步成功後才會顯示加分。' : undefined}
@@ -445,6 +461,6 @@ export default function ReaderScreen() {
         />
       )}
     />
-    <ReadingPlanSheet visible={planOpen && chrome.focused} onClose={() => setPlanOpen(false)} onSelectDate={setSelectedReadingDate} />
+    <ReadingPlanSheet visible={planOpen && chrome.focused} onClose={() => setPlanOpen(false)} onSelectDate={setSelectedReadingDate} quizDays={quizDays} onOpenQuiz={quiz.openDate} />
   </>);
 }

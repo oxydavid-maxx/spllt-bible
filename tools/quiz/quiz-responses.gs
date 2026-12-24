@@ -71,6 +71,8 @@ function itemPoints(item) {
   if (type === T.TEXT) return item.asTextItem().getPoints();
   return 0;
 }
+/** 有些題型不能設分數，Google 會丟出錯誤：算 0 分。 */
+function safePoints(item) { try { return itemPoints(item) || 0; } catch (error) { return 0; } }
 function groupChoices(item) {
   const type = item.getType(), T = FormApp.ItemType;
   if (type === T.MULTIPLE_CHOICE) return item.asMultipleChoiceItem().getChoices().map((choice) => choice.getValue());
@@ -90,7 +92,7 @@ function sendQuizForm(entry, complete) {
     const since = complete ? null : store.getProperty(key);
     const responses = since ? form.getResponses(new Date(Number(since))) : form.getResponses();
     if (since && responses.length === 0) return;
-    const maxScore = items.reduce((sum, item) => sum + (itemPoints(item) || 0), 0);
+    const maxScore = items.reduce((sum, item) => sum + safePoints(item), 0);
     let latest = Number(since) || 0;
     const rows = responses.flatMap((response) => {
       latest = Math.max(latest, response.getTimestamp().getTime());

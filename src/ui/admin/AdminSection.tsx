@@ -3,7 +3,6 @@ import { useViewerCapabilities } from '../../services/viewerCapabilities';
 import { AdminAllScoresEntry } from '../AdminAllScoresEntry';
 import { BackOfficeEntry } from './BackOffice';
 import { AdminOtaUpdatesEntry, useEndPreviewForNonAdministrator } from './OtaUpdates';
-import { QuizFormsEntry, ReplayJoinEntry } from './QuizForms';
 import { useAccessSnapshot } from '../quiz/accessStore';
 import { theme } from '../Theme';
 
@@ -14,7 +13,7 @@ import { theme } from '../Theme';
  * it, once, over one card of three rows. Everyone else sees nothing; the rows share one capabilities lookup.
  *
  * 測試者 (光佑 2026-12-12): a member on the testers' list who is not an administrator gets a card of their own with
- * 先收到測試版更新 and 重看新人開頭, and never 全體 or 後台. An administrator with 答題 on also gets 答題表單.
+ * 先收到測試版更新, and never 全體 or 後台. 答題表單 and 重看新人開頭 are gone (光佑 2026-12-24): the links arrive by themselves.
  */
 export function AdminSection() {
   const capabilities = useViewerCapabilities();
@@ -28,7 +27,6 @@ export function AdminSection() {
       <Text accessibilityRole="header" style={styles.heading}>測試者 · 只有你看得到</Text>
       <View style={styles.card}>
         <AdminOtaUpdatesEntry />
-        {access.tester ? <><View style={styles.divider} /><ReplayJoinEntry /></> : null}
       </View>
     </View>;
   }
@@ -38,10 +36,8 @@ export function AdminSection() {
       <AdminAllScoresEntry />
       <View style={styles.divider} />
       <BackOfficeEntry />
-      {access.quiz ? <><View style={styles.divider} /><QuizFormsEntry /></> : null}
       <View style={styles.divider} />
       <AdminOtaUpdatesEntry />
-      {access.tester ? <><View style={styles.divider} /><ReplayJoinEntry /></> : null}
     </View>
   </View>;
 }

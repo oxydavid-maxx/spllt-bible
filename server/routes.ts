@@ -751,7 +751,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
           return gamificationJson(200, quizLinkView(options.db.db, quizIdentity(options.db.db, auth.memberId), date, today) as unknown as Record<string, unknown>);
         }
         if (url.pathname === '/api/quiz/points' && request.method === 'GET') {
-          const month = quizPointsMonth(options.db.db, quizIdentity(options.db.db, auth.memberId), url.searchParams.get('month') ?? today.slice(0, 7), today);
+          const month = quizPointsMonth(options.db.db, auth.memberId, quizIdentity(options.db.db, auth.memberId), url.searchParams.get('month') ?? today.slice(0, 7), today);
           return month ? gamificationJson(200, month as unknown as Record<string, unknown>) : gamificationError({ status: 400, code: 'INVALID_MONTH' });
         }
         // One cheap read for the red dot on the tab: no form is fetched.

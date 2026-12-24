@@ -20,6 +20,7 @@ const { primitive, api, auth, readingDays, completion } = vi.hoisted(() => ({
   completion: { options: [] as Array<{ planId: string; taskDate: string; canComplete: boolean; onConfirmed?: (event: unknown) => void }>, complete: vi.fn(), requestUndo: vi.fn() },
 }));
 const navigation = vi.hoisted(() => ({ replace: vi.fn(), listeners: new Set<(state: string) => void>() }));
+vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn() }));
 vi.mock('expo-secure-store', () => ({ getItemAsync: async () => null, setItemAsync: async () => undefined, deleteItemAsync: async () => undefined }));
 vi.mock('react-native', () => ({ AppState: { currentState: 'active', addEventListener: vi.fn((_: string, fn: (state: string) => void) => { navigation.listeners.add(fn); return { remove: () => navigation.listeners.delete(fn) }; }) }, Pressable: primitive('Pressable'), ScrollView: primitive('ScrollView'), Text: primitive('Text'), TextInput: primitive('TextInput'), View: primitive('View'), StyleSheet: { create: (value: unknown) => value } }));
 vi.mock('react-native-svg', () => { const el = (name: string) => (props: { children?: unknown }) => require('react').createElement(name, props, props.children); return { default: el('Svg'), Circle: el('Circle'), Polyline: el('Polyline'), Path: el('Path'), Rect: el('Rect'), G: el('G'), Line: el('Line'), Text: el('SvgText') }; });

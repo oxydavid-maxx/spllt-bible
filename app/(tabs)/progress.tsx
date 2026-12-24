@@ -14,6 +14,8 @@ import { RedemptionList } from '../../src/ui/gamification/RedemptionList';
 import { GroupPrizeCard, GroupReadingCard } from '../../src/ui/gamification/GroupReadingCard';
 import { GroupAnswerSection } from '../../src/ui/gamification/GroupAnswerCard';
 import { useAccessSnapshot, useQuizClient } from '../../src/ui/quiz/accessStore';
+import { PointsBoard } from '../../src/ui/gamification/PointsBoard';
+import { useDayQuiz } from '../../src/ui/quiz/useDayQuiz';
 import { ScoreHistoryCard } from '../../src/ui/gamification/ScoreHistoryCard';
 import { DevotionTodayButton } from '../../src/ui/gamification/DevotionTodayButton';
 import { createDevotionClient, type Congregation, type GroupReading, type ScoreHistory } from '../../src/services/devotionClient';
@@ -481,6 +483,7 @@ export default function ProgressScreen() {
   // 答題 on (光佑 2026-12-13): 團體 shows 一起答題 (GroupAnswerSection, with its own one read) in the reading card's
   // place, so the reading card's numbers are not asked for; the chart below gets its 答題｜讀經 from the history.
   const quizOn = useAccessSnapshot().access.quiz;
+  const dayQuiz = useDayQuiz(today, false);
   const quizClient = useQuizClient();
   const groupReadingAhead = useRef(new Set<string>());
   // 團體獎 stays for a 青年 member with 答題 (光佑 2026-12-13 審查): the reading card's own read, my side, this month,
@@ -705,6 +708,9 @@ export default function ProgressScreen() {
     }
   };
   if (!session) return <View style={styles.screen}><Text style={styles.title}>積分</Text><Text style={styles.note}>請先登入以查看積分。</Text></View>;
+  // 答題 on (光佑 2026-12-24): the whole of 自己 is one screen; 好友 keeps the list below, and 自己 there comes back.
+  if (quizOn && scope === 'me') return <PointsBoard client={quizClient} today={today} active={focused && appForeground} onOpenQuiz={dayQuiz.openDate}
+    onOpenReading={(date) => { setSelectedReadingDate(date); router.navigate('/reader'); }} onFriends={() => void chooseScope('friends')} />;
   const ownProfile = profile?.memberId === session.memberId ? profile : null;
   const showingProfile = scope !== 'me' && selected && profile;
   return <View style={styles.screen} accessibilityElementsHidden={!appForeground} importantForAccessibility={appForeground ? 'auto' : 'no-hide-descendants'}>

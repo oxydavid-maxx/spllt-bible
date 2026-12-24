@@ -19,6 +19,9 @@ interface Props {
   visible: boolean;
   onClose: () => void;
   onSelectDate: (date: string) => void;
+  /** 答題 (光佑 2026-12-24): each open day's 答題, green with its score once answered; tapping opens that day's form. */
+  quizDays?: Readonly<Record<string, { status: 'none' | 'open' | 'answered'; score: number | null }>>;
+  onOpenQuiz?: (date: string) => void;
 }
 
 /** Both entry points mount this same sheet only while open: no idle reads or polling. */
@@ -26,7 +29,7 @@ export function ReadingPlanSheet({ visible, ...props }: Props) {
   return visible ? <OpenReadingPlanSheet {...props} /> : null;
 }
 
-function OpenReadingPlanSheet({ onClose, onSelectDate }: Omit<Props, 'visible'>) {
+function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, onOpenQuiz }: Omit<Props, 'visible'>) {
   const auth = useAuthSnapshot();
   const session = auth.status === 'signed-in' ? auth.session : null;
   const ownerKey = JSON.stringify([session?.memberId, session?.sessionToken, auth.epoch]);
@@ -163,6 +166,10 @@ function OpenReadingPlanSheet({ onClose, onSelectDate }: Omit<Props, 'visible'>)
                   onPress={() => { if (!closing.current) { onClose(); onSelectDate(day.date); } }} style={[styles.row, isToday && styles.today]}>
                   <Text style={[styles.date, isToday && styles.todayText]}>{formatReadingDateWithWeekday(day.date)}</Text>
                   <Text style={[styles.passages, isToday && styles.todayText]}>{passages}</Text>
+                  {quizDays?.[day.date] && onOpenQuiz ? <Pressable accessibilityRole="button" hitSlop={10} accessibilityLabel={quizDays[day.date].status === 'answered' ? `${formatReadingDateLabel(day.date)} 答過了` : `${formatReadingDateLabel(day.date)} 去答題`}
+                    onPress={() => { if (!closing.current) { onClose(); onOpenQuiz(day.date); } }} style={[styles.quiz, quizDays[day.date].status === 'answered' && styles.quizDone]}>
+                    <Text style={[styles.quizText, quizDays[day.date].status === 'answered' && styles.quizTextDone]}>{quizDays[day.date].status !== 'answered' ? '答題' : quizDays[day.date].score === null ? '✓' : `${quizDays[day.date].score}分`}</Text>
+                  </Pressable> : null}
                   <View style={styles.status}>
                     {isToday ? <Text style={styles.todayTag}>今天</Text> : null}
                     {day.completed ? <Text style={styles.tick}>✓</Text> : null}
@@ -187,6 +194,10 @@ const styles = StyleSheet.create({
   close: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center' },
   closeText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '800' },
   subtitle: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.sm },
+  quiz: { minWidth: 56, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: theme.colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: theme.spacing.sm },
+  quizDone: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primary },
+  quizText: { color: theme.colors.primary, fontSize: 14, fontWeight: '800' },
+  quizTextDone: { color: theme.colors.white },
   notice: { color: theme.colors.muted, fontSize: theme.type.caption.size, paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.xs },
   list: { flex: 1, minHeight: 0, borderTopWidth: theme.control.hairline, borderTopColor: theme.colors.border },
   month: { color: theme.colors.muted, backgroundColor: theme.colors.surfaceMuted, fontSize: theme.type.caption.size, fontWeight: '700', paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs },

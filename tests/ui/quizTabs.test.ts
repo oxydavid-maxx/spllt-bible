@@ -55,21 +55,11 @@ describe('分頁列', () => {
     expect(layout.tabs.screenOptions.tabBarStyle).toBeUndefined();
   });
 
-  it('有答題的人：公告、讀經、答題、積分四格', () => {
+  it('有答題的人也是三格：答題在讀經頁上面那一排 (光佑 2026-12-24)', () => {
     state.access = { joinState: 'legacy', tabs: ['announcements', 'reader', 'quiz', 'progress'], quiz: true, previewUpdates: true, tester: true };
-    state.waiting = false;
     const layout = render();
-    expect(layout.visible).toEqual(['announcements', 'today', 'quiz', 'progress']);
-    expect(layout.options('quiz')).toMatchObject({ title: '答題', tabBarAccessibilityLabel: '答題', tabBarBadge: undefined });
+    expect(layout.visible).toEqual(['announcements', 'today', 'progress']);
     expect(layout.inviteBars).toBe(0);
-  });
-
-  it('今天還沒答：答題圖示有小紅點', () => {
-    state.access = { joinState: 'invited', tabs: ['announcements', 'reader', 'quiz', 'progress'], quiz: true, previewUpdates: false, tester: false };
-    state.waiting = true;
-    const quiz = render().options('quiz');
-    expect(quiz).toMatchObject({ tabBarBadge: '', tabBarAccessibilityLabel: '答題，今天還沒答' });
-    expect(quiz.tabBarBadgeStyle).toMatchObject({ height: 10, borderRadius: 5 });
   });
 
   it('沒填邀請碼：只有讀經，分頁列換成一行邀請碼', () => {

@@ -215,8 +215,12 @@ export interface FullscreenReaderLayoutProps {
   narrationSpeed?: number;
   onSelectNarrationSpeed?: (speed: number) => void;
   devotion?: ReaderDevotion;
+  /** 答題 (光佑 2026-12-24): the day's church form, one chip after 靈修. Absent: the member has no 答題 yet. */
+  quiz?: { status: 'none' | 'open' | 'answered'; score: number | null; onPress: () => void } | null;
+  /** Which of the day's chapters are read: every one once the day is completed, each as it is listened to before that. */
+  readReferences?: readonly boolean[];
 }
-export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerActive = chrome.focused, selectionSource = 'ASSIGNED', activeReferenceIndex = 0, chapterUsfm, versionId, references, onSelectReference, selectedDate, previousDate, nextDate, onSelectDate, onOpenReadingPlan, completed = false, completionDisabled = false, completionPending = false, completionFailed = false, completionLabel, completionFeedback, onComplete, onUndo, noPlanMessage, statusMessage, canOpenYouVersion = false, onOpenYouVersion, versionOptions, onSelectVersion, metadata, accountEntry, loginGate, updateBanner, topNotice, narrationSpeed = 1, onSelectNarrationSpeed, devotion }: FullscreenReaderLayoutProps) {
+export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerActive = chrome.focused, selectionSource = 'ASSIGNED', activeReferenceIndex = 0, chapterUsfm, versionId, references, onSelectReference, selectedDate, previousDate, nextDate, onSelectDate, onOpenReadingPlan, completed = false, completionDisabled = false, completionPending = false, completionFailed = false, completionLabel, completionFeedback, onComplete, onUndo, noPlanMessage, statusMessage, canOpenYouVersion = false, onOpenYouVersion, versionOptions, onSelectVersion, metadata, accountEntry, loginGate, updateBanner, topNotice, narrationSpeed = 1, onSelectNarrationSpeed, devotion, quiz, readReferences }: FullscreenReaderLayoutProps) {
   const insets = chrome.settledInsets;
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const [versionPageOpen, setVersionPageOpen] = useState(false);
@@ -344,10 +348,16 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
                 accessibilityLabel={`${formatChapterTitleZhTw(reference)}，今日第${index + 1}段，共${references.length}段`}
                 accessibilityHint={selected ? '選擇其他章節' : undefined}
                 selected={selected}
+                done={readReferences?.[index]}
                 onPress={selected ? openChapterPicker : () => onSelectReference(index)}
               />;
             })}
-            {devotion ? <ReaderChip label="靈修" leaf accessibilityLabel="靈修，傳道的每日靈修" selected={onDevotion} onPress={devotion.onSelect} /> : null}
+            {devotion ? <ReaderChip label="靈修" leaf accessibilityLabel="靈修，傳道的每日靈修" selected={onDevotion} done={devotion.completed} onPress={devotion.onSelect} /> : null}
+            {quiz && quiz.status !== 'none' ? <ReaderChip
+              label={quiz.status === 'answered' && quiz.score !== null ? `答題 ${quiz.score}分` : '答題'}
+              accessibilityLabel={quiz.status === 'answered' ? `答題，已經答了${quiz.score === null ? '' : `，${quiz.score}分`}` : '答題，還沒答'}
+              accessibilityHint="打開教會的表單"
+              selected={false} done={quiz.status === 'answered'} tick={quiz.score === null} onPress={quiz.onPress} /> : null}
             {noPlanMessage ? <Text accessibilityRole="text" numberOfLines={2} style={styles.noPlanText}>{noPlanMessage}</Text> : null}
           </ScrollView>
           <Pressable accessibilityRole="button" accessibilityLabel="更多閱讀工具" onPress={chrome.openMore} android_ripple={{ color: theme.colors.primarySoft }} style={styles.iconButton}>
@@ -480,9 +490,9 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
   );
 }
 
-function ReaderChip({ label, accessibilityLabel, accessibilityHint, selected, onPress, leaf = false }: { label: string; accessibilityLabel: string; accessibilityHint?: string; selected: boolean; onPress: () => void; leaf?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint} accessibilityState={{ selected }} onPress={onPress} style={styles.chipTouch}>
-    <View style={[styles.chip, leaf && styles.chipLeaf, selected && styles.chipSelected]}>{leaf ? <LeafGlyph size={15} color={selected ? theme.colors.white : theme.colors.ink} /> : null}<Text numberOfLines={1} style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text></View>
+function ReaderChip({ label, accessibilityLabel, accessibilityHint, selected, onPress, leaf = false, done = false, tick = true }: { done?: boolean; /** Shows ✓ when done; 答題 shows its score instead. */ tick?: boolean; label: string; accessibilityLabel: string; accessibilityHint?: string; selected: boolean; onPress: () => void; leaf?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint} accessibilityState={{ selected }} accessibilityValue={done ? { text: '已完成' } : undefined} onPress={onPress} style={styles.chipTouch}>
+    <View style={[styles.chip, leaf && styles.chipLeaf, done && styles.chipDone, selected && styles.chipSelected]}>{leaf ? <LeafGlyph size={15} color={selected ? theme.colors.white : theme.colors.ink} /> : null}<Text numberOfLines={1} style={[styles.chipText, selected && styles.chipTextSelected]}>{done && tick ? `${label} ✓` : label}</Text></View>
   </Pressable>;
 }
 
@@ -566,6 +576,7 @@ const styles = StyleSheet.create({
   chipTouch: { minHeight: ROW, justifyContent: 'center' },
   chip: { height: 34, justifyContent: 'center', paddingHorizontal: theme.spacing.lg, borderRadius: 17, borderWidth: theme.control.hairline, borderColor: theme.colors.border, backgroundColor: theme.colors.white },
   chipSelected: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primary },
+  chipDone: { borderColor: theme.colors.primarySoft, backgroundColor: theme.colors.primarySoft },
   chipLeaf: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: theme.spacing.md },
   chipText: { color: theme.colors.ink, fontSize: 16, lineHeight: 20, fontWeight: '700' },
   chipTextSelected: { color: theme.colors.white },
