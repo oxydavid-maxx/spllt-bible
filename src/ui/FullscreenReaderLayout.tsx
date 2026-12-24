@@ -345,7 +345,7 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
             </Pressable>
           </View>
         </View>
-        <View accessibilityLabel="今日讀經章節" style={styles.chipsRow}>
+        <View accessibilityLabel="今日讀經章節" style={[styles.chipsRow, restDay && !quiz && styles.chipsNone]}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={restDay ? styles.hidden : styles.chipsScroller} contentContainerStyle={styles.chipsContent}>
             {assignedIndex < 0 && !restDay ? <ReaderChip label={currentChipLabel} accessibilityLabel={`自由閱讀：${chapterTitle}`} accessibilityHint="選擇其他章節" selected onPress={openChapterPicker} /> : null}
             {references.map((reference, index) => {
@@ -583,7 +583,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.surface },
   surface: { flex: 1 },
   header: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2, backgroundColor: theme.colors.surface, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
-  rest: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.surface }, restTitle: { color: theme.colors.ink, fontSize: 20, lineHeight: 28, fontWeight: '800' }, restBody: { color: theme.colors.muted, fontSize: 16, lineHeight: 24, marginTop: 4 },
+  rest: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', paddingBottom: 30, backgroundColor: theme.colors.surface }, restTitle: { color: theme.colors.ink, fontSize: 20, lineHeight: 28, fontWeight: '800' }, restBody: { color: theme.colors.muted, fontSize: 16, lineHeight: 24, marginTop: 4 },
   dateRow: { minHeight: DATE_ROW, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: theme.spacing.xxs, paddingHorizontal: theme.spacing.xxs },
   dateTitle: { flexShrink: 1, color: theme.colors.ink, fontSize: 19, lineHeight: 26, fontWeight: '800', textAlign: 'center' },
   headerSide: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
@@ -594,12 +594,13 @@ const styles = StyleSheet.create({
   nextDateStep: { justifyContent: 'flex-end' },
   sideDateText: { color: theme.colors.primaryText, fontSize: 14, lineHeight: 20, fontWeight: '700' },
   chipsRow: { minHeight: CHIPS_ROW, paddingBottom: 6, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, paddingLeft: theme.spacing.sm, paddingRight: theme.spacing.xs },
+  chipsNone: { minHeight: 36, paddingBottom: 9 },
   chipsScroller: { flexGrow: 0, flexShrink: 1, minWidth: 0 }, chipsGap: { flex: 1 },
   chipsContent: { alignItems: 'center', gap: 4 },
   chipTouch: { minHeight: CHIPS_ROW - 6, justifyContent: 'center' },
-  chip: { height: 33, justifyContent: 'center', paddingHorizontal: 8, borderRadius: 17, borderWidth: theme.control.hairline, borderColor: theme.colors.border, backgroundColor: theme.colors.white },
+  chip: { height: 33, justifyContent: 'center', paddingHorizontal: 7, borderRadius: 17, borderWidth: theme.control.hairline, borderColor: theme.colors.border, backgroundColor: theme.colors.white },
   chipSelected: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primarySoft },
-  quizChip: { paddingLeft: theme.spacing.xs },
+  quizChip: {},
   chipDone: { borderColor: 'transparent', backgroundColor: `${theme.colors.primarySoft}70` }, chipCalls: { borderColor: theme.colors.primary, borderWidth: 1.8 },
   chipLeaf: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   chipText: { color: theme.colors.ink, fontSize: 14, lineHeight: 20, fontWeight: '700' },
@@ -621,12 +622,12 @@ const styles = StyleSheet.create({
   nextCardText: { color: theme.colors.white, fontSize: 17, lineHeight: 22, fontWeight: '700' },
   actionRow: { position: 'absolute', zIndex: 3, flexDirection: 'row', alignItems: 'center', gap: 11 },
   completionAction: { width: ACTION, height: ACTION, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: theme.spacing.sm, borderRadius: ACTION / 2, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.white, ...floating },
-  completionExpanded: { width: 'auto', paddingLeft: 14, paddingRight: 18 },
+  completionExpanded: { width: 'auto', paddingLeft: 11, paddingRight: 15, gap: 6 },
   completionActionComplete: { backgroundColor: theme.colors.primary },
   completionExpandedText: { color: theme.colors.primaryText, fontSize: 17, lineHeight: 20, fontWeight: '800' },
   leafAction: { width: ACTION, height: ACTION, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: theme.spacing.sm, borderRadius: ACTION / 2, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.white, ...floating },
   quizAction: { minWidth: ACTION, height: ACTION, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: ACTION / 2, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.white, ...floating },
-  quizExpanded: { paddingLeft: 12, paddingRight: 16 }, quizDone: { backgroundColor: theme.colors.primary, paddingHorizontal: 6 }, quizScore: { color: theme.colors.white, fontSize: 17, fontWeight: '800' },
+  quizExpanded: { paddingLeft: 11, paddingRight: 15 }, quizDone: { backgroundColor: theme.colors.primary, paddingHorizontal: 6 }, quizScore: { color: theme.colors.white, fontSize: 17, fontWeight: '800' },
   leafExpanded: { width: 'auto', paddingLeft: 14, paddingRight: 18 },
   leafDone: { backgroundColor: theme.colors.primary },
   leafExpandedText: { color: theme.colors.primaryText, fontSize: 16, lineHeight: 20, fontWeight: '800' },

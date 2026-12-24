@@ -51,6 +51,9 @@ const plugin = { name: 'qingmu', setup(build) {
     const waiting = pages.split(',').filter((name) => /^[\w-]+$/.test(name)), { spawn } = require('child_process');
     const shoot = (name) => new Promise((next) => { const run = spawn(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2', '--allow-file-access-from-files', '--virtual-time-budget=3000', `--user-data-dir=${path.join(work, `chrome-${name}`)}`, `--window-size=500,${arg('height', 844)}`, `--screenshot=${path.join(out, `${name}.png`)}`, `file:///${path.join(work, 'index.html').replace(/\\/g, '/')}#${name}`], { stdio: 'ignore', timeout: 60_000 }); run.on('exit', next); });
     await Promise.all([1, 2, 3, 4].map(async () => { for (let name = waiting.shift(); name; name = waiting.shift()) await shoot(name); }));
+    // Which code these are pictures of: approvedGate.ts reads it.
+    const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
+    fs.writeFileSync(path.join(out, 'drawn.json'), JSON.stringify({ tree: git('status', '--porcelain', '--', 'src', 'app') ? 'uncommitted' : git('rev-parse', 'HEAD:src') }));
     console.log(out);
     return;
   }

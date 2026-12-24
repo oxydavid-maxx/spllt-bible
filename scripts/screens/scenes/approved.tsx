@@ -98,7 +98,7 @@ const pages: Record<string, () => ReactNode> = {
   d13: () => <View style={frame}><Head /><OwnBranch view={points('2027-02')} onExport={nothing} /><Tabs on={2} /></View>,
   g11: () => <Points down />, g12: () => <Points press={['豐盛小組']} down />, g13: () => <Points press={['全教會']} down />,
   e2: () => <Friends />, e3: () => <View style={frame}><AddFriendPage client={{ createFriendQr: async () => ({ token: 'a'.repeat(43), expiresAt: Date.parse(`${today}T05:00:00Z`) }) } as never} notice={null} onBack={nothing} onScan={nothing} /><Tabs on={2} /></View>, e4: () => <View style={frame}><AddFriendPage client={{ createFriendQr: async () => ({ token: 'a'.repeat(43), expiresAt: Date.parse(`${today}T05:00:00Z`) }) } as never} notice="陳家安" onBack={nothing} onScan={nothing} /><Tabs on={2} /></View>,
-  e5: () => <View style={frame}><ScanPage onBack={nothing}><View style={{ height: 300, borderRadius: 20, backgroundColor: '#fff' }} /></ScanPage></View>, e6: () => <Friends added="b" />, e7: () => <Friends who="b" />,
+  e5: () => <View style={frame}><ScanPage onBack={nothing}><View style={{ flex: 1, borderRadius: 20, backgroundColor: '#fff' }} /></ScanPage></View>, e6: () => <Friends added="b" />, e7: () => <Friends who="b" />,
   e8: () => over(<Friends who="b" />, { title: '移除林以諾？', body: '你們會看不到對方的積分。', primary: '移除好友', danger: true, secondary: '取消' }),
   f2: () => <View style={frame}><AccountScreen /></View>, f3: () => <Wheel />, f4: () => <View style={frame}><ProfileScreen /></View>, f5: () => <Down><AccountScreen /></Down>,
 };

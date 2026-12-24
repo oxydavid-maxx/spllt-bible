@@ -2,7 +2,7 @@
 // (光佑 2026-12-24:「除非有技術、記憶體或速度的困難，不然我們應該是 exactly follow 我們的 plan」).
 //
 //   node scripts/screens/render.cjs --scene approved --today 2027-02-17 --pages <ids> --out <folder>
-//   then write <folder>/compared.json: { "tree": "<git rev-parse HEAD:src>", "pages": { "b2": { "result": "same" },
+//   then whoever compared them (not whoever built them) writes <folder>/compared.json: { "tree": "<git rev-parse HEAD:src>", "pages": { "b2": { "result": "same" },
 //     "d13": { "result": "different", "why": "memory", "what": "…", "told": "<where the maintainer was told>" } } }
 //
 // The folder also holds one picture for each page (<id>.png). It stays outside the repo; ota-update.ts reads it from
@@ -34,5 +34,7 @@ export function checkApproved(root: string, folder = process.env.QINGMU_COMPARED
   if (!folder || !existsSync(file)) return ['沒有並排比對的結果：先畫出每一頁、跟定案圖比，再設 QINGMU_COMPARED_DIR (scripts/screens/approvedGate.ts)'];
   const git = (...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
   if (git('status', '--porcelain', '--', 'src', 'app')) return ['src 或 app 還有沒 commit 的改動'];
+  const drawn = join(folder, 'drawn.json');
+  if (!existsSync(drawn) || (JSON.parse(readFileSync(drawn, 'utf8')) as Compared).tree !== git('rev-parse', 'HEAD:src')) return ['這些畫面不是這一版程式畫的：commit 以後重畫'];
   return approvedProblems(pages, JSON.parse(readFileSync(file, 'utf8')) as Compared, git('rev-parse', 'HEAD:src'), (page) => existsSync(join(folder, `${page}.png`)));
 }

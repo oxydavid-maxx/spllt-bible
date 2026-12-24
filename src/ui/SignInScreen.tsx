@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   icon: { width: 88, height: 88, borderRadius: 22, alignSelf: 'center' },
   title: { marginTop: theme.spacing.lg, textAlign: 'center', color: theme.colors.ink, fontSize: 26, lineHeight: 34, fontWeight: '800' },
   tagline: { marginTop: theme.spacing.xs, textAlign: 'center', color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
-  features: { marginTop: theme.spacing.xxl, marginBottom: 14, gap: theme.spacing.sm },
+  features: { marginTop: theme.spacing.xxl, marginBottom: 22, gap: theme.spacing.sm },
   feature: { flexDirection: 'row', gap: 14, alignItems: 'center', backgroundColor: theme.colors.surface, borderRadius: theme.radius.chip, paddingHorizontal: theme.spacing.md, paddingVertical: 10 },
   featureText: { flex: 1, color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   interrupted: { marginBottom: theme.spacing.sm, textAlign: 'center', color: theme.colors.accent, fontSize: theme.type.body.size, lineHeight: theme.type.body.line, fontWeight: '700' },

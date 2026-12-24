@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   note: { color: theme.colors.muted, fontSize: 16, textAlign: 'center', padding: theme.spacing.lg },
   retry: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: theme.spacing.xl, borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
   retryText: { color: theme.colors.white, fontSize: 16, fontWeight: '800' },
-  card: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, paddingVertical: theme.spacing.sm, paddingHorizontal: theme.spacing.md, gap: theme.spacing.xs },
+  card: { backgroundColor: theme.colors.surface, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
   total: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 7 }, totalLabel: { color: theme.colors.ink, fontSize: 15, fontWeight: '700' },
   totalValue: { flexShrink: 1, color: theme.colors.primaryText, fontSize: 34, lineHeight: 38, fontWeight: '800' }, totalUnit: { fontSize: 16 },
