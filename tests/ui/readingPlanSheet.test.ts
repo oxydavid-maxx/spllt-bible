@@ -220,4 +220,11 @@ it.each(['09', '11', '12'])('re-reads a known month after every date in that mon
   expect(boundary.getReadingDays).toHaveBeenCalledWith(`2026-${month}-01`, to);
   const first = canonicalReadingPlan.days.find(day => day.date.startsWith(`2026-${month}`))!;
   expect(row(first.date)).toBeDefined();
+
+});
+
+it('shows this year, and January with it in December', async () => {
+  const { planMonthShown } = await import('../../src/ui/ReadingPlanSheet');
+  expect(['2026-09', '2026-12', '2027-01', '2027-02'].map(planMonthShown('2026-12-24'))).toEqual([true, true, true, false]);
+  expect(['2026-12', '2027-01', '2027-12', '2028-01'].map(planMonthShown('2027-01-01'))).toEqual([false, true, true, false]);
 });

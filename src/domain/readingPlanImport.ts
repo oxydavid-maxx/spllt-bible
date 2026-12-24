@@ -78,20 +78,24 @@ const REVISED_DAYS: Record<string, number> = {
   '2026-10-16': 3,
 };
 
+export interface PlanCells { source: { file: string; sheet: string; sha256: string }; days: readonly PlanCellDay[] }
+
 /**
- * data/reading-plan-2026.json: September exactly as it has been in use, then the sheet from October on.
+ * data/reading-plan-2026.json: September exactly as it has been in use, then the sheet from October on, then the
+ * whole of 2027 from the next sheet (光佑 2026-12-24); the file keeps its name because the OTA gate and tests read it.
  * The plan id stays church-2026-09 because completions and progress are keyed by it;
  * it names the plan that started in September. The sheet's January to August predate the app and are
  * left out, so they cannot show up as books the church read together.
  */
 export function buildReadingPlan2026(
   september: { plan_id: string; timezone: string; days: PlanFileDay[] },
-  cells: { source: { file: string; sheet: string; sha256: string }; days: readonly PlanCellDay[] },
+  cells: PlanCells,
+  next: PlanCells,
 ): PlanFile {
   return {
     plan_id: september.plan_id,
     timezone: september.timezone,
-    source: `2026-09: data/september-2026.json; from 2026-10: ${cells.source.file} (${cells.source.sheet}) sha256 ${cells.source.sha256}`,
+    source: `2026-09: data/september-2026.json; from 2026-10: ${cells.source.file} (${cells.source.sheet}) sha256 ${cells.source.sha256}; from 2027-01: ${next.source.file} (${next.source.sheet}) sha256 ${next.source.sha256}`,
     days: [
       ...september.days.map(({ date, source_rows, references }) => ({ date, source_rows, references })),
       ...planDaysFromCells(cells.days.filter((day) => day.date > '2026-09-30')).map((day) => {
@@ -99,6 +103,7 @@ export function buildReadingPlan2026(
         // No explanation is shown to members for a revised day (2026-09-30).
         return revision ? { ...day, revision } : day;
       }),
+      ...planDaysFromCells(next.days),
     ],
   };
 }

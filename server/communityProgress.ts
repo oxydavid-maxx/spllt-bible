@@ -113,7 +113,9 @@ function chooseCurrentBook(days: PlannedDay[], today: string): string | null {
   return chosen;
 }
 
-function buildBookGoal(db: DatabaseSync, days: PlannedDay[], today: string): CommunityBookGoal | null {
+/** This year's plan alone: the same book comes round again the next year, and a goal is one reading of it. */
+function buildBookGoal(db: DatabaseSync, allDays: PlannedDay[], today: string): CommunityBookGoal | null {
+  const days = allDays.filter((day) => day.taskDate.slice(0, 4) === today.slice(0, 4));
   const book = chooseCurrentBook(days, today);
   if (!book) return null;
 

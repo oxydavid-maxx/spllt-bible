@@ -65,7 +65,7 @@ export function loadReadingPlan(raw: unknown): ReadingPlan {
 
 export const canonicalSeptemberPlan = loadSeptemberPlan(septemberCalendar);
 
-/** The plan the app and server run on: September, then the church sheet through 12/31 (data/reading-plan-2026.json). */
+/** The plan the app and server run on: September, then the church sheets through 2027-12-31 (data/reading-plan-2026.json). */
 export const canonicalReadingPlan = loadReadingPlan(readingPlan2026);
 
 export function getReadingDay(plan: ReadingPlan, date: string): ReadingDay | undefined {

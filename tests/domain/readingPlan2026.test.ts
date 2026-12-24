@@ -14,6 +14,7 @@ import { getScheduledReading } from '../../src/ui/readingSession';
 
 const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const cells = read('data/source/2026-reading-plan-cells.json') as { source: { file: string; sheet: string; sha256: string }; days: PlanCellDay[] };
+const next = read('data/source/2027-reading-plan-cells.json') as typeof cells;
 const september = read('data/september-2026.json') as { plan_id: string; timezone: string; days: Array<{ date: string; source_rows: string[]; references: string[] }> };
 const pairs = (days: ReadonlyArray<{ date: string; references: readonly string[] }>) => days.map((day) => [day.date, day.references]);
 
@@ -38,17 +39,33 @@ describe('the 2026 plan from the church sheet', () => {
 
   it('schedules every Monday to Saturday from 9/1 to 12/31, keeping September and its plan id', () => {
     const plan = canonicalReadingPlan;
-    expect(read('data/reading-plan-2026.json')).toEqual(buildReadingPlan2026(september, cells));
+    expect(read('data/reading-plan-2026.json')).toEqual(buildReadingPlan2026(september, cells, next));
     expect(plan.planId).toBe('church-2026-09');
     expect(pairs(plan.days.filter((day) => day.date.startsWith('2026-09-')))).toEqual(pairs(september.days));
-    expect(plan.days).toHaveLength(105);
+    expect(plan.days.filter((day) => day.date < '2027')).toHaveLength(105);
     expect(plan.days.filter((day) => new Date(`${day.date}T12:00:00Z`).getUTCDay() === 0)).toEqual([]);
     expect(plan.days.find((day) => day.date === '2026-10-01')?.references).toEqual(['PSA.107', 'PSA.108']);
     expect(plan.days.find((day) => day.date === '2026-10-03')?.references).toEqual(['JAS.1', 'PSA.110']);
     expect(plan.days.find((day) => day.date === '2026-12-31')?.references).toEqual(['REV.21', 'REV.22']);
     expect(getInitialReadingDate(plan, '2026-10-01')).toBe('2026-10-01');
     expect(getInitialReadingDate(plan, '2026-10-04')).toBe('2026-10-04');
-    expect(getInitialReadingDate(plan, '2027-01-02')).toBe('2026-12-31');
+    expect(getInitialReadingDate(plan, '2027-01-02')).toBe('2027-01-02');
+    expect(getInitialReadingDate(plan, '2028-01-02')).toBe('2027-12-31');
+  });
+
+  it('goes on through 2027 without a gap, one reading a day from Monday to Saturday (光佑 2026-12-24)', () => {
+    const days = canonicalReadingPlan.days.filter((day) => day.date.startsWith('2027'));
+    expect(next.days).toHaveLength(365);
+    expect(days).toHaveLength(313);
+    expect(days.filter((day) => new Date(`${day.date}T12:00:00Z`).getUTCDay() === 0)).toEqual([]);
+    const on = (date: string) => days.find((day) => day.date === date)?.references;
+    expect(on('2027-01-01')).toEqual(['GEN.1', 'GEN.2']);
+    expect(on('2027-01-12')).toEqual(['GEN.19']);
+    expect(on('2027-12-31')).toEqual(['2PE.1', '2PE.2', '2PE.3']);
+    // Every book it reads is read from its first chapter on, with none skipped.
+    const chapters = new Map<string, number[]>();
+    for (const reference of days.flatMap((day) => day.references)) { const [book, chapter] = reference.split('.'); chapters.set(book, [...(chapters.get(book) ?? []), Number(chapter)]); }
+    for (const [book, read] of chapters) if (book !== 'PSA') expect([book, read]).toEqual([book, read.map((_, index) => index + 1)]);
   });
 
   // 2026-10-16: the pastor's 靈修 read Psalm 119:89-176 on 10/15 and 119:1-88 on 10/16, the sheet's order.
@@ -91,7 +108,7 @@ describe('a server that was seeded with September only', () => {
     const db = createDatabase({ filename, members });
     try {
       const rows = db.db.prepare('SELECT * FROM reading_days ORDER BY task_date').all() as Array<{ task_date: string }>;
-      expect(rows).toHaveLength(105);
+      expect(rows.filter((row) => row.task_date < '2027')).toHaveLength(105);
       expect(rows.filter((row) => row.task_date.startsWith('2026-09-'))).toEqual(septemberRows);
 
       const api = createApiHandler({ db, fixtureToken: 'test-token', now: () => new Date('2026-10-01T04:00:00.000Z'), scheduleDates: canonicalReadingPlan.dates });

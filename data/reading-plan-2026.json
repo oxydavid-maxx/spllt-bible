@@ -1,7 +1,7 @@
 {
   "plan_id": "church-2026-09",
   "timezone": "Asia/Taipei",
-  "source": "2026-09: data/september-2026.json; from 2026-10: 2026讀經計劃_Vr.xlsx (讀經規劃-by月) sha256 40c1d06d1b7851f1258c12bcbaa55142f07a5a3daf74a4770fa90f376536d105",
+  "source": "2026-09: data/september-2026.json; from 2026-10: 2026讀經計劃_Vr.xlsx (讀經規劃-by月) sha256 40c1d06d1b7851f1258c12bcbaa55142f07a5a3daf74a4770fa90f376536d105; from 2027-01: 27-28 讀經計劃.xlsx (2027讀經) sha256 cc14231e336c53e28270b84ced8097365bd49fca09ceec9a4d3b04d6f004427b",
   "days": [
     {
       "date": "2026-09-01",
@@ -1219,6 +1219,3102 @@
       "references": [
         "REV.21",
         "REV.22"
+      ]
+    },
+    {
+      "date": "2027-01-01",
+      "source_rows": [
+        "創1-2章"
+      ],
+      "references": [
+        "GEN.1",
+        "GEN.2"
+      ]
+    },
+    {
+      "date": "2027-01-02",
+      "source_rows": [
+        "創3-4章"
+      ],
+      "references": [
+        "GEN.3",
+        "GEN.4"
+      ]
+    },
+    {
+      "date": "2027-01-04",
+      "source_rows": [
+        "創5-6章"
+      ],
+      "references": [
+        "GEN.5",
+        "GEN.6"
+      ]
+    },
+    {
+      "date": "2027-01-05",
+      "source_rows": [
+        "創7-8章"
+      ],
+      "references": [
+        "GEN.7",
+        "GEN.8"
+      ]
+    },
+    {
+      "date": "2027-01-06",
+      "source_rows": [
+        "創9-10章"
+      ],
+      "references": [
+        "GEN.9",
+        "GEN.10"
+      ]
+    },
+    {
+      "date": "2027-01-07",
+      "source_rows": [
+        "創11-12章"
+      ],
+      "references": [
+        "GEN.11",
+        "GEN.12"
+      ]
+    },
+    {
+      "date": "2027-01-08",
+      "source_rows": [
+        "創13-14章"
+      ],
+      "references": [
+        "GEN.13",
+        "GEN.14"
+      ]
+    },
+    {
+      "date": "2027-01-09",
+      "source_rows": [
+        "創15-16章"
+      ],
+      "references": [
+        "GEN.15",
+        "GEN.16"
+      ]
+    },
+    {
+      "date": "2027-01-11",
+      "source_rows": [
+        "創17-18章"
+      ],
+      "references": [
+        "GEN.17",
+        "GEN.18"
+      ]
+    },
+    {
+      "date": "2027-01-12",
+      "source_rows": [
+        "創19章"
+      ],
+      "references": [
+        "GEN.19"
+      ]
+    },
+    {
+      "date": "2027-01-13",
+      "source_rows": [
+        "創20-21章"
+      ],
+      "references": [
+        "GEN.20",
+        "GEN.21"
+      ]
+    },
+    {
+      "date": "2027-01-14",
+      "source_rows": [
+        "創22-23章"
+      ],
+      "references": [
+        "GEN.22",
+        "GEN.23"
+      ]
+    },
+    {
+      "date": "2027-01-15",
+      "source_rows": [
+        "創24章"
+      ],
+      "references": [
+        "GEN.24"
+      ]
+    },
+    {
+      "date": "2027-01-16",
+      "source_rows": [
+        "創25-26章"
+      ],
+      "references": [
+        "GEN.25",
+        "GEN.26"
+      ]
+    },
+    {
+      "date": "2027-01-18",
+      "source_rows": [
+        "創27章"
+      ],
+      "references": [
+        "GEN.27"
+      ]
+    },
+    {
+      "date": "2027-01-19",
+      "source_rows": [
+        "創28-29章"
+      ],
+      "references": [
+        "GEN.28",
+        "GEN.29"
+      ]
+    },
+    {
+      "date": "2027-01-20",
+      "source_rows": [
+        "創30章"
+      ],
+      "references": [
+        "GEN.30"
+      ]
+    },
+    {
+      "date": "2027-01-21",
+      "source_rows": [
+        "創31章"
+      ],
+      "references": [
+        "GEN.31"
+      ]
+    },
+    {
+      "date": "2027-01-22",
+      "source_rows": [
+        "創32-33章"
+      ],
+      "references": [
+        "GEN.32",
+        "GEN.33"
+      ]
+    },
+    {
+      "date": "2027-01-23",
+      "source_rows": [
+        "創34-35章"
+      ],
+      "references": [
+        "GEN.34",
+        "GEN.35"
+      ]
+    },
+    {
+      "date": "2027-01-25",
+      "source_rows": [
+        "創36章"
+      ],
+      "references": [
+        "GEN.36"
+      ]
+    },
+    {
+      "date": "2027-01-26",
+      "source_rows": [
+        "創37-38章"
+      ],
+      "references": [
+        "GEN.37",
+        "GEN.38"
+      ]
+    },
+    {
+      "date": "2027-01-27",
+      "source_rows": [
+        "創39-40章"
+      ],
+      "references": [
+        "GEN.39",
+        "GEN.40"
+      ]
+    },
+    {
+      "date": "2027-01-28",
+      "source_rows": [
+        "創41章"
+      ],
+      "references": [
+        "GEN.41"
+      ]
+    },
+    {
+      "date": "2027-01-29",
+      "source_rows": [
+        "創42章"
+      ],
+      "references": [
+        "GEN.42"
+      ]
+    },
+    {
+      "date": "2027-01-30",
+      "source_rows": [
+        "創43-44章"
+      ],
+      "references": [
+        "GEN.43",
+        "GEN.44"
+      ]
+    },
+    {
+      "date": "2027-02-01",
+      "source_rows": [
+        "創45-46章"
+      ],
+      "references": [
+        "GEN.45",
+        "GEN.46"
+      ]
+    },
+    {
+      "date": "2027-02-02",
+      "source_rows": [
+        "創47-48章"
+      ],
+      "references": [
+        "GEN.47",
+        "GEN.48"
+      ]
+    },
+    {
+      "date": "2027-02-03",
+      "source_rows": [
+        "創49-50章"
+      ],
+      "references": [
+        "GEN.49",
+        "GEN.50"
+      ]
+    },
+    {
+      "date": "2027-02-04",
+      "source_rows": [
+        "詩1-3篇"
+      ],
+      "references": [
+        "PSA.1",
+        "PSA.2",
+        "PSA.3"
+      ]
+    },
+    {
+      "date": "2027-02-05",
+      "source_rows": [
+        "詩4-6篇"
+      ],
+      "references": [
+        "PSA.4",
+        "PSA.5",
+        "PSA.6"
+      ]
+    },
+    {
+      "date": "2027-02-06",
+      "source_rows": [
+        "詩7-8篇"
+      ],
+      "references": [
+        "PSA.7",
+        "PSA.8"
+      ]
+    },
+    {
+      "date": "2027-02-08",
+      "source_rows": [
+        "詩9-10篇"
+      ],
+      "references": [
+        "PSA.9",
+        "PSA.10"
+      ]
+    },
+    {
+      "date": "2027-02-09",
+      "source_rows": [
+        "詩11-13篇"
+      ],
+      "references": [
+        "PSA.11",
+        "PSA.12",
+        "PSA.13"
+      ]
+    },
+    {
+      "date": "2027-02-10",
+      "source_rows": [
+        "詩14-16篇"
+      ],
+      "references": [
+        "PSA.14",
+        "PSA.15",
+        "PSA.16"
+      ]
+    },
+    {
+      "date": "2027-02-11",
+      "source_rows": [
+        "詩17-18篇"
+      ],
+      "references": [
+        "PSA.17",
+        "PSA.18"
+      ]
+    },
+    {
+      "date": "2027-02-12",
+      "source_rows": [
+        "詩19-20篇"
+      ],
+      "references": [
+        "PSA.19",
+        "PSA.20"
+      ]
+    },
+    {
+      "date": "2027-02-13",
+      "source_rows": [
+        "詩21-22篇"
+      ],
+      "references": [
+        "PSA.21",
+        "PSA.22"
+      ]
+    },
+    {
+      "date": "2027-02-15",
+      "source_rows": [
+        "詩23-25篇"
+      ],
+      "references": [
+        "PSA.23",
+        "PSA.24",
+        "PSA.25"
+      ]
+    },
+    {
+      "date": "2027-02-16",
+      "source_rows": [
+        "詩26-27篇"
+      ],
+      "references": [
+        "PSA.26",
+        "PSA.27"
+      ]
+    },
+    {
+      "date": "2027-02-17",
+      "source_rows": [
+        "詩28-30篇"
+      ],
+      "references": [
+        "PSA.28",
+        "PSA.29",
+        "PSA.30"
+      ]
+    },
+    {
+      "date": "2027-02-18",
+      "source_rows": [
+        "詩31-32篇"
+      ],
+      "references": [
+        "PSA.31",
+        "PSA.32"
+      ]
+    },
+    {
+      "date": "2027-02-19",
+      "source_rows": [
+        "詩33-34篇"
+      ],
+      "references": [
+        "PSA.33",
+        "PSA.34"
+      ]
+    },
+    {
+      "date": "2027-02-20",
+      "source_rows": [
+        "詩35-36篇"
+      ],
+      "references": [
+        "PSA.35",
+        "PSA.36"
+      ]
+    },
+    {
+      "date": "2027-02-22",
+      "source_rows": [
+        "詩37篇"
+      ],
+      "references": [
+        "PSA.37"
+      ]
+    },
+    {
+      "date": "2027-02-23",
+      "source_rows": [
+        "詩38-39篇"
+      ],
+      "references": [
+        "PSA.38",
+        "PSA.39"
+      ]
+    },
+    {
+      "date": "2027-02-24",
+      "source_rows": [
+        "詩40-41篇"
+      ],
+      "references": [
+        "PSA.40",
+        "PSA.41"
+      ]
+    },
+    {
+      "date": "2027-02-25",
+      "source_rows": [
+        "太1-2章"
+      ],
+      "references": [
+        "MAT.1",
+        "MAT.2"
+      ]
+    },
+    {
+      "date": "2027-02-26",
+      "source_rows": [
+        "太3-4章"
+      ],
+      "references": [
+        "MAT.3",
+        "MAT.4"
+      ]
+    },
+    {
+      "date": "2027-02-27",
+      "source_rows": [
+        "太5章"
+      ],
+      "references": [
+        "MAT.5"
+      ]
+    },
+    {
+      "date": "2027-03-01",
+      "source_rows": [
+        "太6-7章"
+      ],
+      "references": [
+        "MAT.6",
+        "MAT.7"
+      ]
+    },
+    {
+      "date": "2027-03-02",
+      "source_rows": [
+        "太8-9章"
+      ],
+      "references": [
+        "MAT.8",
+        "MAT.9"
+      ]
+    },
+    {
+      "date": "2027-03-03",
+      "source_rows": [
+        "太10-11章"
+      ],
+      "references": [
+        "MAT.10",
+        "MAT.11"
+      ]
+    },
+    {
+      "date": "2027-03-04",
+      "source_rows": [
+        "太12章"
+      ],
+      "references": [
+        "MAT.12"
+      ]
+    },
+    {
+      "date": "2027-03-05",
+      "source_rows": [
+        "太13章"
+      ],
+      "references": [
+        "MAT.13"
+      ]
+    },
+    {
+      "date": "2027-03-06",
+      "source_rows": [
+        "太14-15章"
+      ],
+      "references": [
+        "MAT.14",
+        "MAT.15"
+      ]
+    },
+    {
+      "date": "2027-03-08",
+      "source_rows": [
+        "太16-17章"
+      ],
+      "references": [
+        "MAT.16",
+        "MAT.17"
+      ]
+    },
+    {
+      "date": "2027-03-09",
+      "source_rows": [
+        "太18-19章"
+      ],
+      "references": [
+        "MAT.18",
+        "MAT.19"
+      ]
+    },
+    {
+      "date": "2027-03-10",
+      "source_rows": [
+        "太20-21章"
+      ],
+      "references": [
+        "MAT.20",
+        "MAT.21"
+      ]
+    },
+    {
+      "date": "2027-03-11",
+      "source_rows": [
+        "太22章"
+      ],
+      "references": [
+        "MAT.22"
+      ]
+    },
+    {
+      "date": "2027-03-12",
+      "source_rows": [
+        "太23章"
+      ],
+      "references": [
+        "MAT.23"
+      ]
+    },
+    {
+      "date": "2027-03-13",
+      "source_rows": [
+        "太24章"
+      ],
+      "references": [
+        "MAT.24"
+      ]
+    },
+    {
+      "date": "2027-03-15",
+      "source_rows": [
+        "太25章"
+      ],
+      "references": [
+        "MAT.25"
+      ]
+    },
+    {
+      "date": "2027-03-16",
+      "source_rows": [
+        "太26章"
+      ],
+      "references": [
+        "MAT.26"
+      ]
+    },
+    {
+      "date": "2027-03-17",
+      "source_rows": [
+        "太27-28章"
+      ],
+      "references": [
+        "MAT.27",
+        "MAT.28"
+      ]
+    },
+    {
+      "date": "2027-03-18",
+      "source_rows": [
+        "耶1-2章"
+      ],
+      "references": [
+        "JER.1",
+        "JER.2"
+      ]
+    },
+    {
+      "date": "2027-03-19",
+      "source_rows": [
+        "耶3-4章"
+      ],
+      "references": [
+        "JER.3",
+        "JER.4"
+      ]
+    },
+    {
+      "date": "2027-03-20",
+      "source_rows": [
+        "耶5-6章"
+      ],
+      "references": [
+        "JER.5",
+        "JER.6"
+      ]
+    },
+    {
+      "date": "2027-03-22",
+      "source_rows": [
+        "耶7-8章"
+      ],
+      "references": [
+        "JER.7",
+        "JER.8"
+      ]
+    },
+    {
+      "date": "2027-03-23",
+      "source_rows": [
+        "耶9-10章"
+      ],
+      "references": [
+        "JER.9",
+        "JER.10"
+      ]
+    },
+    {
+      "date": "2027-03-24",
+      "source_rows": [
+        "耶11-12章"
+      ],
+      "references": [
+        "JER.11",
+        "JER.12"
+      ]
+    },
+    {
+      "date": "2027-03-25",
+      "source_rows": [
+        "耶13-14章"
+      ],
+      "references": [
+        "JER.13",
+        "JER.14"
+      ]
+    },
+    {
+      "date": "2027-03-26",
+      "source_rows": [
+        "耶15-16章"
+      ],
+      "references": [
+        "JER.15",
+        "JER.16"
+      ]
+    },
+    {
+      "date": "2027-03-27",
+      "source_rows": [
+        "耶17-18章"
+      ],
+      "references": [
+        "JER.17",
+        "JER.18"
+      ]
+    },
+    {
+      "date": "2027-03-29",
+      "source_rows": [
+        "耶19-20章"
+      ],
+      "references": [
+        "JER.19",
+        "JER.20"
+      ]
+    },
+    {
+      "date": "2027-03-30",
+      "source_rows": [
+        "耶21-22章"
+      ],
+      "references": [
+        "JER.21",
+        "JER.22"
+      ]
+    },
+    {
+      "date": "2027-03-31",
+      "source_rows": [
+        "耶23-24章"
+      ],
+      "references": [
+        "JER.23",
+        "JER.24"
+      ]
+    },
+    {
+      "date": "2027-04-01",
+      "source_rows": [
+        "耶25-26章"
+      ],
+      "references": [
+        "JER.25",
+        "JER.26"
+      ]
+    },
+    {
+      "date": "2027-04-02",
+      "source_rows": [
+        "耶27-28章"
+      ],
+      "references": [
+        "JER.27",
+        "JER.28"
+      ]
+    },
+    {
+      "date": "2027-04-03",
+      "source_rows": [
+        "耶29-30章"
+      ],
+      "references": [
+        "JER.29",
+        "JER.30"
+      ]
+    },
+    {
+      "date": "2027-04-05",
+      "source_rows": [
+        "耶31章"
+      ],
+      "references": [
+        "JER.31"
+      ]
+    },
+    {
+      "date": "2027-04-06",
+      "source_rows": [
+        "耶32章"
+      ],
+      "references": [
+        "JER.32"
+      ]
+    },
+    {
+      "date": "2027-04-07",
+      "source_rows": [
+        "耶33-34章"
+      ],
+      "references": [
+        "JER.33",
+        "JER.34"
+      ]
+    },
+    {
+      "date": "2027-04-08",
+      "source_rows": [
+        "耶35-36章"
+      ],
+      "references": [
+        "JER.35",
+        "JER.36"
+      ]
+    },
+    {
+      "date": "2027-04-09",
+      "source_rows": [
+        "耶37-38章"
+      ],
+      "references": [
+        "JER.37",
+        "JER.38"
+      ]
+    },
+    {
+      "date": "2027-04-10",
+      "source_rows": [
+        "耶39-40章"
+      ],
+      "references": [
+        "JER.39",
+        "JER.40"
+      ]
+    },
+    {
+      "date": "2027-04-12",
+      "source_rows": [
+        "耶41-42章"
+      ],
+      "references": [
+        "JER.41",
+        "JER.42"
+      ]
+    },
+    {
+      "date": "2027-04-13",
+      "source_rows": [
+        "耶43-44章"
+      ],
+      "references": [
+        "JER.43",
+        "JER.44"
+      ]
+    },
+    {
+      "date": "2027-04-14",
+      "source_rows": [
+        "耶45-47章"
+      ],
+      "references": [
+        "JER.45",
+        "JER.46",
+        "JER.47"
+      ]
+    },
+    {
+      "date": "2027-04-15",
+      "source_rows": [
+        "耶48章"
+      ],
+      "references": [
+        "JER.48"
+      ]
+    },
+    {
+      "date": "2027-04-16",
+      "source_rows": [
+        "耶49章"
+      ],
+      "references": [
+        "JER.49"
+      ]
+    },
+    {
+      "date": "2027-04-17",
+      "source_rows": [
+        "耶50章"
+      ],
+      "references": [
+        "JER.50"
+      ]
+    },
+    {
+      "date": "2027-04-19",
+      "source_rows": [
+        "耶51章"
+      ],
+      "references": [
+        "JER.51"
+      ]
+    },
+    {
+      "date": "2027-04-20",
+      "source_rows": [
+        "耶52章"
+      ],
+      "references": [
+        "JER.52"
+      ]
+    },
+    {
+      "date": "2027-04-21",
+      "source_rows": [
+        "出1-2章"
+      ],
+      "references": [
+        "EXO.1",
+        "EXO.2"
+      ]
+    },
+    {
+      "date": "2027-04-22",
+      "source_rows": [
+        "出3-4章"
+      ],
+      "references": [
+        "EXO.3",
+        "EXO.4"
+      ]
+    },
+    {
+      "date": "2027-04-23",
+      "source_rows": [
+        "出5-6章"
+      ],
+      "references": [
+        "EXO.5",
+        "EXO.6"
+      ]
+    },
+    {
+      "date": "2027-04-24",
+      "source_rows": [
+        "出7-8章"
+      ],
+      "references": [
+        "EXO.7",
+        "EXO.8"
+      ]
+    },
+    {
+      "date": "2027-04-26",
+      "source_rows": [
+        "出9章"
+      ],
+      "references": [
+        "EXO.9"
+      ]
+    },
+    {
+      "date": "2027-04-27",
+      "source_rows": [
+        "出10-11章"
+      ],
+      "references": [
+        "EXO.10",
+        "EXO.11"
+      ]
+    },
+    {
+      "date": "2027-04-28",
+      "source_rows": [
+        "出12章"
+      ],
+      "references": [
+        "EXO.12"
+      ]
+    },
+    {
+      "date": "2027-04-29",
+      "source_rows": [
+        "出13-14章"
+      ],
+      "references": [
+        "EXO.13",
+        "EXO.14"
+      ]
+    },
+    {
+      "date": "2027-04-30",
+      "source_rows": [
+        "出15-16章"
+      ],
+      "references": [
+        "EXO.15",
+        "EXO.16"
+      ]
+    },
+    {
+      "date": "2027-05-01",
+      "source_rows": [
+        "出17-18章"
+      ],
+      "references": [
+        "EXO.17",
+        "EXO.18"
+      ]
+    },
+    {
+      "date": "2027-05-03",
+      "source_rows": [
+        "出19-20章"
+      ],
+      "references": [
+        "EXO.19",
+        "EXO.20"
+      ]
+    },
+    {
+      "date": "2027-05-04",
+      "source_rows": [
+        "出21-22章"
+      ],
+      "references": [
+        "EXO.21",
+        "EXO.22"
+      ]
+    },
+    {
+      "date": "2027-05-05",
+      "source_rows": [
+        "出23-24章"
+      ],
+      "references": [
+        "EXO.23",
+        "EXO.24"
+      ]
+    },
+    {
+      "date": "2027-05-06",
+      "source_rows": [
+        "出25章"
+      ],
+      "references": [
+        "EXO.25"
+      ]
+    },
+    {
+      "date": "2027-05-07",
+      "source_rows": [
+        "出26-27章"
+      ],
+      "references": [
+        "EXO.26",
+        "EXO.27"
+      ]
+    },
+    {
+      "date": "2027-05-08",
+      "source_rows": [
+        "出28章"
+      ],
+      "references": [
+        "EXO.28"
+      ]
+    },
+    {
+      "date": "2027-05-10",
+      "source_rows": [
+        "出29章"
+      ],
+      "references": [
+        "EXO.29"
+      ]
+    },
+    {
+      "date": "2027-05-11",
+      "source_rows": [
+        "出30章"
+      ],
+      "references": [
+        "EXO.30"
+      ]
+    },
+    {
+      "date": "2027-05-12",
+      "source_rows": [
+        "出31-32章"
+      ],
+      "references": [
+        "EXO.31",
+        "EXO.32"
+      ]
+    },
+    {
+      "date": "2027-05-13",
+      "source_rows": [
+        "出33-34章"
+      ],
+      "references": [
+        "EXO.33",
+        "EXO.34"
+      ]
+    },
+    {
+      "date": "2027-05-14",
+      "source_rows": [
+        "出35章"
+      ],
+      "references": [
+        "EXO.35"
+      ]
+    },
+    {
+      "date": "2027-05-15",
+      "source_rows": [
+        "出36章"
+      ],
+      "references": [
+        "EXO.36"
+      ]
+    },
+    {
+      "date": "2027-05-17",
+      "source_rows": [
+        "出37-38章"
+      ],
+      "references": [
+        "EXO.37",
+        "EXO.38"
+      ]
+    },
+    {
+      "date": "2027-05-18",
+      "source_rows": [
+        "出39章"
+      ],
+      "references": [
+        "EXO.39"
+      ]
+    },
+    {
+      "date": "2027-05-19",
+      "source_rows": [
+        "出40章"
+      ],
+      "references": [
+        "EXO.40"
+      ]
+    },
+    {
+      "date": "2027-05-20",
+      "source_rows": [
+        "伯1-2章"
+      ],
+      "references": [
+        "JOB.1",
+        "JOB.2"
+      ]
+    },
+    {
+      "date": "2027-05-21",
+      "source_rows": [
+        "伯3-4章"
+      ],
+      "references": [
+        "JOB.3",
+        "JOB.4"
+      ]
+    },
+    {
+      "date": "2027-05-22",
+      "source_rows": [
+        "伯5-6章"
+      ],
+      "references": [
+        "JOB.5",
+        "JOB.6"
+      ]
+    },
+    {
+      "date": "2027-05-24",
+      "source_rows": [
+        "伯7-8章"
+      ],
+      "references": [
+        "JOB.7",
+        "JOB.8"
+      ]
+    },
+    {
+      "date": "2027-05-25",
+      "source_rows": [
+        "伯9-10章"
+      ],
+      "references": [
+        "JOB.9",
+        "JOB.10"
+      ]
+    },
+    {
+      "date": "2027-05-26",
+      "source_rows": [
+        "伯11-12章"
+      ],
+      "references": [
+        "JOB.11",
+        "JOB.12"
+      ]
+    },
+    {
+      "date": "2027-05-27",
+      "source_rows": [
+        "伯13-14章"
+      ],
+      "references": [
+        "JOB.13",
+        "JOB.14"
+      ]
+    },
+    {
+      "date": "2027-05-28",
+      "source_rows": [
+        "伯15-16章"
+      ],
+      "references": [
+        "JOB.15",
+        "JOB.16"
+      ]
+    },
+    {
+      "date": "2027-05-29",
+      "source_rows": [
+        "伯17-18章"
+      ],
+      "references": [
+        "JOB.17",
+        "JOB.18"
+      ]
+    },
+    {
+      "date": "2027-05-31",
+      "source_rows": [
+        "伯19-20章"
+      ],
+      "references": [
+        "JOB.19",
+        "JOB.20"
+      ]
+    },
+    {
+      "date": "2027-06-01",
+      "source_rows": [
+        "伯21-22章"
+      ],
+      "references": [
+        "JOB.21",
+        "JOB.22"
+      ]
+    },
+    {
+      "date": "2027-06-02",
+      "source_rows": [
+        "伯23-24章"
+      ],
+      "references": [
+        "JOB.23",
+        "JOB.24"
+      ]
+    },
+    {
+      "date": "2027-06-03",
+      "source_rows": [
+        "伯25-26章"
+      ],
+      "references": [
+        "JOB.25",
+        "JOB.26"
+      ]
+    },
+    {
+      "date": "2027-06-04",
+      "source_rows": [
+        "伯27-28章"
+      ],
+      "references": [
+        "JOB.27",
+        "JOB.28"
+      ]
+    },
+    {
+      "date": "2027-06-05",
+      "source_rows": [
+        "伯29-30章"
+      ],
+      "references": [
+        "JOB.29",
+        "JOB.30"
+      ]
+    },
+    {
+      "date": "2027-06-07",
+      "source_rows": [
+        "伯31-32章"
+      ],
+      "references": [
+        "JOB.31",
+        "JOB.32"
+      ]
+    },
+    {
+      "date": "2027-06-08",
+      "source_rows": [
+        "伯33-34章"
+      ],
+      "references": [
+        "JOB.33",
+        "JOB.34"
+      ]
+    },
+    {
+      "date": "2027-06-09",
+      "source_rows": [
+        "伯35-36章"
+      ],
+      "references": [
+        "JOB.35",
+        "JOB.36"
+      ]
+    },
+    {
+      "date": "2027-06-10",
+      "source_rows": [
+        "伯37-38章"
+      ],
+      "references": [
+        "JOB.37",
+        "JOB.38"
+      ]
+    },
+    {
+      "date": "2027-06-11",
+      "source_rows": [
+        "伯39-40章"
+      ],
+      "references": [
+        "JOB.39",
+        "JOB.40"
+      ]
+    },
+    {
+      "date": "2027-06-12",
+      "source_rows": [
+        "伯41-42章"
+      ],
+      "references": [
+        "JOB.41",
+        "JOB.42"
+      ]
+    },
+    {
+      "date": "2027-06-14",
+      "source_rows": [
+        "哀1-2章"
+      ],
+      "references": [
+        "LAM.1",
+        "LAM.2"
+      ]
+    },
+    {
+      "date": "2027-06-15",
+      "source_rows": [
+        "哀3章"
+      ],
+      "references": [
+        "LAM.3"
+      ]
+    },
+    {
+      "date": "2027-06-16",
+      "source_rows": [
+        "哀4-5章"
+      ],
+      "references": [
+        "LAM.4",
+        "LAM.5"
+      ]
+    },
+    {
+      "date": "2027-06-17",
+      "source_rows": [
+        "但1-2章"
+      ],
+      "references": [
+        "DAN.1",
+        "DAN.2"
+      ]
+    },
+    {
+      "date": "2027-06-18",
+      "source_rows": [
+        "但3-4章"
+      ],
+      "references": [
+        "DAN.3",
+        "DAN.4"
+      ]
+    },
+    {
+      "date": "2027-06-19",
+      "source_rows": [
+        "但5-6章"
+      ],
+      "references": [
+        "DAN.5",
+        "DAN.6"
+      ]
+    },
+    {
+      "date": "2027-06-21",
+      "source_rows": [
+        "但7-8章"
+      ],
+      "references": [
+        "DAN.7",
+        "DAN.8"
+      ]
+    },
+    {
+      "date": "2027-06-22",
+      "source_rows": [
+        "但9-10章"
+      ],
+      "references": [
+        "DAN.9",
+        "DAN.10"
+      ]
+    },
+    {
+      "date": "2027-06-23",
+      "source_rows": [
+        "但11-12章"
+      ],
+      "references": [
+        "DAN.11",
+        "DAN.12"
+      ]
+    },
+    {
+      "date": "2027-06-24",
+      "source_rows": [
+        "羅1-2章"
+      ],
+      "references": [
+        "ROM.1",
+        "ROM.2"
+      ]
+    },
+    {
+      "date": "2027-06-25",
+      "source_rows": [
+        "羅3-4章"
+      ],
+      "references": [
+        "ROM.3",
+        "ROM.4"
+      ]
+    },
+    {
+      "date": "2027-06-26",
+      "source_rows": [
+        "羅5-6章"
+      ],
+      "references": [
+        "ROM.5",
+        "ROM.6"
+      ]
+    },
+    {
+      "date": "2027-06-28",
+      "source_rows": [
+        "羅7-8章"
+      ],
+      "references": [
+        "ROM.7",
+        "ROM.8"
+      ]
+    },
+    {
+      "date": "2027-06-29",
+      "source_rows": [
+        "羅9-10章"
+      ],
+      "references": [
+        "ROM.9",
+        "ROM.10"
+      ]
+    },
+    {
+      "date": "2027-06-30",
+      "source_rows": [
+        "羅11-12章"
+      ],
+      "references": [
+        "ROM.11",
+        "ROM.12"
+      ]
+    },
+    {
+      "date": "2027-07-01",
+      "source_rows": [
+        "羅13-14章"
+      ],
+      "references": [
+        "ROM.13",
+        "ROM.14"
+      ]
+    },
+    {
+      "date": "2027-07-02",
+      "source_rows": [
+        "羅15-16章"
+      ],
+      "references": [
+        "ROM.15",
+        "ROM.16"
+      ]
+    },
+    {
+      "date": "2027-07-03",
+      "source_rows": [
+        "西1-2章"
+      ],
+      "references": [
+        "COL.1",
+        "COL.2"
+      ]
+    },
+    {
+      "date": "2027-07-05",
+      "source_rows": [
+        "西3-4章"
+      ],
+      "references": [
+        "COL.3",
+        "COL.4"
+      ]
+    },
+    {
+      "date": "2027-07-06",
+      "source_rows": [
+        "帖前1-3章"
+      ],
+      "references": [
+        "1TH.1",
+        "1TH.2",
+        "1TH.3"
+      ]
+    },
+    {
+      "date": "2027-07-07",
+      "source_rows": [
+        "帖前4-5章"
+      ],
+      "references": [
+        "1TH.4",
+        "1TH.5"
+      ]
+    },
+    {
+      "date": "2027-07-08",
+      "source_rows": [
+        "帖後1-3章"
+      ],
+      "references": [
+        "2TH.1",
+        "2TH.2",
+        "2TH.3"
+      ]
+    },
+    {
+      "date": "2027-07-09",
+      "source_rows": [
+        "利1-2章"
+      ],
+      "references": [
+        "LEV.1",
+        "LEV.2"
+      ]
+    },
+    {
+      "date": "2027-07-10",
+      "source_rows": [
+        "利3-4章"
+      ],
+      "references": [
+        "LEV.3",
+        "LEV.4"
+      ]
+    },
+    {
+      "date": "2027-07-12",
+      "source_rows": [
+        "利5-6章"
+      ],
+      "references": [
+        "LEV.5",
+        "LEV.6"
+      ]
+    },
+    {
+      "date": "2027-07-13",
+      "source_rows": [
+        "利7章"
+      ],
+      "references": [
+        "LEV.7"
+      ]
+    },
+    {
+      "date": "2027-07-14",
+      "source_rows": [
+        "利8章"
+      ],
+      "references": [
+        "LEV.8"
+      ]
+    },
+    {
+      "date": "2027-07-15",
+      "source_rows": [
+        "利9-10章"
+      ],
+      "references": [
+        "LEV.9",
+        "LEV.10"
+      ]
+    },
+    {
+      "date": "2027-07-16",
+      "source_rows": [
+        "利11-12章"
+      ],
+      "references": [
+        "LEV.11",
+        "LEV.12"
+      ]
+    },
+    {
+      "date": "2027-07-17",
+      "source_rows": [
+        "利13章"
+      ],
+      "references": [
+        "LEV.13"
+      ]
+    },
+    {
+      "date": "2027-07-19",
+      "source_rows": [
+        "利14章"
+      ],
+      "references": [
+        "LEV.14"
+      ]
+    },
+    {
+      "date": "2027-07-20",
+      "source_rows": [
+        "利15-16章"
+      ],
+      "references": [
+        "LEV.15",
+        "LEV.16"
+      ]
+    },
+    {
+      "date": "2027-07-21",
+      "source_rows": [
+        "利17-18章"
+      ],
+      "references": [
+        "LEV.17",
+        "LEV.18"
+      ]
+    },
+    {
+      "date": "2027-07-22",
+      "source_rows": [
+        "利19-20章"
+      ],
+      "references": [
+        "LEV.19",
+        "LEV.20"
+      ]
+    },
+    {
+      "date": "2027-07-23",
+      "source_rows": [
+        "利21-22章"
+      ],
+      "references": [
+        "LEV.21",
+        "LEV.22"
+      ]
+    },
+    {
+      "date": "2027-07-24",
+      "source_rows": [
+        "利23-24章"
+      ],
+      "references": [
+        "LEV.23",
+        "LEV.24"
+      ]
+    },
+    {
+      "date": "2027-07-26",
+      "source_rows": [
+        "利25章"
+      ],
+      "references": [
+        "LEV.25"
+      ]
+    },
+    {
+      "date": "2027-07-27",
+      "source_rows": [
+        "利26章"
+      ],
+      "references": [
+        "LEV.26"
+      ]
+    },
+    {
+      "date": "2027-07-28",
+      "source_rows": [
+        "利27章"
+      ],
+      "references": [
+        "LEV.27"
+      ]
+    },
+    {
+      "date": "2027-07-29",
+      "source_rows": [
+        "民1章"
+      ],
+      "references": [
+        "NUM.1"
+      ]
+    },
+    {
+      "date": "2027-07-30",
+      "source_rows": [
+        "民2-3章"
+      ],
+      "references": [
+        "NUM.2",
+        "NUM.3"
+      ]
+    },
+    {
+      "date": "2027-07-31",
+      "source_rows": [
+        "民4章"
+      ],
+      "references": [
+        "NUM.4"
+      ]
+    },
+    {
+      "date": "2027-08-02",
+      "source_rows": [
+        "民5-6章"
+      ],
+      "references": [
+        "NUM.5",
+        "NUM.6"
+      ]
+    },
+    {
+      "date": "2027-08-03",
+      "source_rows": [
+        "民7章"
+      ],
+      "references": [
+        "NUM.7"
+      ]
+    },
+    {
+      "date": "2027-08-04",
+      "source_rows": [
+        "民8-9章"
+      ],
+      "references": [
+        "NUM.8",
+        "NUM.9"
+      ]
+    },
+    {
+      "date": "2027-08-05",
+      "source_rows": [
+        "民10-11章"
+      ],
+      "references": [
+        "NUM.10",
+        "NUM.11"
+      ]
+    },
+    {
+      "date": "2027-08-06",
+      "source_rows": [
+        "民12-13章"
+      ],
+      "references": [
+        "NUM.12",
+        "NUM.13"
+      ]
+    },
+    {
+      "date": "2027-08-07",
+      "source_rows": [
+        "民14章"
+      ],
+      "references": [
+        "NUM.14"
+      ]
+    },
+    {
+      "date": "2027-08-09",
+      "source_rows": [
+        "民15章"
+      ],
+      "references": [
+        "NUM.15"
+      ]
+    },
+    {
+      "date": "2027-08-10",
+      "source_rows": [
+        "民16章"
+      ],
+      "references": [
+        "NUM.16"
+      ]
+    },
+    {
+      "date": "2027-08-11",
+      "source_rows": [
+        "民17-19章"
+      ],
+      "references": [
+        "NUM.17",
+        "NUM.18",
+        "NUM.19"
+      ]
+    },
+    {
+      "date": "2027-08-12",
+      "source_rows": [
+        "民20-21章"
+      ],
+      "references": [
+        "NUM.20",
+        "NUM.21"
+      ]
+    },
+    {
+      "date": "2027-08-13",
+      "source_rows": [
+        "民22-23章"
+      ],
+      "references": [
+        "NUM.22",
+        "NUM.23"
+      ]
+    },
+    {
+      "date": "2027-08-14",
+      "source_rows": [
+        "民24-25章"
+      ],
+      "references": [
+        "NUM.24",
+        "NUM.25"
+      ]
+    },
+    {
+      "date": "2027-08-16",
+      "source_rows": [
+        "民26章"
+      ],
+      "references": [
+        "NUM.26"
+      ]
+    },
+    {
+      "date": "2027-08-17",
+      "source_rows": [
+        "民27-28章"
+      ],
+      "references": [
+        "NUM.27",
+        "NUM.28"
+      ]
+    },
+    {
+      "date": "2027-08-18",
+      "source_rows": [
+        "民29-30章"
+      ],
+      "references": [
+        "NUM.29",
+        "NUM.30"
+      ]
+    },
+    {
+      "date": "2027-08-19",
+      "source_rows": [
+        "民31章"
+      ],
+      "references": [
+        "NUM.31"
+      ]
+    },
+    {
+      "date": "2027-08-20",
+      "source_rows": [
+        "民32章"
+      ],
+      "references": [
+        "NUM.32"
+      ]
+    },
+    {
+      "date": "2027-08-21",
+      "source_rows": [
+        "民33章"
+      ],
+      "references": [
+        "NUM.33"
+      ]
+    },
+    {
+      "date": "2027-08-23",
+      "source_rows": [
+        "民34-36章"
+      ],
+      "references": [
+        "NUM.34",
+        "NUM.35",
+        "NUM.36"
+      ]
+    },
+    {
+      "date": "2027-08-24",
+      "source_rows": [
+        "詩42-44篇"
+      ],
+      "references": [
+        "PSA.42",
+        "PSA.43",
+        "PSA.44"
+      ]
+    },
+    {
+      "date": "2027-08-25",
+      "source_rows": [
+        "詩45-47篇"
+      ],
+      "references": [
+        "PSA.45",
+        "PSA.46",
+        "PSA.47"
+      ]
+    },
+    {
+      "date": "2027-08-26",
+      "source_rows": [
+        "詩48-49篇"
+      ],
+      "references": [
+        "PSA.48",
+        "PSA.49"
+      ]
+    },
+    {
+      "date": "2027-08-27",
+      "source_rows": [
+        "詩50-51篇"
+      ],
+      "references": [
+        "PSA.50",
+        "PSA.51"
+      ]
+    },
+    {
+      "date": "2027-08-28",
+      "source_rows": [
+        "詩52-54篇"
+      ],
+      "references": [
+        "PSA.52",
+        "PSA.53",
+        "PSA.54"
+      ]
+    },
+    {
+      "date": "2027-08-30",
+      "source_rows": [
+        "詩55-57篇"
+      ],
+      "references": [
+        "PSA.55",
+        "PSA.56",
+        "PSA.57"
+      ]
+    },
+    {
+      "date": "2027-08-31",
+      "source_rows": [
+        "詩58-60篇"
+      ],
+      "references": [
+        "PSA.58",
+        "PSA.59",
+        "PSA.60"
+      ]
+    },
+    {
+      "date": "2027-09-01",
+      "source_rows": [
+        "詩61-63篇"
+      ],
+      "references": [
+        "PSA.61",
+        "PSA.62",
+        "PSA.63"
+      ]
+    },
+    {
+      "date": "2027-09-02",
+      "source_rows": [
+        "詩64-66篇"
+      ],
+      "references": [
+        "PSA.64",
+        "PSA.65",
+        "PSA.66"
+      ]
+    },
+    {
+      "date": "2027-09-03",
+      "source_rows": [
+        "詩67-68篇"
+      ],
+      "references": [
+        "PSA.67",
+        "PSA.68"
+      ]
+    },
+    {
+      "date": "2027-09-04",
+      "source_rows": [
+        "詩69-70篇"
+      ],
+      "references": [
+        "PSA.69",
+        "PSA.70"
+      ]
+    },
+    {
+      "date": "2027-09-06",
+      "source_rows": [
+        "詩71-72篇"
+      ],
+      "references": [
+        "PSA.71",
+        "PSA.72"
+      ]
+    },
+    {
+      "date": "2027-09-07",
+      "source_rows": [
+        "可1章"
+      ],
+      "references": [
+        "MRK.1"
+      ]
+    },
+    {
+      "date": "2027-09-08",
+      "source_rows": [
+        "可2-3章"
+      ],
+      "references": [
+        "MRK.2",
+        "MRK.3"
+      ]
+    },
+    {
+      "date": "2027-09-09",
+      "source_rows": [
+        "可4章"
+      ],
+      "references": [
+        "MRK.4"
+      ]
+    },
+    {
+      "date": "2027-09-10",
+      "source_rows": [
+        "可5章"
+      ],
+      "references": [
+        "MRK.5"
+      ]
+    },
+    {
+      "date": "2027-09-11",
+      "source_rows": [
+        "可6章"
+      ],
+      "references": [
+        "MRK.6"
+      ]
+    },
+    {
+      "date": "2027-09-13",
+      "source_rows": [
+        "可7-8章"
+      ],
+      "references": [
+        "MRK.7",
+        "MRK.8"
+      ]
+    },
+    {
+      "date": "2027-09-14",
+      "source_rows": [
+        "可9章"
+      ],
+      "references": [
+        "MRK.9"
+      ]
+    },
+    {
+      "date": "2027-09-15",
+      "source_rows": [
+        "可10章"
+      ],
+      "references": [
+        "MRK.10"
+      ]
+    },
+    {
+      "date": "2027-09-16",
+      "source_rows": [
+        "可11-12章"
+      ],
+      "references": [
+        "MRK.11",
+        "MRK.12"
+      ]
+    },
+    {
+      "date": "2027-09-17",
+      "source_rows": [
+        "可13章"
+      ],
+      "references": [
+        "MRK.13"
+      ]
+    },
+    {
+      "date": "2027-09-18",
+      "source_rows": [
+        "可14章"
+      ],
+      "references": [
+        "MRK.14"
+      ]
+    },
+    {
+      "date": "2027-09-20",
+      "source_rows": [
+        "可15-16章"
+      ],
+      "references": [
+        "MRK.15",
+        "MRK.16"
+      ]
+    },
+    {
+      "date": "2027-09-21",
+      "source_rows": [
+        "何1-3章"
+      ],
+      "references": [
+        "HOS.1",
+        "HOS.2",
+        "HOS.3"
+      ]
+    },
+    {
+      "date": "2027-09-22",
+      "source_rows": [
+        "何4-5章"
+      ],
+      "references": [
+        "HOS.4",
+        "HOS.5"
+      ]
+    },
+    {
+      "date": "2027-09-23",
+      "source_rows": [
+        "何6-8章"
+      ],
+      "references": [
+        "HOS.6",
+        "HOS.7",
+        "HOS.8"
+      ]
+    },
+    {
+      "date": "2027-09-24",
+      "source_rows": [
+        "何9-11章"
+      ],
+      "references": [
+        "HOS.9",
+        "HOS.10",
+        "HOS.11"
+      ]
+    },
+    {
+      "date": "2027-09-25",
+      "source_rows": [
+        "何12-14章"
+      ],
+      "references": [
+        "HOS.12",
+        "HOS.13",
+        "HOS.14"
+      ]
+    },
+    {
+      "date": "2027-09-27",
+      "source_rows": [
+        "珥1-3章"
+      ],
+      "references": [
+        "JOL.1",
+        "JOL.2",
+        "JOL.3"
+      ]
+    },
+    {
+      "date": "2027-09-28",
+      "source_rows": [
+        "摩1-3章"
+      ],
+      "references": [
+        "AMO.1",
+        "AMO.2",
+        "AMO.3"
+      ]
+    },
+    {
+      "date": "2027-09-29",
+      "source_rows": [
+        "摩4-6章"
+      ],
+      "references": [
+        "AMO.4",
+        "AMO.5",
+        "AMO.6"
+      ]
+    },
+    {
+      "date": "2027-09-30",
+      "source_rows": [
+        "摩7-9章"
+      ],
+      "references": [
+        "AMO.7",
+        "AMO.8",
+        "AMO.9"
+      ]
+    },
+    {
+      "date": "2027-10-01",
+      "source_rows": [
+        "俄1章"
+      ],
+      "references": [
+        "OBA.1"
+      ]
+    },
+    {
+      "date": "2027-10-02",
+      "source_rows": [
+        "提前1-3章"
+      ],
+      "references": [
+        "1TI.1",
+        "1TI.2",
+        "1TI.3"
+      ]
+    },
+    {
+      "date": "2027-10-04",
+      "source_rows": [
+        "提前4-6章"
+      ],
+      "references": [
+        "1TI.4",
+        "1TI.5",
+        "1TI.6"
+      ]
+    },
+    {
+      "date": "2027-10-05",
+      "source_rows": [
+        "提後1-2章"
+      ],
+      "references": [
+        "2TI.1",
+        "2TI.2"
+      ]
+    },
+    {
+      "date": "2027-10-06",
+      "source_rows": [
+        "提後3-4章"
+      ],
+      "references": [
+        "2TI.3",
+        "2TI.4"
+      ]
+    },
+    {
+      "date": "2027-10-07",
+      "source_rows": [
+        "多1-3章"
+      ],
+      "references": [
+        "TIT.1",
+        "TIT.2",
+        "TIT.3"
+      ]
+    },
+    {
+      "date": "2027-10-08",
+      "source_rows": [
+        "門1章"
+      ],
+      "references": [
+        "PHM.1"
+      ]
+    },
+    {
+      "date": "2027-10-09",
+      "source_rows": [
+        "來1-3章"
+      ],
+      "references": [
+        "HEB.1",
+        "HEB.2",
+        "HEB.3"
+      ]
+    },
+    {
+      "date": "2027-10-11",
+      "source_rows": [
+        "來4-6章"
+      ],
+      "references": [
+        "HEB.4",
+        "HEB.5",
+        "HEB.6"
+      ]
+    },
+    {
+      "date": "2027-10-12",
+      "source_rows": [
+        "來7-8章"
+      ],
+      "references": [
+        "HEB.7",
+        "HEB.8"
+      ]
+    },
+    {
+      "date": "2027-10-13",
+      "source_rows": [
+        "來9-10章"
+      ],
+      "references": [
+        "HEB.9",
+        "HEB.10"
+      ]
+    },
+    {
+      "date": "2027-10-14",
+      "source_rows": [
+        "來11章"
+      ],
+      "references": [
+        "HEB.11"
+      ]
+    },
+    {
+      "date": "2027-10-15",
+      "source_rows": [
+        "來12-13章"
+      ],
+      "references": [
+        "HEB.12",
+        "HEB.13"
+      ]
+    },
+    {
+      "date": "2027-10-16",
+      "source_rows": [
+        "申1章"
+      ],
+      "references": [
+        "DEU.1"
+      ]
+    },
+    {
+      "date": "2027-10-18",
+      "source_rows": [
+        "申2-3章"
+      ],
+      "references": [
+        "DEU.2",
+        "DEU.3"
+      ]
+    },
+    {
+      "date": "2027-10-19",
+      "source_rows": [
+        "申4-5章"
+      ],
+      "references": [
+        "DEU.4",
+        "DEU.5"
+      ]
+    },
+    {
+      "date": "2027-10-20",
+      "source_rows": [
+        "申6-7章"
+      ],
+      "references": [
+        "DEU.6",
+        "DEU.7"
+      ]
+    },
+    {
+      "date": "2027-10-21",
+      "source_rows": [
+        "申8-9章"
+      ],
+      "references": [
+        "DEU.8",
+        "DEU.9"
+      ]
+    },
+    {
+      "date": "2027-10-22",
+      "source_rows": [
+        "申10-11章"
+      ],
+      "references": [
+        "DEU.10",
+        "DEU.11"
+      ]
+    },
+    {
+      "date": "2027-10-23",
+      "source_rows": [
+        "申12-13章"
+      ],
+      "references": [
+        "DEU.12",
+        "DEU.13"
+      ]
+    },
+    {
+      "date": "2027-10-25",
+      "source_rows": [
+        "申14-15章"
+      ],
+      "references": [
+        "DEU.14",
+        "DEU.15"
+      ]
+    },
+    {
+      "date": "2027-10-26",
+      "source_rows": [
+        "申16-17章"
+      ],
+      "references": [
+        "DEU.16",
+        "DEU.17"
+      ]
+    },
+    {
+      "date": "2027-10-27",
+      "source_rows": [
+        "申18-19章"
+      ],
+      "references": [
+        "DEU.18",
+        "DEU.19"
+      ]
+    },
+    {
+      "date": "2027-10-28",
+      "source_rows": [
+        "申20-21章"
+      ],
+      "references": [
+        "DEU.20",
+        "DEU.21"
+      ]
+    },
+    {
+      "date": "2027-10-29",
+      "source_rows": [
+        "申22-23章"
+      ],
+      "references": [
+        "DEU.22",
+        "DEU.23"
+      ]
+    },
+    {
+      "date": "2027-10-30",
+      "source_rows": [
+        "申24-25章"
+      ],
+      "references": [
+        "DEU.24",
+        "DEU.25"
+      ]
+    },
+    {
+      "date": "2027-11-01",
+      "source_rows": [
+        "申26-27章"
+      ],
+      "references": [
+        "DEU.26",
+        "DEU.27"
+      ]
+    },
+    {
+      "date": "2027-11-02",
+      "source_rows": [
+        "申28章"
+      ],
+      "references": [
+        "DEU.28"
+      ]
+    },
+    {
+      "date": "2027-11-03",
+      "source_rows": [
+        "申29-30章"
+      ],
+      "references": [
+        "DEU.29",
+        "DEU.30"
+      ]
+    },
+    {
+      "date": "2027-11-04",
+      "source_rows": [
+        "申31-32章"
+      ],
+      "references": [
+        "DEU.31",
+        "DEU.32"
+      ]
+    },
+    {
+      "date": "2027-11-05",
+      "source_rows": [
+        "申33-34章"
+      ],
+      "references": [
+        "DEU.33",
+        "DEU.34"
+      ]
+    },
+    {
+      "date": "2027-11-06",
+      "source_rows": [
+        "書1-2章"
+      ],
+      "references": [
+        "JOS.1",
+        "JOS.2"
+      ]
+    },
+    {
+      "date": "2027-11-08",
+      "source_rows": [
+        "書3-4章"
+      ],
+      "references": [
+        "JOS.3",
+        "JOS.4"
+      ]
+    },
+    {
+      "date": "2027-11-09",
+      "source_rows": [
+        "書5-6章"
+      ],
+      "references": [
+        "JOS.5",
+        "JOS.6"
+      ]
+    },
+    {
+      "date": "2027-11-10",
+      "source_rows": [
+        "書7-8章"
+      ],
+      "references": [
+        "JOS.7",
+        "JOS.8"
+      ]
+    },
+    {
+      "date": "2027-11-11",
+      "source_rows": [
+        "書9-10章"
+      ],
+      "references": [
+        "JOS.9",
+        "JOS.10"
+      ]
+    },
+    {
+      "date": "2027-11-12",
+      "source_rows": [
+        "書11-12章"
+      ],
+      "references": [
+        "JOS.11",
+        "JOS.12"
+      ]
+    },
+    {
+      "date": "2027-11-13",
+      "source_rows": [
+        "書13-14章"
+      ],
+      "references": [
+        "JOS.13",
+        "JOS.14"
+      ]
+    },
+    {
+      "date": "2027-11-15",
+      "source_rows": [
+        "書15章"
+      ],
+      "references": [
+        "JOS.15"
+      ]
+    },
+    {
+      "date": "2027-11-16",
+      "source_rows": [
+        "書16-18章"
+      ],
+      "references": [
+        "JOS.16",
+        "JOS.17",
+        "JOS.18"
+      ]
+    },
+    {
+      "date": "2027-11-17",
+      "source_rows": [
+        "書19-20章"
+      ],
+      "references": [
+        "JOS.19",
+        "JOS.20"
+      ]
+    },
+    {
+      "date": "2027-11-18",
+      "source_rows": [
+        "書21-22章"
+      ],
+      "references": [
+        "JOS.21",
+        "JOS.22"
+      ]
+    },
+    {
+      "date": "2027-11-19",
+      "source_rows": [
+        "書23-24章"
+      ],
+      "references": [
+        "JOS.23",
+        "JOS.24"
+      ]
+    },
+    {
+      "date": "2027-11-20",
+      "source_rows": [
+        "傳1-2章"
+      ],
+      "references": [
+        "ECC.1",
+        "ECC.2"
+      ]
+    },
+    {
+      "date": "2027-11-22",
+      "source_rows": [
+        "傳3-4章"
+      ],
+      "references": [
+        "ECC.3",
+        "ECC.4"
+      ]
+    },
+    {
+      "date": "2027-11-23",
+      "source_rows": [
+        "傳5-6章"
+      ],
+      "references": [
+        "ECC.5",
+        "ECC.6"
+      ]
+    },
+    {
+      "date": "2027-11-24",
+      "source_rows": [
+        "傳7-8章"
+      ],
+      "references": [
+        "ECC.7",
+        "ECC.8"
+      ]
+    },
+    {
+      "date": "2027-11-25",
+      "source_rows": [
+        "傳9-10章"
+      ],
+      "references": [
+        "ECC.9",
+        "ECC.10"
+      ]
+    },
+    {
+      "date": "2027-11-26",
+      "source_rows": [
+        "傳11-12章"
+      ],
+      "references": [
+        "ECC.11",
+        "ECC.12"
+      ]
+    },
+    {
+      "date": "2027-11-27",
+      "source_rows": [
+        "歌1-2章"
+      ],
+      "references": [
+        "SNG.1",
+        "SNG.2"
+      ]
+    },
+    {
+      "date": "2027-11-29",
+      "source_rows": [
+        "歌3-5章"
+      ],
+      "references": [
+        "SNG.3",
+        "SNG.4",
+        "SNG.5"
+      ]
+    },
+    {
+      "date": "2027-11-30",
+      "source_rows": [
+        "歌6-8章"
+      ],
+      "references": [
+        "SNG.6",
+        "SNG.7",
+        "SNG.8"
+      ]
+    },
+    {
+      "date": "2027-12-01",
+      "source_rows": [
+        "約1章"
+      ],
+      "references": [
+        "JHN.1"
+      ]
+    },
+    {
+      "date": "2027-12-02",
+      "source_rows": [
+        "約2-3章"
+      ],
+      "references": [
+        "JHN.2",
+        "JHN.3"
+      ]
+    },
+    {
+      "date": "2027-12-03",
+      "source_rows": [
+        "約4章"
+      ],
+      "references": [
+        "JHN.4"
+      ]
+    },
+    {
+      "date": "2027-12-04",
+      "source_rows": [
+        "約5章"
+      ],
+      "references": [
+        "JHN.5"
+      ]
+    },
+    {
+      "date": "2027-12-06",
+      "source_rows": [
+        "約6章"
+      ],
+      "references": [
+        "JHN.6"
+      ]
+    },
+    {
+      "date": "2027-12-07",
+      "source_rows": [
+        "約7章"
+      ],
+      "references": [
+        "JHN.7"
+      ]
+    },
+    {
+      "date": "2027-12-08",
+      "source_rows": [
+        "約8章"
+      ],
+      "references": [
+        "JHN.8"
+      ]
+    },
+    {
+      "date": "2027-12-09",
+      "source_rows": [
+        "約9章"
+      ],
+      "references": [
+        "JHN.9"
+      ]
+    },
+    {
+      "date": "2027-12-10",
+      "source_rows": [
+        "約10章"
+      ],
+      "references": [
+        "JHN.10"
+      ]
+    },
+    {
+      "date": "2027-12-11",
+      "source_rows": [
+        "約11章"
+      ],
+      "references": [
+        "JHN.11"
+      ]
+    },
+    {
+      "date": "2027-12-13",
+      "source_rows": [
+        "約12章"
+      ],
+      "references": [
+        "JHN.12"
+      ]
+    },
+    {
+      "date": "2027-12-14",
+      "source_rows": [
+        "約13-14章"
+      ],
+      "references": [
+        "JHN.13",
+        "JHN.14"
+      ]
+    },
+    {
+      "date": "2027-12-15",
+      "source_rows": [
+        "約15-16章"
+      ],
+      "references": [
+        "JHN.15",
+        "JHN.16"
+      ]
+    },
+    {
+      "date": "2027-12-16",
+      "source_rows": [
+        "約17-18章"
+      ],
+      "references": [
+        "JHN.17",
+        "JHN.18"
+      ]
+    },
+    {
+      "date": "2027-12-17",
+      "source_rows": [
+        "約19章"
+      ],
+      "references": [
+        "JHN.19"
+      ]
+    },
+    {
+      "date": "2027-12-18",
+      "source_rows": [
+        "約20-21章"
+      ],
+      "references": [
+        "JHN.20",
+        "JHN.21"
+      ]
+    },
+    {
+      "date": "2027-12-20",
+      "source_rows": [
+        "亞1-3章"
+      ],
+      "references": [
+        "ZEC.1",
+        "ZEC.2",
+        "ZEC.3"
+      ]
+    },
+    {
+      "date": "2027-12-21",
+      "source_rows": [
+        "亞4-6章"
+      ],
+      "references": [
+        "ZEC.4",
+        "ZEC.5",
+        "ZEC.6"
+      ]
+    },
+    {
+      "date": "2027-12-22",
+      "source_rows": [
+        "亞7-8章"
+      ],
+      "references": [
+        "ZEC.7",
+        "ZEC.8"
+      ]
+    },
+    {
+      "date": "2027-12-23",
+      "source_rows": [
+        "亞9-11章"
+      ],
+      "references": [
+        "ZEC.9",
+        "ZEC.10",
+        "ZEC.11"
+      ]
+    },
+    {
+      "date": "2027-12-24",
+      "source_rows": [
+        "亞12-14章"
+      ],
+      "references": [
+        "ZEC.12",
+        "ZEC.13",
+        "ZEC.14"
+      ]
+    },
+    {
+      "date": "2027-12-25",
+      "source_rows": [
+        "瑪1-4章"
+      ],
+      "references": [
+        "MAL.1",
+        "MAL.2",
+        "MAL.3",
+        "MAL.4"
+      ]
+    },
+    {
+      "date": "2027-12-27",
+      "source_rows": [
+        "雅1-2章"
+      ],
+      "references": [
+        "JAS.1",
+        "JAS.2"
+      ]
+    },
+    {
+      "date": "2027-12-28",
+      "source_rows": [
+        "雅3-5章"
+      ],
+      "references": [
+        "JAS.3",
+        "JAS.4",
+        "JAS.5"
+      ]
+    },
+    {
+      "date": "2027-12-29",
+      "source_rows": [
+        "彼前1-2章"
+      ],
+      "references": [
+        "1PE.1",
+        "1PE.2"
+      ]
+    },
+    {
+      "date": "2027-12-30",
+      "source_rows": [
+        "彼前3-5章"
+      ],
+      "references": [
+        "1PE.3",
+        "1PE.4",
+        "1PE.5"
+      ]
+    },
+    {
+      "date": "2027-12-31",
+      "source_rows": [
+        "彼後1-3章"
+      ],
+      "references": [
+        "2PE.1",
+        "2PE.2",
+        "2PE.3"
       ]
     }
   ]
