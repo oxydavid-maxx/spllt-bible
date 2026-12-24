@@ -19,6 +19,9 @@ export function clientVersionLabel(client: ClientInstallSummary | null): string 
   return `${platform} ${client.version}${update} · ${month}/${day} 打開`;
 }
 
+/** A Chinese name by its last character (第十七版 e2), any other by its first letter. */
+export const faceOf = (name: string): string => { const letters = Array.from(name.trim()), last = letters.at(-1) ?? ''; return /\p{Script=Han}/u.test(last) ? last : (letters[0] ?? '').toUpperCase(); };
+
 /**
  * `showCongregation`: 全體 (管理) only (維護者 2026-10-20). A small 主堂 or 青年 beside each name, so the people who
  * run it can see someone counted on the wrong side and tell them to change it; only the server's 全體 list
@@ -30,7 +33,7 @@ export function clientVersionLabel(client: ClientInstallSummary | null): string 
 export function PeopleList({ people, showRank = false, showCongregation = false, showClient = false, scores, onSelect }: { people: PersonListItem[]; showRank?: boolean; showCongregation?: boolean; showClient?: boolean; /** 答題 points by member (光佑 2026-12-24): shown at the end of the row instead of the reading total. */ scores?: Readonly<Record<string, number>>; onSelect: (person: PersonListItem) => void }) {
   if (scores) return <ScrollView contentContainerStyle={styles.friends}>{people.length === 0 ? <Text style={styles.empty}>還沒有好友。按右上「＋ 加好友」。</Text> : <View style={styles.friendCard}>{people.map((item, index) =>
     <Pressable key={item.memberId} accessibilityRole="button" accessibilityLabel={`查看${item.displayName}的積分，${scores[item.memberId] ?? 0} 分`} onPress={() => onSelect(item)} style={[styles.friend, index > 0 && styles.friendLine]}>
-      <Text style={styles.face}>{Array.from(item.displayName.trim()).at(-1) ?? ''}</Text>
+      <Text style={styles.face}>{faceOf(item.displayName)}</Text>
       <Text numberOfLines={1} style={styles.friendName}>{item.displayName}</Text>
       <Text style={styles.friendScore}>{shortNumber(scores[item.memberId] ?? 0)}<Text style={styles.friendUnit}> 分</Text></Text>
       <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.primaryText} />
