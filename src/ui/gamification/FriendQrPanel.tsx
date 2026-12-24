@@ -9,7 +9,7 @@ import { theme } from '../Theme';
 type Client = { createFriendQr: () => Promise<FriendQr>; claimFriendQr: (token: string, operationId?: string) => Promise<{ memberId: string }> };
 
 export function QrCode({ value }: { value: string }) {
-  return <QRCode value={value} size={220} backgroundColor={theme.colors.surface} color={theme.colors.ink} />;
+  return <QRCode value={value} size={210} backgroundColor={theme.colors.surface} color={theme.colors.ink} />;
 }
 
 export function FriendQrPanel({ client, mode, onClaimed, onActivityStart, plain = false }: { /** The 2027 page: the code alone, and the camera at once. */ plain?: boolean; client: Client; mode: 'show' | 'scan'; onClaimed?: (memberId: string) => void; onActivityStart?: () => (() => boolean) }) {

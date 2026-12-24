@@ -191,7 +191,7 @@ function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, since = '', sta
               ];
             })}
           </ScrollView>
-          {quizOn ? <View style={styles.legend}><Text style={styles.legendText}>✓ 讀完了</Text><View style={styles.swatch} /><Text style={styles.legendText}>答題幾分</Text></View> : null}
+          {quizOn && !onlyLeft ? <View style={styles.legend}><Text style={styles.legendText}>✓ 讀完了</Text><View style={styles.swatch} /><Text style={styles.legendText}>答題幾分</Text></View> : null}
         </SafeAreaView>
       </Animated.View>
     </SheetBackdrop></SafeAreaProvider>
@@ -206,10 +206,10 @@ const styles = StyleSheet.create({
   sheet: { minHeight: 0, backgroundColor: theme.colors.surface, borderTopLeftRadius: theme.radius.card, borderTopRightRadius: theme.radius.card, overflow: 'hidden' },
   header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md },
   title: { flexShrink: 1, color: theme.colors.ink, fontSize: 18, fontWeight: '800' },
-  close: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center' },
+  close: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'flex-end', justifyContent: 'center' },
   closeText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '800' },
   subtitle: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.sm },
-  tabs: { flexDirection: 'row', marginHorizontal: theme.spacing.md, marginBottom: theme.spacing.sm, padding: 3, borderRadius: 12, borderWidth: 1, borderColor: theme.colors.border }, tab: { flex: 1, minHeight: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center' }, tabOn: { backgroundColor: theme.colors.primarySoft }, tabText: { color: theme.colors.muted, fontSize: 15, fontWeight: '700' }, tabTextOn: { color: theme.colors.primaryText, fontWeight: '800' },
+  tabs: { flexDirection: 'row', marginHorizontal: theme.spacing.md, marginBottom: theme.spacing.sm, padding: 3, borderRadius: 12, borderWidth: 1, borderColor: theme.colors.border }, tab: { flex: 1, minHeight: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' }, tabOn: { backgroundColor: theme.colors.primarySoft }, tabText: { color: theme.colors.muted, fontSize: 15, fontWeight: '700' }, tabTextOn: { color: theme.colors.primaryText, fontWeight: '800' },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingVertical: 9, borderTopWidth: 1, borderTopColor: theme.colors.border }, legendText: { color: theme.colors.muted, fontSize: 14, marginRight: 9 }, swatch: { width: 14, height: 14, borderRadius: 4, backgroundColor: theme.colors.primarySoft }, allDone: { color: theme.colors.muted, fontSize: 16, textAlign: 'center', padding: theme.spacing.xl }, read: { color: theme.colors.primaryText, fontWeight: '800' }, missing: { color: theme.colors.muted, fontSize: 15, fontWeight: '600' },
   score: { width: 34, height: 30, borderRadius: 8, borderWidth: 1.6, borderColor: theme.colors.borderStrong, alignItems: 'center', justifyContent: 'center' }, scoreDone: { backgroundColor: theme.colors.primarySoft, borderColor: theme.colors.primarySoft }, scoreText: { color: theme.colors.ink, fontSize: 16, fontWeight: '800' }, noScore: { width: 34 },
   notice: { color: theme.colors.muted, fontSize: theme.type.caption.size, paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.xs },

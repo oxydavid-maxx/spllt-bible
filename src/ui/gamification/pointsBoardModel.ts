@@ -78,11 +78,11 @@ export function climbLine(points: BoardNumbers['climb'], today: string) {
   const top = niceTop(points.at(-1)!.value), { width, height, left, right } = CHART;
   const x = (date: string) => Math.round((left + (dayNumber(date) - first) / span * (width - left - right)) * 10) / 10;
   const y = (value: number) => Math.round((height - CHART.bottom - value / top * (height - CHART.top - CHART.bottom)) * 10) / 10;
-  const base = y(0), path = [`${x(points[0].date)},${base}`, ...points.map((point) => `${x(point.date)},${y(point.value)}`), `${x(today)},${y(points.at(-1)!.value)}`];
+  const base = y(0), path = [...points.map((point) => `${x(point.date)},${y(point.value)}`), `${x(today)},${y(points.at(-1)!.value)}`];
   const months = Array.from({ length: Number(today.slice(5, 7)) }, (_, index) => `${today.slice(0, 4)}-${String(index + 1).padStart(2, '0')}-01`);
   // At most four month names, and none under 「今天」.
   const every = Math.ceil(months.length / 4);
-  return { line: path.join(' '), area: `${path.join(' ')} ${x(today)},${base} ${x(points[0].date)},${base}`, end: { x: x(today), y: y(points.at(-1)!.value) },
+  return { line: path.join(' '), area: `${x(points[0].date)},${base} ${path.join(' ')} ${x(today)},${base} ${x(points[0].date)},${base}`, end: { x: x(today), y: y(points.at(-1)!.value) },
     ticks: [0, top / 2, top].map((value) => ({ y: y(value), label: shortNumber(value) })), months: months.filter((date, index) => index % every === 0 && x(date) < width - 60).map((date) => ({ x: x(date), label: `${Number(date.slice(5, 7))}/1` })) };
 }
 export function monthBars(months: BoardNumbers['months']) {

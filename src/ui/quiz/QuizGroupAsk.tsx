@@ -39,7 +39,7 @@ export function QuizGroupAsk({ quiz }: { quiz: Pick<DayQuiz, 'ask' | 'answerAsk'
       <Text accessibilityRole="header" style={styles.title}>你的小組</Text>
       {setting || failed ? null : <ActivityIndicator color={theme.colors.primary} />}
       <ScrollView style={styles.list} scrollEventThrottle={100} onLayout={(event) => { const { height } = event.nativeEvent.layout; setSeen((now) => Math.max(now, Math.floor(height / ROW))); }} onScroll={({ nativeEvent: at }) => setSeen(Math.floor((at.contentOffset.y + at.layoutMeasurement.height + 4) / ROW))}>
-        {rows.map((group, index) => <Pressable key={group} accessibilityRole="radio" accessibilityState={{ checked: false, disabled: saving }} accessibilityLabel={group} disabled={saving} onPress={() => { void choose(group); }} style={[styles.row, index > 0 && styles.line]}><Text style={styles.name}>{group}</Text></Pressable>)}
+        {rows.map((group) => <Pressable key={group} accessibilityRole="radio" accessibilityState={{ checked: false, disabled: saving }} accessibilityLabel={group} disabled={saving} onPress={() => { void choose(group); }} style={[styles.row, styles.line]}><Text style={styles.name}>{group}</Text></Pressable>)}
       </ScrollView>
       {failed ? <Text accessibilityRole="alert" style={styles.failed}>{setting ? GROUP_SAVE_FAILED : '沒有連上，請檢查網路再試一次。'}</Text> : below > 0 ? <Text accessible={false} style={styles.more}>{`往下還有 ${below} 個 ▾`}</Text> : null}
     </SafeAreaView></View>

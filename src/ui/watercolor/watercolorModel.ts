@@ -82,11 +82,12 @@ export function forestTrees(points: readonly number[], mine: number | null): For
     const place = data.places[own ? 0 : index === wide ? 1 : next++ % data.places.length];
     const crown = own ? data.own : data.crowns[data.shapeOf[index % data.shapeOf.length]], fill = own ? OWN_TREE : data.trees[index % data.trees.length];
     const size = share(score), tall = 9 + 74 * size, reach = tall * 0.42 + 6;
-    const spots = crown.spots.slice(0, Math.round(15 * size));
+    const spots = crown.spots.slice(0, Math.floor(3 + 12 * size));
     return { key: index, mine: own, scale: tall / 100, x: Math.max(reach, Math.min(330 - reach, place[0])), y: place[1], strokes: [
+      { d: 'M-24 0a24 4.5 0 1 0 48 0a24 4.5 0 1 0 -48 0Z', fill: '#4A4030', opacity: 0.13 },
       { d: crown.wood, fill: data.bark, opacity: 0.8 },
       ...crown.soft.map((d) => ({ d, fill, opacity: crown.soft.length === 1 ? 0.72 : 0.5 })),
-      ...(spots.length ? [{ d: spots.map(([x, y]) => disc(x, y, 1.8)).join(''), fill: data.fruit[index % 3], opacity: 1 }] : []),
+      ...(spots.length ? [{ d: spots.map(([x, y]) => disc(x, y, Math.max(1.8, 110 / tall))).join(''), fill: data.fruit[index % 3], opacity: 1 }] : []),
     ] };
   });
   // The largest stand behind, the viewer's own in front: no group's tree is hidden by another's.

@@ -261,5 +261,7 @@ describe('reader layout A', () => {
     expect(normal.paddingTop ?? 0).toBe(0);
     expect(normal.paddingBottom ?? 0).toBe(0);
     expect(readerCanvasInsets({ top: 65.5, bottom: 48 })).toEqual({ top: 174, bottom: 241 });
+    // 補前幾天: the chapter's heading starts under the bar, not behind it.
+    expect(readerCanvasInsets({ top: 65.5, bottom: 48 }, 40).top).toBe(214);
   });
 });

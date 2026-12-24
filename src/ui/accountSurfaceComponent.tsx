@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   avatarImage: { width: 50, height: 50, borderRadius: 25, borderColor: theme.colors.borderStrong, borderWidth: theme.control.hairline },
   title: { color: theme.colors.ink, fontSize: theme.type.display.size, lineHeight: theme.type.display.line, fontWeight: '800' },
   body: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
-  secondary: { minHeight: theme.control.tap, marginTop: 7, backgroundColor: theme.colors.surface, borderColor: theme.colors.primary, borderWidth: theme.control.hairline, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  secondary: { minHeight: theme.control.tap, backgroundColor: theme.colors.surface, borderColor: theme.colors.primary, borderWidth: theme.control.hairline, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   secondaryText: { color: theme.colors.primaryText, fontSize: 16, fontWeight: '700' },
   destructive: { minHeight: theme.control.tap, borderRadius: theme.radius.button, backgroundColor: theme.colors.danger, alignItems: 'center', justifyContent: 'center' },
   destructiveText: { color: theme.colors.white, fontSize: theme.type.label.size, fontWeight: '700' },

@@ -2,16 +2,15 @@ import { useEffect, useState } from 'react';
 import { consumeInterruptedGoogleLogin } from '../services/googleNative';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { BRAND_ICON } from './brandIcon';
 import { GoogleLoginCard } from './GoogleLoginCard';
 import { AppleLoginCard } from './AppleLoginCard';
-import { BookGlyph } from './devotion/glyphs';
+import { BookGlyph, PenGlyph } from './devotion/glyphs';
 import { theme } from './Theme';
 
 const FEATURES = [
   ['bible', '跟著教會的進度讀經，也可以聽'],
-  ['pencil-outline', '讀完接著答題，和小組一起累積'],
+  ['pen', '讀完接著答題，和小組一起累積'],
 ] as const;
 
 /**
@@ -33,7 +32,7 @@ export function SignInScreen({ baseUrl }: { baseUrl: string }) {
       <Text style={styles.tagline}>竹科靈糧堂的每日讀經</Text>
       <View style={styles.features}>
         {FEATURES.map(([icon, line]) => <View key={line} style={styles.feature}>
-          {icon === 'bible' ? <BookGlyph completed={false} size={21} color={theme.colors.primaryText} /> : <MaterialCommunityIcons name={icon} size={22} color={theme.colors.primaryText} />}
+          {icon === 'bible' ? <BookGlyph completed={false} size={21} color={theme.colors.primaryText} /> : <PenGlyph color={theme.colors.primaryText} />}
           <Text style={styles.featureText}>{line}</Text>
         </View>)}
       </View>

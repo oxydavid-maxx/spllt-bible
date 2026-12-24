@@ -127,7 +127,7 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
     if (link.status === 'answered') {
       void scorePageOf(memberOf(), link.date).then((url) => {
         if (!mine(asked)) return;
-        if (url) setForm({ client: asked, date: link.date, url, browserUrl: url, who: '', answered: true }); else askChoice({ title: link.score === null ? `${dayName(link.date)}答過了` : `${dayName(link.date)} ${link.score} 分`, body: link.score === null ? '分數等一下就會出來。' : '這份是在 LINE 答的，對錯看 LINE 的表單。', primary: '好' });
+        if (url) setForm({ client: asked, date: link.date, url, browserUrl: url, who: '', answered: true }); else askChoice({ title: link.score === null ? `${dayName(link.date)}答過了` : `${dayName(link.date)} ${link.score} 分`, body: link.score === null ? '分數等一下就會出來。' : '這份是在 LINE 答的，對錯請看 LINE 的表單。', primary: '好' });
       });
       return;
     }

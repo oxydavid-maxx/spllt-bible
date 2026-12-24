@@ -139,6 +139,6 @@ const styles = StyleSheet.create({
   error: { marginTop: theme.spacing.md, color: theme.colors.danger, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
   start: { marginTop: theme.spacing.xxl, minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 27, backgroundColor: theme.colors.primary },
   startOff: { backgroundColor: theme.colors.border },
-  startText: { color: theme.colors.white, fontSize: theme.type.title.size, fontWeight: '800' },
+  startText: { color: theme.colors.white, fontSize: 18, fontWeight: '800' },
   startTextOff: { color: theme.colors.muted },
 });

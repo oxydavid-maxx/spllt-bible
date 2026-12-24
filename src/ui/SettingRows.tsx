@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { BookGlyph } from './devotion/glyphs';
+import { BookGlyph, PenGlyph } from './devotion/glyphs';
 import { theme } from './Theme';
 
 /**
@@ -18,8 +18,8 @@ export function SettingGroup({ title, note, children }: { title?: string; note?:
 }
 
 /** `bible`: the drawing the reader's own 完成 button has. */
-type Icon = ComponentProps<typeof MaterialCommunityIcons>['name'] | 'bible';
-const RowIcon = ({ name }: { name: Icon }) => name === 'bible' ? <BookGlyph completed={false} size={21} color={theme.colors.primaryText} /> : <MaterialCommunityIcons name={name} size={22} color={theme.colors.primaryText} />;
+type Icon = ComponentProps<typeof MaterialCommunityIcons>['name'] | 'bible' | 'pen';
+const RowIcon = ({ name }: { name: Icon }) => name === 'bible' ? <BookGlyph completed={false} size={22} color={theme.colors.primaryText} /> : name === 'pen' ? <PenGlyph color={theme.colors.primaryText} /> : <MaterialCommunityIcons name={name} size={22} color={theme.colors.primaryText} />;
 export function SettingRow({ icon, title, detail, value, right, onPress, label, hint, testID }: { icon?: Icon; title: string; detail?: string | null; value?: string; right?: ReactNode; onPress?: () => void; label?: string; hint?: string; testID?: string }) {
   const body = <>
     <View style={styles.icon}>{icon ? <RowIcon name={icon} /> : null}</View>

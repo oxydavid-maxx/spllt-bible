@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   band: { position: 'absolute', left: theme.spacing.md, right: theme.spacing.md, top: ITEM_HEIGHT, height: ITEM_HEIGHT, borderRadius: theme.radius.chip, backgroundColor: `${theme.colors.primarySoft}70` },
   wheel: { width: 72, height: ITEM_HEIGHT * VISIBLE_ROWS },
   item: { height: ITEM_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-  itemText: { color: theme.colors.muted, fontSize: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  itemText: { color: theme.colors.ink, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
   itemTextSelected: { color: theme.colors.primaryDeep, fontSize: 26, fontWeight: '800' },
   colon: { color: theme.colors.primaryDeep, fontSize: 26, fontWeight: '800', marginTop: -4 },
 });

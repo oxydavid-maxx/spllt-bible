@@ -19,5 +19,5 @@ export function AnswerReminderSetting() {
     setKept({ client, on, failed: false });
     client.saveAnswerReminder(on).catch(() => setKept((now) => now?.client === client ? { client, on: !on, failed: true } : now));
   };
-  return <SettingSwitch icon="pencil-outline" title="答題提醒" detail={kept.failed ? '沒有存到，請再按一次' : '讀完了，題目一開放就提醒你'} on={kept.on} onChange={change} />;
+  return <SettingSwitch icon="pen" title="答題提醒" detail={kept.failed ? '沒有存到，請再按一次' : '讀完了，題目一開放就提醒你'} on={kept.on} onChange={change} />;
 }

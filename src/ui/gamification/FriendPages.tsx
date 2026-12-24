@@ -41,11 +41,11 @@ export function ScanPage({ onBack, children }: { onBack: () => void; children: R
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: theme.colors.surface }, body: { flex: 1, backgroundColor: theme.colors.background }, pad: { paddingHorizontal: 12, paddingTop: 8, gap: 8 },
-  menu: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }, menuText: { color: theme.colors.ink, fontSize: 26, fontWeight: '800' },
+  menu: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }, menuText: { color: theme.colors.ink, fontSize: 32, lineHeight: 36, fontWeight: '800' },
   add: { minHeight: 36, justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: 20, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface }, addText: { color: theme.colors.primaryText, fontSize: 15, fontWeight: '800' },
   error: { color: theme.colors.danger, fontSize: 15, lineHeight: 21 },
   added: { alignSelf: 'stretch', color: theme.colors.primaryText, backgroundColor: `${theme.colors.primarySoft}70`, borderRadius: 12, overflow: 'hidden', fontSize: 16, fontWeight: '700', padding: 12, textAlign: 'center' }, left: { textAlign: 'left' },
   card: { alignItems: 'center', gap: 6, paddingVertical: 22, paddingHorizontal: 16, borderRadius: 14, backgroundColor: theme.colors.surface }, cardTitle: { color: theme.colors.ink, fontSize: 19, fontWeight: '800' }, hint: { color: theme.colors.muted, fontSize: 15 },
   big: { height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary }, bigText: { color: theme.colors.white, fontSize: 18, fontWeight: '800' },
-  dark: { flex: 1, backgroundColor: '#1D1D1D' }, darkBar: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 }, darkBack: { width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }, darkTitle: { color: theme.colors.white, fontSize: 19, fontWeight: '700' }, scan: { paddingTop: 70, paddingHorizontal: 24 }, scanHint: { color: theme.colors.white, fontSize: 17, textAlign: 'center', marginTop: 30 },
+  dark: { flex: 1, backgroundColor: '#1D1D1D' }, darkBar: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 }, darkBack: { width: 32, minHeight: 48, alignItems: 'center', justifyContent: 'center' }, darkTitle: { color: theme.colors.white, fontSize: 19, fontWeight: '700' }, scan: { paddingTop: 70, paddingHorizontal: 24 }, scanHint: { color: theme.colors.white, fontSize: 17, textAlign: 'center', marginTop: 30 },
 });

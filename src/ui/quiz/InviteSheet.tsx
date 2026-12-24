@@ -1,6 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { QuizPointsMonth } from '../../domain/quiz';
 import { theme } from '../Theme';
@@ -55,7 +54,7 @@ export function OwnBranch({ view, onExport }: { view: Pick<QuizPointsMonth, 'lea
     <InviteRow text="填邀請碼，就能答題" />
     {view ? <View style={styles.card}>
       <View style={styles.head}><Text accessibilityRole="header" style={styles.cardTitle}>我的枝子</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="匯出讀經卡" hitSlop={8} onPress={onExport} style={styles.export}><Text style={styles.exportText}>匯出讀經卡</Text><MaterialCommunityIcons name="chevron-right" size={18} color={theme.colors.primaryText} /></Pressable></View>
+        <Pressable accessibilityRole="button" accessibilityLabel="匯出讀經卡" hitSlop={8} onPress={onExport} style={styles.export}><Text style={styles.exportText}>匯出讀經卡 ›</Text></Pressable></View>
       <BranchArt daysRead={view.leaves.mine} scores={NONE} />
       <Text style={styles.note}>{`葉子：讀經 ${view.leaves.mine} 天`}</Text>
     </View> : null}
