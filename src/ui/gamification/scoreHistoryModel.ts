@@ -96,19 +96,3 @@ export function monthBars(history: ScoreHistory): MonthBar[] {
 function round(value: number): number {
   return Math.round(value * 10) / 10;
 }
-
-/**
- * 答題 on the same chart (光佑 2026-12-13): the running 答題積分 drawn with the reading line's own geometry. There
- * is no 靈修 beside it, so that series is flat zero and the card leaves it out. Null when the server sent no quiz
- * numbers (a member without 答題, or an older server).
- */
-export function quizHistoryView(history: ScoreHistory): ScoreHistory | null {
-  if (!history.quiz) return null;
-  return { from: history.from, today: history.today, points: history.quiz.points, devotions: history.quiz.points.map(() => 0), months: history.quiz.months.map((month) => ({ month: month.month, points: month.points, devotionDays: 0 })) };
-}
-
-/** 「這個月答了 9 天，共 10 天有題目」. */
-export function quizDaysLine(history: ScoreHistory): string | null {
-  const month = history.quiz?.months.find((item) => item.month === history.today.slice(0, 7));
-  return month ? `這個月答了 ${month.answeredDays} 天，共 ${month.formDays} 天有題目` : null;
-}

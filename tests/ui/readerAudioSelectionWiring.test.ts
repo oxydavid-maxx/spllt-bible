@@ -123,7 +123,6 @@ vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ ac
 vi.mock('../../src/ui/quiz/InviteBar', () => ({ InviteBar: () => null }));
 vi.mock('@expo/vector-icons/MaterialCommunityIcons', () => ({ default: primitive('Icon') }));
 vi.mock('../../src/ui/BibleContentPreloadHost', () => ({ BibleContentPreloadHost: () => null }));
-vi.mock('../../src/ui/completionFeedback', () => ({ CompletionFeedback: () => React.createElement('CompletionFeedback') }));
 vi.mock('../../src/ui/CompletionAwardFeedback', () => ({
   CompletionAwardFeedback: ({ event }: { event: unknown }) => event ? React.createElement('CompletionAwardPreview', { event }) : null,
 }));

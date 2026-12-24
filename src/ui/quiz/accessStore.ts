@@ -18,7 +18,7 @@ export type { AccessStatus };
  * refusals. So the app shows the reader and a line to try again, not the three tabs. An account that was already
  * signed in before (a restored session) is an account from before, and keeps the app as it always was.
  */
-export interface AccessSnapshot { key: string | null; status: AccessStatus; access: MemberAccess; waiting: boolean; }
+export interface AccessSnapshot { key: string | null; status: AccessStatus; access: MemberAccess; }
 
 
 // Members who signed in during this run of the app (not restored from the phone's saved session).
@@ -33,7 +33,7 @@ function listenForSignIn(): void {
   });
 }
 
-const IDLE: AccessSnapshot = Object.freeze({ key: null, status: 'idle', access: LEGACY_ACCESS, waiting: false });
+const IDLE: AccessSnapshot = Object.freeze({ key: null, status: 'idle', access: LEGACY_ACCESS });
 let snapshot: AccessSnapshot = IDLE;
 let generation = 0;
 let pending: string | null = null;
@@ -59,7 +59,7 @@ async function remember(memberId: string, access: MemberAccess): Promise<void> {
   } catch { /* A phone that cannot remember shows three tabs until the server answers. */ }
 }
 
-type Client = Pick<QuizClient, 'getAccess' | 'isWaiting'>;
+type Client = Pick<QuizClient, 'getAccess'>;
 
 // A read that timed out or found no network is asked again, 2 s, 5 s and then 15 s later, before it counts as failed:
 // right after a launch the first answer can take longer than the deadline (iOS flow 44-quiz, run 48994447467, where
@@ -73,7 +73,7 @@ function load(key: string, memberId: string, client: Client, revision: number | 
   if (retryTimer) clearTimeout(retryTimer); retryTimer = null;
   const request = ++generation; pending = `${key}|${revision}`;
   const first = snapshot.key !== key;
-  if (first) publish({ key, status: 'loading', access: LEGACY_ACCESS, waiting: false });
+  if (first) publish({ key, status: 'loading', access: LEGACY_ACCESS });
   void (async () => {
     if (first) {
       const seen = await recall(memberId);
@@ -81,11 +81,9 @@ function load(key: string, memberId: string, client: Client, revision: number | 
     }
     try {
       const access = await client.getAccess();
-      // The red dot: one small read, only for a member who has the tab.
-      const waiting = access.quiz ? await client.isWaiting().catch(() => snapshot.key === key && snapshot.waiting) : false;
       if (generation !== request || snapshot.key !== key) return;
       known = key;
-      publish({ key, status: 'ready', access, waiting });
+      publish({ key, status: 'ready', access });
       void remember(memberId, access);
     } catch (reason) {
       if (generation !== request || snapshot.key !== key) return;
@@ -102,8 +100,6 @@ function load(key: string, memberId: string, client: Client, revision: number | 
 export interface AccessBinding extends AccessSnapshot {
   /** The server just answered with the member's access (加入, the code): show it at once. */
   accept(access: MemberAccess): void;
-  /** Today's questions were answered, or are known to be waiting. */
-  setWaiting(waiting: boolean): void;
   /** Read again now. */
   refresh(): void;
   client: QuizClient | null;
@@ -151,12 +147,9 @@ export function useMemberAccess(): AccessBinding {
     accept(access) {
       if (!key || !session) return;
       generation++; pending = null; known = key;
-      publish({ key, status: 'ready', access, waiting: access.quiz ? snapshot.key === key && snapshot.waiting : false });
+      publish({ key, status: 'ready', access });
       void remember(session.memberId, access);
-      // The dot for a member who just got the tab.
-      if (access.quiz && client) load(key, session.memberId, client, -(++refreshes));
     },
-    setWaiting(waiting) { if (key && snapshot.key === key && snapshot.waiting !== waiting) publish({ ...snapshot, waiting }); },
     refresh() { if (key && client && session) load(key, session.memberId, client, -(++refreshes)); },
   };
 }

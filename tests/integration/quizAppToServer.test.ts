@@ -4,19 +4,20 @@ vi.mock('../../src/services/clientInfo', () => ({ withClientHeaders: (fetchImpl:
 
 import { createDatabase } from '../../server/db';
 import { createApiHandler } from '../../server/routes';
-import { FIXTURE_QUIZ_FORM_URL, fixtureQuizPages } from '../../server/fixtureQuiz';
+import { applyQuizForm, markPosted } from '../../server/quizResponses';
+import { replayJoin } from '../../server/quiz';
 import { createQuizClient, QuizApiError } from '../../src/services/quizClient';
 import { readingOnly } from '../../src/domain/quiz';
 
-// The app's own client against the real request handler: what the 答題 tab, the 加入 screen and the 積分 card send,
-// and what they read back. Google is the saved pages (server/fixtureQuiz.ts).
+// The app's own client against the real request handler: what the 答題 chip, the 加入 screen and the 積分 page send,
+// and what they read back. The church's form arrives as the owner's script sends it (tools/quiz/quiz-responses.gs).
 const databases: Array<{ close(): void }> = [];
 afterEach(() => databases.splice(0).forEach((db) => db.close()));
 
 function setup() {
   const db = createDatabase({ members: ['tester', 'admin', 'other'].map((id) => ({ id, displayName: `測試${id}`, groupId: 'g' })) });
   databases.push(db);
-  const api = createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: ['admin'], now: () => new Date('2026-12-08T02:00:00Z'), quizFetch: fixtureQuizPages(),
+  const api = createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: ['admin'], now: () => new Date('2026-12-08T02:00:00Z'),
     quiz: { testerMemberIds: ['tester', 'admin'], launched: false, inviteCode: 'test-only-code' } });
   const clientFor = (memberId: string) => createQuizClient({
     baseUrl: 'https://backend.test', token: 'fixture', memberId,
@@ -25,32 +26,30 @@ function setup() {
       return new Response(JSON.stringify(reply.body), { status: reply.status });
     }) as typeof fetch,
   });
-  return { tester: clientFor('tester'), admin: clientFor('admin'), other: clientFor('other') };
+  const url = 'https://docs.google.com/forms/d/e/form-of-the-day/';
+  const form = (answers: Array<[string, string, number]>) => applyQuizForm(db.db, { formId: 'f', date: '2026-12-08', title: '12/8', publicUrl: url, prefillUrl: `${url}viewform?entry.1=__NAME__&entry.2=${encodeURIComponent('應許小組')}`, groups: ['應許小組', '晨光小組'],
+    responses: answers.map(([name, group, score], index) => ({ id: String(index), name, group, score, maxScore: 10, at: '2026-12-08T01:00:00Z' })) }, true, new Date('2026-12-08T01:30:00Z'));
+  const newcomer = () => replayJoin(db.db, 'tester', '2026-12-08T00:00:00Z');
+  return { form, newcomer, post: () => markPosted(db.db, url, new Date('2026-12-08T01:00:00Z')), tester: clientFor('tester'), admin: clientFor('admin'), other: clientFor('other') };
 }
 
 describe('App → 後端 → 表單', () => {
-  it('管理者貼網址，測試者答題、送出、讀回分數；小組只存小組、名字不變', async () => {
+  it('公布欄貼出連結才打開；名字和小組先填好；答完讀得到分數，積分頁加起來', async () => {
     const f = setup();
-    await f.admin.setForm('2026-12-08', FIXTURE_QUIZ_FORM_URL);
-    expect((await f.admin.listForms('2026-12-07', '2026-12-12')).find((day) => day.date === '2026-12-08')).toMatchObject({ questionCount: 10 });
-    expect(await f.tester.isWaiting()).toBe(true);
-    expect((await f.tester.saveGroup('應許')).identity.group).toBe('應許');
-    const open = await f.tester.getToday();
-    expect(open.state).toBe('open');
-    // 我的帳戶 saves the group alone: the name on the form is the account's own.
-    expect(open.identity).toEqual({ name: '測試tester', group: '應許' });
-    const done = await f.tester.submit(open.date, { [open.questions[3].id]: open.questions[3].options[0] });
-    expect(done.state).toBe('done');
-    expect(done.result).toMatchObject({ score: 18, maxScore: 20, questionCount: 10 });
-    expect(done.result!.wrong[0]).toMatchObject({ chosen: '三萬六千人管理耶和華殿的事', correct: '六千人作官長和士師' });
-    expect(await f.tester.isWaiting()).toBe(false);
-    expect(await f.tester.getIdentity()).toMatchObject({ identity: { name: '測試tester', group: '應許' }, stale: false });
+    f.form([]);
+    expect(await f.tester.getLink('2026-12-08')).toMatchObject({ status: 'none', url: null });
+    f.post();
+    expect((await f.tester.saveGroup('應許小組')).identity).toEqual({ name: '測試tester', group: '應許小組' });
+    const open = await f.tester.getLink('2026-12-08');
+    expect([open.status, new URL(open.url!).searchParams.get('entry.1'), new URL(open.url!).searchParams.get('entry.2')]).toEqual(['open', '測試tester', '應許小組']);
+    f.form([['測試tester', '應許小組', 9], ['沒有 App 的人', '應許小組', 7]]);
+    expect(await f.tester.checkLink('2026-12-08')).toMatchObject({ status: 'answered', score: 9, maxScore: 10 });
+    expect(await f.tester.getPoints('2026-12')).toMatchObject({ myPoints: 9, groupPoints: 16, days: { '2026-12-08': { status: 'answered', score: 9 } }, church: [{ date: '2026-12-08', people: 2 }] });
   });
 
   it('加入畫面的小組和我的帳戶同一份 (光佑 2026-12-13)；舊後端沒有這條路，App 用內建名單', async () => {
     const f = setup();
-    await f.admin.setForm('2026-12-08', FIXTURE_QUIZ_FORM_URL);
-    await f.tester.replayJoin();
+    f.form([]); f.post(); f.newcomer();
     const joinGroups = await f.tester.getJoinGroups();
     expect(joinGroups).toEqual((await f.admin.getIdentity()).groupOptions);
     expect(joinGroups!.length).toBeGreaterThan(0);
@@ -63,12 +62,13 @@ describe('App → 後端 → 表單', () => {
     const f = setup();
     const access = await f.other.getAccess();
     expect(access).toEqual({ joinState: 'legacy', tabs: ['announcements', 'reader', 'progress'], quiz: false, previewUpdates: false, tester: false });
-    await expect(f.other.getToday()).rejects.toBeInstanceOf(QuizApiError);
+    await expect(f.other.getLink('2026-12-08')).rejects.toBeInstanceOf(QuizApiError);
   });
 
   it('新人開頭：沒填邀請碼只有讀經，填對之後三個分頁出現', async () => {
     const f = setup();
-    expect((await f.tester.replayJoin()).joinState).toBe('pending');
+    f.newcomer();
+    expect((await f.tester.getAccess()).joinState).toBe('pending');
     const reading = await f.tester.join('王小明', '應許', '');
     expect([reading.joinState, readingOnly(reading), reading.tabs]).toEqual(['reading', true, ['reader']]);
     await expect(f.tester.enterInviteCode('wrong')).rejects.toMatchObject({ code: 'INVITE_CODE_WRONG', status: 403 });

@@ -11,15 +11,14 @@ import { ActionSheet } from '../../src/ui/gamification/ActionSheet';
 import { FriendQrPanel } from '../../src/ui/gamification/FriendQrPanel';
 import { PeopleList } from '../../src/ui/gamification/PeopleList';
 import { RedemptionList } from '../../src/ui/gamification/RedemptionList';
-import { GroupPrizeCard, GroupReadingCard } from '../../src/ui/gamification/GroupReadingCard';
-import { GroupAnswerSection } from '../../src/ui/gamification/GroupAnswerCard';
+import { GroupReadingCard } from '../../src/ui/gamification/GroupReadingCard';
 import { useAccessSnapshot, useQuizClient } from '../../src/ui/quiz/accessStore';
 import { PointsBoard } from '../../src/ui/gamification/PointsBoard';
 import { useDayQuiz } from '../../src/ui/quiz/useDayQuiz';
 import { ScoreHistoryCard } from '../../src/ui/gamification/ScoreHistoryCard';
 import { DevotionTodayButton } from '../../src/ui/gamification/DevotionTodayButton';
 import { createDevotionClient, type Congregation, type GroupReading, type ScoreHistory } from '../../src/services/devotionClient';
-import { consumeOpenAllScores, subscribeOpenAllScores } from '../../src/services/allScoresRequest';
+import { consumeOpenAllScores, requestOpenAllScores, subscribeOpenAllScores } from '../../src/services/allScoresRequest';
 import { ScoreProfile } from '../../src/ui/gamification/ScoreProfile';
 import { RewardPicker } from '../../src/ui/gamification/RewardPicker';
 import { useCongregation } from '../../src/ui/congregation/congregationStore';
@@ -44,12 +43,42 @@ import { buildReadingCardHtml, readingCardFileName, type ReadingCardScope } from
 import { loadReadingCardSnapshot } from '../../src/services/readingCardSnapshot';
 import { shareReadingCard } from '../../src/ui/readingCardShare';
 import { dayState, defaultSelectedDate, monthCells, readingDaysRange, shiftMonth, type CalendarDay } from '../../src/ui/gamification/readingCalendarModel';
-import { consumeOpenFriendsList, subscribeFriendAdded, subscribeOpenFriendsList, type FriendAddedEvent } from '../../src/services/friendPush';
+import { consumeOpenFriendsList, requestOpenFriendsList, subscribeFriendAdded, subscribeOpenFriendsList, type FriendAddedEvent } from '../../src/services/friendPush';
 
 // Prizes and redemptions are kept in the Google Sheet (維護者 2026-10-17): no 管理獎品 or 現場兌換 here.
 type Sheet = 'menu' | 'qr' | 'scan' | 'rewards' | 'redemptions' | null;
 
+/**
+ * 積分. A member with 答題 (光佑 2026-12-24) has one screen that asks the server one question; 好友 opens the full page's
+ * list and 自己 there comes back. Everyone else has the page as it was, until 答題 is for everyone.
+ */
 export default function ProgressScreen() {
+  const quizOn = useAccessSnapshot().access.quiz;
+  const [lists, setLists] = useState(false);
+  // Every visit starts on the one screen again, unless a list was asked for on the way here.
+  useFocusEffect(useCallback(() => () => setLists(false), []));
+  if (!quizOn) return <FullProgress />;
+  return lists ? <FullProgress onMine={() => setLists(false)} /> : <MyPoints onLists={() => setLists(true)} />;
+}
+
+function MyPoints({ onLists }: { onLists: () => void }) {
+  const today = taipeiDate();
+  const [focused, setFocused] = useState(false);
+  // 好友 here, 「全體 (管理)」 on 我的帳戶 and a friend's notification leave a request; the full page answers it.
+  useFocusEffect(useCallback(() => {
+    setFocused(true);
+    if (consumeOpenFriendsList()) requestOpenFriendsList();
+    if (consumeOpenAllScores()) requestOpenAllScores();
+    return () => setFocused(false);
+  }, []));
+  useEffect(() => { const stops = [subscribeOpenFriendsList(onLists), subscribeOpenAllScores(onLists)]; return () => stops.forEach((stop) => stop()); }, [onLists]);
+  const { openDate } = useDayQuiz(today, false);
+  return <PointsBoard client={useQuizClient()} today={today} active={focused} onOpenQuiz={openDate} onFriends={requestOpenFriendsList}
+    onOpenReading={(date) => { setSelectedReadingDate(date); router.navigate('/reader'); }} />;
+}
+
+/** `onMine`: opened from the one-screen page for a list; 自己 goes back to it, and the old 自己 is never drawn. */
+function FullProgress({ onMine }: { onMine?: () => void }) {
   const congregation = useCongregation();
   // Where the member counts (青年/主堂). The 團體 card and the prize picker can look at the other side; each
   // opening starts on this one (維護者 2026-10-20). Null while unknown: the first-run choice is then on screen.
@@ -219,7 +248,7 @@ export default function ProgressScreen() {
     setSheet(preserveScanner ? 'scan' : null);
     if (!preserveView) {
       setProfileStale(Boolean(ownProfile)); setRewards(null); setRedemptions([]); setPrimaryReady(Boolean(ownProfile));
-      setShelfRewards(null); setGroupReading(null); setGroupPrizes(null); groupCache.current.clear(); otherRewardsCache.current.clear(); setGroupTapped(null); setGroupMonthFrom(null); setGroupMonthFailed(null); setScoreHistory(null);
+      setShelfRewards(null); setGroupReading(null); groupCache.current.clear(); otherRewardsCache.current.clear(); setGroupTapped(null); setGroupMonthFrom(null); setGroupMonthFailed(null); setScoreHistory(null);
     }
     if (!preserveScanner) { scannerActivityRequest.current = null; resumeScannerAfterActivity.current = false; }
   }, [client, session, stopPrefetch]);
@@ -369,6 +398,7 @@ export default function ProgressScreen() {
   }, [client, session, focused, primaryReady, secondaryRefresh, isViewLive]);
 
   const chooseScope = async (nextScope: ScoreScope) => {
+    if (nextScope === 'me' && onMine) { onMine(); return; }
     if (!client || !session || !focusedRef.current || !appActive.current || (nextScope === scope && !(nextScope !== 'me' && selected))) return;
     if (nextScope === 'all') {
       if (!capabilities?.canViewAllScores) { setError('此功能僅限管理者。'); return; }
@@ -480,15 +510,7 @@ export default function ProgressScreen() {
   // 光佑 20261128「點擊青少或是主堂，按鈕反應很慢」: one request is 0.5 s or more, so each side and month read is kept
   // here and shown at once on the next tap (then read again), and the other side is read once the page has its own.
   const groupCache = useRef(new Map<string, GroupReading>());
-  // 答題 on (光佑 2026-12-13): 團體 shows 一起答題 (GroupAnswerSection, with its own one read) in the reading card's
-  // place, so the reading card's numbers are not asked for; the chart below gets its 答題｜讀經 from the history.
-  const quizOn = useAccessSnapshot().access.quiz;
-  const dayQuiz = useDayQuiz(today, false);
-  const quizClient = useQuizClient();
   const groupReadingAhead = useRef(new Set<string>());
-  // 團體獎 stays for a 青年 member with 答題 (光佑 2026-12-13 審查): the reading card's own read, my side, this month,
-  // of which only the prizes are drawn under 一起答題. 主堂 has no prizes, so nothing is read for it.
-  const [groupPrizes, setGroupPrizes] = useState<GroupReading | null>(null);
   // The month shown before a ‹ › tap whose numbers have not come yet; a failed read goes back to it.
   const [groupMonthFrom, setGroupMonthFrom] = useState<string | null>(null);
   const groupMonthFromRef = useRef(groupMonthFrom); groupMonthFromRef.current = groupMonthFrom;
@@ -516,7 +538,7 @@ export default function ProgressScreen() {
   }, [client, session, scope, hasOwnPrivateProfile, focused, primaryReady, secondaryRefresh, isViewLive]);
 
   useEffect(() => {
-    if (!devotionClient || !session || !focused || !primaryReady || scope !== 'me' || quizOn) return;
+    if (!devotionClient || !session || !focused || !primaryReady || scope !== 'me') return;
     let active = true; const generation = viewGeneration.current;
     // The member's own side asks without naming it, as before (and as an older server understands).
     const asked = groupSide;
@@ -550,14 +572,7 @@ export default function ProgressScreen() {
       if (asked) setGroupFailed(asked);
     });
     return () => { active = false; };
-  }, [devotionClient, session, scope, focused, primaryReady, secondaryRefresh, groupMonth, groupSide, isViewLive, ownSide, groupTaps, quizOn]);
-  useEffect(() => {
-    if (!devotionClient || !session || !focused || !primaryReady || scope !== 'me' || !quizOn || ownSide !== 'youth') return;
-    let active = true; const generation = viewGeneration.current;
-    // A read that fails leaves what is on screen (nothing, the first time), as the reading card's own first read does.
-    void devotionClient.getGroupReading(today.slice(0, 7)).then((value) => { if (active && isViewLive(generation)) setGroupPrizes(value); }).catch(() => undefined);
-    return () => { active = false; };
-  }, [devotionClient, session, scope, focused, primaryReady, secondaryRefresh, isViewLive, ownSide, quizOn, today]);
+  }, [devotionClient, session, scope, focused, primaryReady, secondaryRefresh, groupMonth, groupSide, isViewLive, ownSide, groupTaps]);
   const viewGroup = (side: Congregation) => { setGroupFailed(null); setGroupMonthFailed(null); setGroupTapped(side); setGroupSide(side === ownSide ? null : side); setGroupTaps((taps) => taps + 1); };
   // After a change of side (here, on 我的帳戶, or on another phone) the page reads everything again for the new
   // side: its group numbers, its prizes, and the profile, whose target from the side left behind is gone.
@@ -708,9 +723,6 @@ export default function ProgressScreen() {
     }
   };
   if (!session) return <View style={styles.screen}><Text style={styles.title}>積分</Text><Text style={styles.note}>請先登入以查看積分。</Text></View>;
-  // 答題 on (光佑 2026-12-24): the whole of 自己 is one screen; 好友 keeps the list below, and 自己 there comes back.
-  if (quizOn && scope === 'me') return <PointsBoard client={quizClient} today={today} active={focused && appForeground} onOpenQuiz={dayQuiz.openDate}
-    onOpenReading={(date) => { setSelectedReadingDate(date); router.navigate('/reader'); }} onFriends={() => void chooseScope('friends')} />;
   const ownProfile = profile?.memberId === session.memberId ? profile : null;
   const showingProfile = scope !== 'me' && selected && profile;
   return <View style={styles.screen} accessibilityElementsHidden={!appForeground} importantForAccessibility={appForeground ? 'auto' : 'no-hide-descendants'}>
@@ -718,10 +730,10 @@ export default function ProgressScreen() {
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}{busy ? <Text style={styles.note}>載入中…</Text> : null}
     {/* A number with no note beside it claims to be current. This one is not. */}
     {profileStale && ownProfile ? <Text style={styles.stale}>目前顯示上次的積分，還沒連上更新</Text> : null}
-    {scope === 'me' && !ownProfile ? <View style={styles.noteBox}><Text style={styles.note}>正在載入你的積分。</Text></View> : null}
+    {scope === 'me' && (!ownProfile || onMine) ? <View style={styles.noteBox}><Text style={styles.note}>{onMine ? '正在載入名單。' : '正在載入你的積分。'}</Text></View> : null}
     {scope !== 'me' ? <View style={showingProfile ? styles.hiddenList : styles.listSurface}><PeopleList people={people} showRank={scope === 'all'} showCongregation={scope === 'all'} showClient={scope === 'all'} onSelect={openProfile} /></View> : null}
     {showingProfile ? <><Pressable accessibilityRole="button" accessibilityLabel="返回積分清單" onPress={() => { requestGeneration.current += 1; stopPrefetch(); activeMember.current = null; setBusy(false); setProfile(null); setSelected(null); }} style={styles.back}><Text style={styles.backText}>‹ 返回清單</Text></Pressable><ScoreProfile profile={profile} onChartChange={loadProfileChart} /></> : null}
-    {scope === 'me' && ownProfile ? <ScoreProfile
+    {scope === 'me' && ownProfile && !onMine ? <ScoreProfile
       profile={ownProfile}
       scrollRef={pageScroll}
       showChartViewToggle={false}
@@ -756,14 +768,11 @@ export default function ProgressScreen() {
             {completion.syncError ? <Text accessibilityRole="alert" style={styles.stale}>{completion.record.syncStatus === 'SAVE_FAILED' && !completion.retryable ? '完成記錄無法同步，本機完成狀態仍保留。' : '同步遇到問題，完成狀態已保留，連線後會重試。'}</Text> : null}
           </View>}
         />
-        {groupReading || ownSide || quizOn ? <>
+        {groupReading || ownSide ? <>
           <SectionHeader title="團體" />
           {/* Where I count, said once with its own 改 (維護者 2026-10-20): a wrong side shows up here, in the numbers. */}
           {ownSide ? <CongregationLineView variant="points" congregation={congregation} /> : null}
-          {quizOn ? <>
-            <GroupAnswerSection client={quizClient} own={ownSide} today={today} firstMonth={groupFirstMonth} active={focused && primaryReady && appForeground} refreshKey={secondaryRefresh} />
-            {ownSide === 'youth' && groupPrizes?.scope === 'youth' ? <GroupPrizeCard view={groupPrizes} /> : null}
-          </> : groupReading ? <GroupReadingCard
+          {groupReading ? <GroupReadingCard
             view={groupReading}
             own={ownSide}
             onView={ownSide ? viewGroup : undefined}
