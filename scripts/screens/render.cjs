@@ -25,7 +25,11 @@ if (ref) {
 const glyphs = path.join(root, 'node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons');
 // What a browser cannot run: a stand-in that draws nothing.
 const NATIVE = /^(expo-[a-z-]+|@react-native-community\/.*|@youversion\/.*|react-native-(webview|get-random-values).*)$/;
+// scenes/<name>.stubs.cjs (optional): [[/services\/authSession$/, 'export const …'], …] for modules that need a phone or a server.
+const stubFile = path.join(__dirname, 'scenes', `${scene}.stubs.cjs`), stubs = fs.existsSync(stubFile) ? require(stubFile) : [];
 const plugin = { name: 'qingmu', setup(build) {
+  stubs.forEach(([filter, contents], i) => { build.onResolve({ filter }, () => ({ path: String(i), namespace: 'stub' })); });
+  build.onLoad({ filter: /.*/, namespace: 'stub' }, (a) => ({ loader: 'tsx', resolveDir: root, contents: stubs[Number(a.path)][1] }));
   build.onResolve({ filter: /^@app\// }, (a) => build.resolve(`./${a.path.slice(5)}`, { resolveDir: app, kind: a.kind }));
   build.onResolve({ filter: /vector-icons\/MaterialCommunityIcons$/ }, () => ({ path: 'icons', namespace: 'icons' }));
   build.onLoad({ filter: /.*/, namespace: 'icons' }, () => ({ loader: 'tsx', resolveDir: root, contents: `import React from 'react';import { Text } from 'react-native';const g = ${fs.readFileSync(path.join(glyphs, 'glyphmaps/MaterialCommunityIcons.json'), 'utf8')} as Record<string, number>;export default ({ name, size, color }: any) => <Text style={{ fontFamily: 'mci', fontSize: size, lineHeight: size, color }}>{String.fromCodePoint(g[name])}</Text>;` }));
@@ -40,5 +44,10 @@ const plugin = { name: 'qingmu', setup(build) {
   const chrome = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((file) => file && fs.existsSync(file));
   if (!chrome) throw new Error('Set CHROME_PATH');
   execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2', '--allow-file-access-from-files', '--virtual-time-budget=2500', `--user-data-dir=${path.join(work, 'chrome')}`, `--window-size=${Math.max(width, 500)},${arg('height', 1200)}`, `--screenshot=${out}`, `file:///${path.join(work, 'index.html').replace(/\\/g, '/')}`], { stdio: 'pipe', timeout: 60_000 });
+  // --words: every word a member sees on it, one per line, to check nothing is lost in a new design.
+  if (process.argv.includes('--words')) {
+    const dom = execFileSync(chrome, ['--headless=new', '--disable-gpu', '--allow-file-access-from-files', '--virtual-time-budget=2500', `--user-data-dir=${path.join(work, 'chrome2')}`, '--dump-dom', `file:///${path.join(work, 'index.html').replace(/\\/g, '/')}`], { encoding: 'utf8', timeout: 60_000, maxBuffer: 1 << 26 });
+    fs.writeFileSync(`${out}.txt`, [...new Set(dom.replace(/<(style|script)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, '\n').split('\n').map((x) => x.trim()).filter((x) => /[\u4e00-\u9fff]/.test(x)))].join('\n'));
+  }
   console.log(out);
 })().catch((error) => { console.error(String(error).slice(0, 3000)); process.exitCode = 1; }).finally(() => { try { fs.rmSync(work, { recursive: true, force: true }); } catch { /* Chrome may still hold its profile; the temp folder is cleaned by the system. */ } });
