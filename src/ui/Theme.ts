@@ -22,9 +22,9 @@ export const theme = {
     primaryDeep: MONTH_PALETTE.primaryText,
     primarySoft: MONTH_PALETTE.primarySoft,
     // clay = "needs you": pending sync, undo, blocked permission
-    accent: '#8A4A19', // 6.83:1 on surface
+    accent: '#7E4215', // 7.9:1 on surface
     accentSoft: '#F8E9D6',
-    warning: '#8A4A19', // accent alias kept for existing call sites
+    warning: '#7E4215', // accent alias kept for existing call sites
     warningSoft: '#F8E9D6',
     danger: '#8C2F2F', // 8.19:1 on surface
     // Gold is reserved for devotional calendar marks and chart dashes, never action buttons
