@@ -350,7 +350,7 @@ export function quizFriends(db: DatabaseSync, friends: ReadonlyArray<{ memberId:
 /** Everyone in the app who chose this small group; 「豐盛」 and 「豐盛小組」 are one. */
 const togetherIn = (db: DatabaseSync, group: string | null): string[] => group === null ? [] : (db.prepare('SELECT q.member_id AS id, q.small_group AS grp FROM quiz_members q JOIN members m ON m.id = q.member_id WHERE q.small_group IS NOT NULL AND (m.disabled_at IS NULL OR m.disabled_at = 0)').all() as Array<{ id: string; grp: string }>)
   .filter((row) => groupKey(row.grp) === groupKey(group)).map((row) => row.id);
-const NO_GROUP = '尚未加入';
+const NO_GROUP = '尚未加入', /** The form's own last choice, no group. */ OTHER = '其他';
 
 /** Days read since 1 January: mine, and my small group's in the app added up. */
 function leavesSince(db: DatabaseSync, memberId: string, group: string | null, year: string, today: string): QuizPointsMonth['leaves'] {
@@ -374,20 +374,22 @@ function forestSalt(db: DatabaseSync): string {
 const TREE_KIND_COUNT = 27;
 function treeKinds(db: DatabaseSync, keys: readonly string[]): number[] {
   const kept = new Map((db.prepare("SELECT substr(name, 6) AS key, value FROM church_facts WHERE name LIKE 'tree:%'").all() as Array<{ key: string; value: string }>).map((row) => [row.key, Number(row.value)]));
-  const taken = new Set(kept.values());
+  // Two groups of today's list never share a kind: the first keeps it, the other draws again.
+  const taken = new Set<number>(), keeps = new Map<string, number>();
+  for (const key of keys) { const own = kept.get(key); if (own !== undefined && !taken.has(own)) { taken.add(own); keeps.set(key, own); } }
   return keys.map((key, index) => {
-    const own = kept.get(key);
+    const own = keeps.get(key);
     if (own !== undefined) return own;
     let kind = index % TREE_KIND_COUNT;
     for (let tried = 0; taken.has(kind) && tried < TREE_KIND_COUNT; tried += 1) kind = (kind + 1) % TREE_KIND_COUNT;
     taken.add(kind);
-    db.prepare('INSERT OR IGNORE INTO church_facts(name, value) VALUES(?, ?)').run(`tree:${key}`, String(kind));
+    db.prepare('INSERT OR REPLACE INTO church_facts(name, value) VALUES(?, ?)').run(`tree:${key}`, String(kind));
     return kind;
   });
 }
 function forestOf(db: DatabaseSync, group: string | null, groups: WholeYear['groups'], today: string): QuizPointsMonth['forest'] {
   const newest = db.prepare("SELECT groups_json FROM church_forms WHERE task_date <= ? AND posted_at IS NOT NULL AND groups_json <> '[]' ORDER BY task_date DESC LIMIT 1").get(today) as { groups_json: string } | undefined;
-  const keys = [...new Set((newest ? JSON.parse(newest.groups_json) as string[] : []).map(groupKey))].filter((key) => key && !key.startsWith(NO_GROUP) && key !== YOUTH_GROUP)
+  const keys = [...new Set((newest ? JSON.parse(newest.groups_json) as string[] : []).map(groupKey))].filter((key) => key && !key.startsWith(NO_GROUP) && !key.startsWith(OTHER) && key !== YOUTH_GROUP)
     .map((key) => ({ key, place: createHmac('sha256', forestSalt(db)).update(key).digest('hex') })).sort((one, two) => one.place < two.place ? -1 : 1).map(({ key }) => key);
   if (newest) keys.push(YOUTH_GROUP);
   const mine = group === null ? -1 : keys.indexOf(groupKey(group));
