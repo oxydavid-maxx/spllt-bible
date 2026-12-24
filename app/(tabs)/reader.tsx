@@ -31,6 +31,8 @@ import { useListenCompletion } from '../../src/ui/useListenCompletion';
 import { useReaderRetrySignal } from '../../src/ui/readerRetrySignal';
 import { ReadingPlanSheet } from '../../src/ui/ReadingPlanSheet';
 import { QuizGroupAsk } from '../../src/ui/quiz/QuizGroupAsk';
+import { QuizFormSheet } from '../../src/ui/quiz/QuizFormSheet';
+import { useAccessSnapshot } from '../../src/ui/quiz/accessStore';
 import { useDayQuiz, useQuizDays } from '../../src/ui/quiz/useDayQuiz';
 import { listenedChapters } from '../../src/ui/listenCompletionStores';
 import { useReaderDevotion } from '../../src/ui/devotion/useReaderDevotion';
@@ -211,8 +213,11 @@ export default function ReaderScreen() {
     },
   });
   const record = completion.record;
+  // 靈修 leaves with 2027's 答題 (光佑 2026-12-24): a member who has 答題 is asked nothing about it, and nothing of it is read or played.
+  const { access } = useAccessSnapshot();
+  const devotionShown = !access.quiz;
   const readerDevotion = useReaderDevotion({
-    session: auth.status === 'signed-in' && session ? session : null,
+    session: devotionShown && auth.status === 'signed-in' && session ? session : null,
     baseUrl: runtimeConfig({ QINGMU_API_BASE_URL: process.env.EXPO_PUBLIC_QINGMU_API_BASE_URL }).apiBaseUrl,
     date: selectedDate,
     showTools: chrome.showTools,
@@ -327,8 +332,10 @@ export default function ReaderScreen() {
   const withinCompletionWindow = isWithinCompletionWindow(selectedDate, taipeiDate());
   const completionLabel = !memberId ? '登入後完成' : !day ? '無排定讀經' : !withinCompletionWindow ? '超過補登期限' : '完成讀經';
   const completionDisabled = completionPending || (!completed && !completionFailed && (!memberId || !day || !withinCompletionWindow));
-  const quiz = useDayQuiz(selectedDate, chrome.focused);
-  const quizDays = useQuizDays(planOpen && chrome.focused, taipeiDate().slice(0, 4));
+  const completedDates = useRef(new Set<string>());
+  if (completed) completedDates.current.add(selectedDate); else completedDates.current.delete(selectedDate);
+  const quiz = useDayQuiz(selectedDate, chrome.focused, (date) => completedDates.current.has(date));
+  const { days: quizDays, since } = useQuizDays(planOpen && chrome.focused, taipeiDate().slice(0, 4));
   // Listened to the end: the form waits for the 靈修 and its song to finish, and for the reader to be on screen.
   const [listenedQuiz, setListenedQuiz] = useState<string | null>(null);
   const quiet = audio.state !== 'playing' && !readerDevotion.narrationActive;
@@ -346,7 +353,7 @@ export default function ReaderScreen() {
     references,
     canComplete: Boolean(memberId && day) && withinCompletionWindow && !completed && !completionPending,
     completed,
-    complete: () => { onComplete(); setListenedQuiz(selectedDate); },
+    complete: () => { onComplete(); completedDates.current.add(selectedDate); setListenedQuiz(selectedDate); },
   });
   firstListenExplanation.current = listenCompletion.takeFirstExplanation;
   const requestUndo = completion.requestUndo;
@@ -407,7 +414,7 @@ export default function ReaderScreen() {
       retrySignal={retrySignal}
       canvasInsets={readerCanvasInsets(chrome.settledInsets)}
       narrationSpeed={narrationSpeed}
-      onLastChapterNarrated={readerDevotion.onLastChapterNarrated}
+      onLastChapterNarrated={devotionShown ? readerDevotion.onLastChapterNarrated : undefined}
       onNarrationStatus={listenCompletion.onNarrationStatus}
       renderScreen={(reader, controls) => (
         <FullscreenReaderLayout
@@ -425,7 +432,7 @@ export default function ReaderScreen() {
           versionId={selectedVersionId}
           references={references}
           onSelectReference={(index) => { readerDevotion.leave(); selectAssigned(index); }}
-          devotion={readerDevotion.devotion}
+          devotion={devotionShown ? readerDevotion.devotion : undefined}
           selectedDate={selectedDate}
           previousDate={previousDate}
           nextDate={nextDate}
@@ -436,7 +443,7 @@ export default function ReaderScreen() {
           completionPending={completionPending}
           completionFailed={completionFailed}
           completionLabel={completionLabel}
-          onComplete={() => { const again = completionFailed; onComplete(); if (!again) quiz.openAfterReading(); }}
+          onComplete={() => { const again = completionFailed; onComplete(); if (!again) { completedDates.current.add(selectedDate); quiz.openAfterReading(); } }}
           quiz={quiz.view && (quiz.view.status !== 'none' || (day && selectedDate === taipeiDate())) ? { status: quiz.view.status, score: quiz.view.score, looking: quiz.looking, onPress: quiz.open } : null}
           readReferences={references.map(reference => completed || (memberId !== null && listenedChapters.dayListened(memberId, selectedDate, [reference])))}
           onUndo={requestUndo}
@@ -462,6 +469,7 @@ export default function ReaderScreen() {
       )}
     />
     <QuizGroupAsk quiz={quiz} />
-    <ReadingPlanSheet visible={planOpen && chrome.focused} onClose={() => setPlanOpen(false)} onSelectDate={setSelectedReadingDate} quizDays={quizDays} onOpenQuiz={quiz.openDate} />
+    <QuizFormSheet quiz={quiz} />
+    <ReadingPlanSheet visible={planOpen && chrome.focused} onClose={() => setPlanOpen(false)} onSelectDate={setSelectedReadingDate} quizDays={access.quiz ? quizDays : undefined} since={since} />
   </>);
 }

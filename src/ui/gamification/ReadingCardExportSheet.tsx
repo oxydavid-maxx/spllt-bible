@@ -24,7 +24,7 @@ const styles = StyleSheet.create({
   button: { minHeight: theme.control.tap, padding: theme.spacing.md, borderWidth: 1, borderColor: theme.colors.primary, borderRadius: theme.radius.button, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' },
   secondary: { backgroundColor: theme.colors.surface },
   label: { color: theme.colors.white, fontSize: theme.type.body.size, fontWeight: '800' },
-  secondaryLabel: { color: theme.colors.primary },
+  secondaryLabel: { color: theme.colors.primaryText },
   disabled: { opacity: 0.5 },
   note: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   error: { color: theme.colors.accent, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },

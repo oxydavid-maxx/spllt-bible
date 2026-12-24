@@ -1,3 +1,5 @@
+import { formatReferenceListZhTw } from '../domain/scriptureReference';
+import { getScheduledReading } from '../ui/readingSession';
 import type {
   NotificationPermissionsStatus,
   NotificationRequest,
@@ -125,7 +127,13 @@ function triggerDateOf(request: NotificationRequest): Date | null {
   return null;
 }
 
-export function createReminderScheduler(adapter: ReminderNotificationAdapter = nativeNotifications) {
+/** 「詩篇 28–30 篇」 from the plan this phone holds; nothing when it has none for the day. */
+export function scheduledPassages(date: string): string {
+  const references = getScheduledReading(date)?.references ?? [];
+  return references.length ? formatReferenceListZhTw(references) : '';
+}
+
+export function createReminderScheduler(adapter: ReminderNotificationAdapter = nativeNotifications, passagesOf: (date: string) => string = scheduledPassages) {
   async function cancel(reminderId: string): Promise<void> {
     const scheduled = await adapter.getAllScheduledNotificationsAsync();
     await Promise.all(
@@ -166,8 +174,9 @@ export function createReminderScheduler(adapter: ReminderNotificationAdapter = n
     const triggerDate = new Date(spec.triggerAt);
     await adapter.scheduleNotificationAsync({
       content: {
-        title: '青牧讀經提醒',
-        body: '今天的讀經任務已準備好。',
+        // Short and plain (光佑 2026-12-24): what, then which chapters.
+        title: '今日讀經',
+        body: (spec.taskDate && passagesOf(spec.taskDate)) || '打開就是今天的進度',
         data: { reminderId: spec.reminderId, kind: spec.kind, memberId: spec.memberId, targetId: spec.targetId, taskDate: spec.taskDate ?? null, scheduleRevision: spec.scheduleRevision, route: spec.route, triggerAt: triggerDate.toISOString() },
       },
       trigger: { type: 'date', date: triggerDate, channelId: REMINDER_NOTIFICATION_CHANNEL_ID } as NotificationTriggerInput,

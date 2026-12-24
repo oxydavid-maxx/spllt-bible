@@ -20,7 +20,7 @@ export function ActionSheet({ visible, title, actions, onClose, children, dismis
   </Modal>;
 }
 const styles = StyleSheet.create({
-  scrim: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(21,48,42,0.28)' },
+  scrim: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(30,29,27,0.34)' },
   // The 85% cap belongs here, on the scrim's direct child, not on the sheet inside it.
   //
   // A percentage height resolves against the parent's height, and the parent was this wrapper with

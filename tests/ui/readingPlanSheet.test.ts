@@ -34,13 +34,14 @@ import { theme } from '../../src/ui/Theme';
 let tree: ReactTestRenderer | null = null;
 const flat = (value: any) => Object.assign({}, ...[value].flat(Infinity).filter(Boolean));
 const texts = () => tree!.root.findAll(node => String(node.type) === 'Text').map(node => node.children.join(''));
-const row = (date: string) => tree!.root.findAll(node => String(node.type) === 'Pressable' && String(node.props.accessibilityLabel).startsWith(`讀 ${date} `))[0];
+const row = (date: string) => tree!.root.findAll(node => String(node.type) === 'Pressable' && String(node.props.accessibilityLabel).startsWith(`${date} `))[0];
 /** The line the two buttons stand in: it is measured and coloured, not the button. */
-const line = (date: string) => { let node = row(date).parent!; while (String(node.type) !== 'View') node = node.parent!; return node; };
+const line = row;
 const onClose = vi.fn();
 const onSelectDate = vi.fn();
-async function mount(visible = true) {
-  await act(async () => { tree = create(React.createElement(ReadingPlanSheet, { visible, onClose, onSelectDate })); });
+async function mount(options: boolean | object = true) {
+  const visible = options !== false, extra = typeof options === 'object' ? options : {};
+  await act(async () => { tree = create(React.createElement(ReadingPlanSheet, { visible, onClose, onSelectDate, ...extra })); });
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
 }
 beforeEach(() => {
@@ -63,8 +64,8 @@ describe('the full reading plan shared by both entry points', () => {
 
   it('groups all 105 scheduled days by month, marks today and completed days, and counts actual completion', async () => {
     await mount();
-    expect(texts()).toEqual(expect.arrayContaining(['整份讀經計畫', '9/1–12/31，共 105 天，已讀 1 天', '9 月', '10 月', '11 月', '12 月', '今天', '✓']));
-    expect(tree!.root.findAll(node => String(node.type) === 'Pressable' && String(node.props.accessibilityLabel).startsWith('讀 2026-'))).toHaveLength(105);
+    expect(texts()).toEqual(expect.arrayContaining(['整份讀經計畫', '9/1–12/31，共 105 天，已讀 1 天', '9 月', '10 月', '11 月', '12 月', '今天', ' ✓']));
+    expect(tree!.root.findAll(node => String(node.type) === 'Pressable' && String(node.props.accessibilityLabel).startsWith('2026-'))).toHaveLength(105);
     expect(flat(line('2026-09-30').props.style).backgroundColor).toBe(theme.colors.primarySoft);
     expect(row('2026-09-29').props.accessibilityLabel).toContain('已完成');
     expect(texts().join('')).not.toContain('讀經表原本');
@@ -97,6 +98,17 @@ describe('the full reading plan shared by both entry points', () => {
     expect(boundary.scrollTo).not.toHaveBeenCalled();
     act(() => scroll.props.onContentSizeChange(411, 6000));
     expect(boundary.scrollTo).toHaveBeenCalledExactlyOnceWith({ y: 1080, animated: false });
+  });
+
+  it('答題: the score in a square and never a button of its own, and 還沒做的 lists what is left since joining', async () => {
+    await mount({ since: '2026-09-02', quizDays: { '2026-09-01': { status: 'open', score: null }, '2026-09-29': { status: 'open', score: null }, '2026-09-30': { status: 'answered', score: 8 } } });
+    expect(row('2026-09-30').props.accessibilityLabel).toContain('答題 8 分');
+    expect(texts()).toContain('8');
+    const tab = tree!.root.findAll(node => String(node.type) === 'Pressable' && node.props.accessibilityRole === 'tab').at(-1)!;
+    act(() => tab.props.onPress());
+    expect(tree!.root.findAll(node => String(node.type) === 'Pressable' && String(node.props.accessibilityLabel).startsWith('2026-09-01'))).toHaveLength(0);
+    expect(row('2026-09-29').props.accessibilityLabel).toContain('還沒答題');
+    expect(texts()).toContain('還沒答');
   });
 
   it('closes and opens any chosen reading date without a completion mutation', async () => {

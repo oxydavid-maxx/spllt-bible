@@ -1,3 +1,4 @@
+import { theme } from '../../src/ui/Theme';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
@@ -18,9 +19,9 @@ describe('mock J completion buttons (#2/#3/#11/#12)', () => {
     expect(buttons.map(b => b.props.accessibilityLabel)).toEqual([devotionDone ? '今日靈修已完成' : '完成今日靈修', readingDone ? '今日讀經已完成' : '完成今日讀經']);
     buttons.forEach((b, i) => {
       const done = i === 0 ? devotionDone : readingDone;
-      expect(flatten(b.props.style)).toMatchObject({ backgroundColor: done ? '#1A5544' : '#FFFFFF', borderWidth: 1.5, borderColor: '#1A5544' });
+      expect(flatten(b.props.style)).toMatchObject({ backgroundColor: done ? theme.colors.primary : '#FFFFFF', borderWidth: 1.5, borderColor: theme.colors.primary });
       const label = b.findAll(n => String(n.type) === 'Text')[0];
-      expect(flatten(label.props.style).color).toBe(done ? '#FFFFFF' : '#1A5544');
+      expect(flatten(label.props.style).color).toBe(done ? '#FFFFFF' : theme.colors.primary);
       const paths = b.findAll(n => String(n.type) === 'Path').map(p => p.props.d);
       expect(paths).toContain(i === 0
         ? done ? 'M9 16c-3.6 0-6-2.2-6-5.6 3.6 0 6 2.2 6 5.6z' : 'M5 19c0-8 6-14 14-14 0 8-6 14-14 14z'

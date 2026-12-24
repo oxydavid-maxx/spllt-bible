@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   sides: { flexDirection: 'row', gap: theme.spacing.xs, paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.sm },
   side: { flex: 1, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface },
   sideActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
-  sideText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '800' },
+  sideText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '800' },
   sideTextActive: { color: theme.colors.white },
   offline: { paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.md },
   empty: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line, paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.md },

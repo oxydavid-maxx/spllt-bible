@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   fieldOpen: { borderColor: theme.colors.primary, borderWidth: 2 },
   value: { color: theme.colors.ink, fontSize: theme.type.heading.size, lineHeight: theme.type.heading.line },
   placeholder: { color: theme.colors.muted },
-  arrow: { color: theme.colors.primary, fontSize: theme.type.label.size },
+  arrow: { color: theme.colors.primaryText, fontSize: theme.type.label.size },
   list: { maxHeight: 264, marginTop: theme.spacing.xs, borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
   option: { minHeight: theme.control.tap, justifyContent: 'center', paddingHorizontal: theme.spacing.lg },
   optionSelected: { backgroundColor: theme.colors.primarySoft },

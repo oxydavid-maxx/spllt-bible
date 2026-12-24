@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   waiting: false,
   status: 'ready',
 }));
+vi.mock('../../src/ui/quiz/ReadAnswerIcon', () => ({ ReadAnswerIcon: () => null }));
 vi.mock('react-native', () => ({ Pressable: 'Pressable', Text: 'Text' }));
 vi.mock('expo-router', () => {
   const runtime = require('react') as typeof React;

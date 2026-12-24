@@ -1,8 +1,10 @@
 import { router, Tabs, usePathname } from 'expo-router';
-import { Pressable, Text } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import type { ComponentRef, Ref } from 'react';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { theme } from '../../src/ui/Theme';
+import { requestOpenFriendsList } from '../../src/services/friendPush';
+import { ReadAnswerIcon } from '../../src/ui/quiz/ReadAnswerIcon';
 import { AccountEntryButton } from '../../src/ui/AccountEntryButton';
 import { taipeiDate } from '../../src/domain/gamificationV1';
 import { useAuthSnapshot } from '../../src/services/authSession';
@@ -54,9 +56,9 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: true,
         headerRight: accountEntry,
-        tabBarActiveTintColor: theme.colors.primary,
+        tabBarActiveTintColor: theme.colors.primaryText,
         tabBarInactiveTintColor: theme.colors.muted,
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
         // Without the code the invitation line below stands where the tab bar was.
         ...(onlyReading ? { tabBarStyle: { display: 'none' as const } } : {}),
       }}
@@ -78,10 +80,10 @@ export default function TabsLayout() {
             />
           );
         },
-        tabBarLabel: ({ color }) => <Text style={{ color: readerRouteSelected ? theme.colors.primary : color, fontSize: 12, fontWeight: '600' }}>讀經</Text>,
-        tabBarIcon: ({ color, size }) => <MaterialCommunityIcons name="book-open-page-variant-outline" color={readerRouteSelected ? theme.colors.primary : color} size={size} />,
+        tabBarLabel: ({ color }) => <Text style={{ color: readerRouteSelected ? theme.colors.primaryText : color, fontSize: 12, fontWeight: '700' }}>{access.quiz ? '讀經答題' : '讀經'}</Text>,
+        tabBarIcon: ({ color, size }) => access.quiz ? <ReadAnswerIcon color={readerRouteSelected ? theme.colors.primaryText : String(color)} size={size} /> : <MaterialCommunityIcons name="book-open-page-variant-outline" color={readerRouteSelected ? theme.colors.primaryText : color} size={size} />,
       }} />
-      <Tabs.Screen name="progress" options={{ ...hiddenWhenReading, title: '積分', tabBarAccessibilityLabel: '積分', tabBarIcon: ({ color, size }) => <MaterialCommunityIcons name="chart-line" color={color} size={size} /> }} />
+      <Tabs.Screen name="progress" options={{ ...hiddenWhenReading, title: '積分', ...(access.quiz ? { headerRight: () => <View style={{ flexDirection: 'row', alignItems: 'center' }}><Pressable accessibilityRole="button" accessibilityLabel="好友" onPress={requestOpenFriendsList} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><MaterialCommunityIcons name="account-multiple-outline" size={27} color={theme.colors.primaryText} /></Pressable><AccountEntryButton /></View> } : {}), tabBarAccessibilityLabel: '積分', tabBarIcon: ({ color, size }) => <MaterialCommunityIcons name="chart-line" color={color} size={size} /> }} />
       {/* Over Reader the tab bar floats, so hiding it while immersed never resizes the scripture (a resize can jump it to the chapter top). */}
       <Tabs.Screen name="reader" options={{ href: null, title: '讀經閱讀器', headerShown: false, tabBarAccessibilityLabel: '讀經閱讀器', freezeOnBlur: false, tabBarStyle: readerImmersed || onlyReading ? { display: 'none' } : { position: 'absolute' } }} />
       <Tabs.Screen name="groups" options={{ href: null, title: '讀經', headerShown: false }} />

@@ -3,6 +3,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const boundary = vi.hoisted(() => ({ replace: vi.fn(), setDate: vi.fn(), todayTabPress: vi.fn(), selectedDate: '2026-09-12', pathname: '/today' }));
+vi.mock('../../src/ui/quiz/ReadAnswerIcon', () => ({ ReadAnswerIcon: () => null }));
 vi.mock('react-native', () => ({ Pressable: 'Pressable', Text: 'Text' }));
 vi.mock('expo-router', () => {
   const runtime = require('react') as typeof React;

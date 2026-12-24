@@ -23,7 +23,7 @@ export function SettingSwitchRow({ label, description, enabled, hint, onPress, h
 const styles = StyleSheet.create({
   row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: theme.spacing.sm, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
   help: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  question: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: theme.colors.primary, textAlign: 'center', color: theme.colors.primary, fontSize: 14, lineHeight: 20, fontWeight: '800' },
+  question: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: theme.colors.primary, textAlign: 'center', color: theme.colors.primaryText, fontSize: 14, lineHeight: 20, fontWeight: '800' },
   switchTouch: { minHeight: 44, minWidth: 50, alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, gap: 2 },
   label: { color: theme.colors.ink, fontSize: 16, lineHeight: 22, fontWeight: '800' },

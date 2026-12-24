@@ -227,8 +227,12 @@ export interface QuizLinkView {
   readUrl: string | null;
   /** Google asks for a sign-in before it shows this form: it opens in the phone's browser, never inside the app. */
   signIn: boolean;
+  /** What the form was filled in with: 「王小明・豐盛小組」. Empty: nothing was. */
+  who: string;
 }
 export type QuizDays = Record<string, { status: QuizDayStatus; score: number | null }>;
+/** The plan sheet's year. `since`: the day this member joined, or empty. */
+export interface QuizYear { days: QuizDays; since: string }
 export interface DayPoints { date: string; points: number }
 export interface DayPeople { date: string; people: number }
 /**
@@ -239,6 +243,8 @@ export interface QuizPointsMonth {
   month: string; today: string; group: string | null;
   /** Only days whose form is open; every other day has no 答題. */
   days: QuizDays;
+  /** The day this member joined, when that is after 1 January: earlier squares are nobody's missed days. */
+  since: string;
   /** Since 1 January. */
   myPoints: number; groupPoints: number | null;
   /** Points day by day since 1 January. Empty from an older server. */
@@ -251,9 +257,12 @@ export interface QuizPointsMonth {
   leaves: { mine: number; group: number };
   /** Every small group's points, without names, always in the same order; `mine` is the viewer's own place. */
   forest: { points: number[]; mine: number | null };
+  /** 讀經積分 earned up to the end of 2026: what the paper exchange still counts. Null from an older server. */
+  points2026: number | null;
   /** 舊版相容: read by the 2026-12-24 preview build. */
   reading: { myPoints: number; groupPoints: number | null; days: Record<string, { read: boolean; devotion: boolean }>; devotions: number };
 }
+export interface QuizFriend { memberId: string; points: number; trend: DayPoints[] }
 /** 「青少」 on the church's form is 青年部 (光佑 2026-12-24), and the three [青年] groups are part of it until he decides. */
 export const YOUTH_GROUP = '青年部';
 export function groupLabel(group: string): string {
@@ -265,7 +274,7 @@ export function readQuizLinkView(value: unknown): QuizLinkView | null {
   const item = record(value);
   if (!item || typeof item.date !== 'string' || (item.status !== 'none' && item.status !== 'open' && item.status !== 'answered')) return null;
   const form = (link: unknown) => typeof link === 'string' && link.startsWith('https://docs.google.com/forms/') ? link : null;
-  return { date: item.date, status: item.status, url: form(item.url), readUrl: form(item.readUrl), signIn: item.signIn === true, score: amount(item.score), maxScore: amount(item.maxScore), needsGroup: item.needsGroup === true };
+  return { date: item.date, status: item.status, url: form(item.url), readUrl: form(item.readUrl), signIn: item.signIn === true, who: typeof item.who === 'string' ? item.who : '', score: amount(item.score), maxScore: amount(item.maxScore), needsGroup: item.needsGroup === true };
 }
 export function readQuizDays(value: unknown): QuizDays | null {
   const days = record(value);
@@ -274,6 +283,9 @@ export function readQuizDays(value: unknown): QuizDays | null {
 const listOf = <T,>(value: unknown, read: (item: Record<string, unknown>) => T | null): T[] => Array.isArray(value) ? value.flatMap((item) => { const entry = record(item), kept = entry && read(entry); return kept ? [kept] : []; }) : [];
 const dayPoints = (value: unknown) => listOf<DayPoints>(value, (item) => { const points = amount(item.points); return typeof item.date === 'string' && points !== null ? { date: item.date, points } : null; });
 const dayPeople = (value: unknown) => listOf<DayPeople>(value, (item) => { const people = amount(item.people); return typeof item.date === 'string' && people !== null ? { date: item.date, people } : null; });
+export function readQuizFriends(value: unknown): QuizFriend[] {
+  return listOf<QuizFriend>(record(value)?.friends, (item) => { const points = amount(item.points); return typeof item.memberId === 'string' && points !== null ? { memberId: item.memberId, points, trend: dayPoints(item.trend) } : null; });
+}
 export function readQuizPointsMonth(value: unknown): QuizPointsMonth | null {
   const item = record(value), days = readQuizDays(item?.days), reading = record(item?.reading), readingDays = record(reading?.days);
   if (!item || !days || !reading || !readingDays || typeof item.month !== 'string' || typeof item.today !== 'string' || !Array.isArray(item.church)) return null;
@@ -281,13 +293,14 @@ export function readQuizPointsMonth(value: unknown): QuizPointsMonth | null {
   const points = Array.isArray(forest?.points) ? forest.points.map((one) => amount(one) ?? 0) : [], mine = amount(forest?.mine);
   return {
     month: item.month, today: item.today, group: typeof item.group === 'string' ? item.group : null,
-    days,
+    days, since: typeof item.since === 'string' ? item.since : '',
     myPoints: amount(item.myPoints) ?? 0, groupPoints: amount(item.groupPoints),
     trend: { mine: dayPoints(trend?.mine), group: dayPoints(trend?.group) },
     church: dayPeople(item.church),
     people: { total: amount(people?.total) ?? 0, trend: dayPeople(people?.trend),
       months: listOf(people?.months, (one) => { const count = amount(one.people); return typeof one.month === 'string' && count !== null ? { month: one.month, people: count } : null; }) },
     leaves: { mine: amount(leaves?.mine) ?? 0, group: amount(leaves?.group) ?? 0 },
+    points2026: amount(item.points2026),
     forest: { points, mine: mine !== null && mine >= 0 && mine < points.length ? mine : null },
     reading: { myPoints: amount(reading.myPoints) ?? 0, groupPoints: amount(reading.groupPoints), devotions: amount(reading.devotions) ?? 0,
       days: Object.fromEntries(Object.entries(readingDays).map(([date, day]) => [date, { read: record(day)?.read === true, devotion: record(day)?.devotion === true }])) },

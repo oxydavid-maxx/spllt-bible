@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
   not: { color: theme.colors.muted, fontWeight: '600' },
   change: { minHeight: 40, minWidth: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.chip, borderWidth: 1.5, borderColor: theme.colors.primary, backgroundColor: theme.colors.surface },
   changePressed: { backgroundColor: theme.colors.primarySoft },
-  changeText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '800' },
+  changeText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '800' },
   choice: { minHeight: theme.control.tap, justifyContent: 'center', gap: 2, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm, borderRadius: theme.radius.card, borderWidth: 2, borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
   choicePicked: { borderColor: theme.colors.primary, borderWidth: 3, backgroundColor: theme.colors.primarySoft },
   choiceName: { color: theme.colors.ink, fontSize: theme.type.heading.size, lineHeight: theme.type.heading.line, fontWeight: '800' },

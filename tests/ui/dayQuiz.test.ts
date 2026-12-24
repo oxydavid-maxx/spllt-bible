@@ -12,16 +12,41 @@ import { useDayQuiz, type DayQuiz } from '../../src/ui/quiz/useDayQuiz';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const DAY = '2027-01-06', URL = 'https://docs.google.com/forms/d/e/x/viewform';
-const link = (status: 'none' | 'open' | 'answered', score: number | null = null, date = DAY) => ({ date, status, url: status === 'none' ? null : URL, score, maxScore: null, needsGroup: false });
+const link = (status: 'none' | 'open' | 'answered', score: number | null = null, date = DAY) => ({ date, status, url: status === 'none' ? null : URL, score, maxScore: null, needsGroup: false, readUrl: status === 'none' ? null : `${URL}?entry.7=done`, signIn: true, who: '光佑・應許小組' });
+let finished = false;
 let quiz: DayQuiz, tree: ReactTestRenderer | null = null;
-const Probe = ({ date, focused }: { date: string; focused: boolean }) => { quiz = useDayQuiz(date, focused); return null; };
+const Probe = ({ date, focused }: { date: string; focused: boolean }) => { quiz = useDayQuiz(date, focused, () => finished); return null; };
 const show = async (date = DAY, focused = true) => { await act(async () => { const node = createElement(Probe, { date, focused }); if (tree) tree.update(node); else tree = create(node); }); };
 const comeBack = async () => { await act(async () => { shared.active.forEach((listener) => listener()); }); };
 
-beforeEach(() => { vi.clearAllMocks(); shared.access.quiz = true; shared.open.mockResolvedValue({ type: 'opened' }); shared.client.getLink.mockImplementation(async (date: string) => link('open', null, date)); });
+beforeEach(() => { vi.clearAllMocks(); finished = false; shared.access.quiz = true; shared.open.mockResolvedValue({ type: 'opened' }); shared.client.getLink.mockImplementation(async (date: string) => link('open', null, date)); });
 afterEach(() => { act(() => tree?.unmount()); tree = null; shared.active.clear(); });
 
-describe('the form after the reading', () => {
+describe('the form inside the app (光佑 2026-12-24)', () => {
+  const inside = (status: 'open' | 'answered' = 'open') => ({ ...link(status), signIn: false });
+  it('opens over the reader with what was filled in, and looks for the score only when it was sent', async () => {
+    shared.client.getLink.mockResolvedValue(inside());
+    await show(); await act(async () => quiz.open());
+    expect(quiz.form).toMatchObject({ date: DAY, url: URL, who: '光佑・應許小組' });
+    expect(shared.open).not.toHaveBeenCalled();
+    await act(async () => quiz.closeForm(false));
+    expect([quiz.form, shared.client.checkLink.mock.calls.length]).toEqual([null, 0]);
+    shared.client.checkLink.mockResolvedValue({ ...inside('answered'), score: 9 });
+    await act(async () => quiz.open()); await act(async () => quiz.closeForm(true));
+    expect(quiz.view).toMatchObject({ status: 'answered', score: 9 });
+  });
+  it('ticks 已經完成 only for a day finished in the app', async () => {
+    shared.client.getLink.mockResolvedValue(inside());
+    finished = true; await show(); await act(async () => quiz.open());
+    expect(quiz.form?.url).toBe(`${URL}?entry.7=done`);
+  });
+  it('moves to the phone’s browser when the form’s page asks for it', async () => {
+    shared.client.getLink.mockResolvedValue(inside());
+    await show(); await act(async () => quiz.open()); await act(async () => quiz.openInBrowser());
+    expect([quiz.form, shared.open.mock.calls]).toEqual([null, [[URL]]]);
+  });
+});
+describe('a form Google wants a sign-in for: the phone’s browser', () => {
   it('opens by itself once, and turns green only when the form has the answer', async () => {
     await show();
     await act(async () => { quiz.openAfterReading(); quiz.openAfterReading(); });

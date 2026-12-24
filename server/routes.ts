@@ -13,7 +13,7 @@ import { createSessionToken } from './session';
 import { parseCapabilityQuery } from './contentCapabilities';
 import { createChapterAudioResolver, prewarmChapterAudio } from './genericChapterAudio';
 import { getMemberGroupProfile } from './groups';
-import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, markPosted, quizDays, quizLinkView, quizPointsMonth, quizStats, readFormFacts, readQuizFormPush } from './quizResponses';
+import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, markPosted, memberSince, quizDays, quizFriends, quizLinkView, quizPointsMonth, quizStats, readFormFacts, readQuizFormPush } from './quizResponses';
 import { ensureEventRegistrationSchema, formRegistrationKeyMatches, formSyncIdentityMatches, getEventRegistrationView, readFormRegistrationPush, replaceEventRegistrations, type FormSyncIdentity } from './eventRegistrations';
 import { getCommunityProgress } from './communityProgress';
 import { readReminderPreferences, saveReminderPreferences, registerDeviceDeliveryToken, revokeDeviceDeliveryToken } from './reminderPreferences';
@@ -762,11 +762,15 @@ export function createApiHandler(options: ApiHandlerOptions) {
         // The plan list's marks for one year: the days alone.
         if (url.pathname === '/api/quiz/days' && request.method === 'GET') {
           const year = url.searchParams.get('year') ?? '';
-          return /^20\d\d$/.test(year) ? gamificationJson(200, { days: quizDays(options.db.db, quizIdentity(options.db.db, auth.memberId), `${year}-01-01`, `${year}-12-31` < today ? `${year}-12-31` : today) }) : gamificationError({ status: 400, code: 'INVALID_YEAR' });
+          return /^20\d\d$/.test(year) ? gamificationJson(200, { since: memberSince(options.db.db, auth.memberId, year), days: quizDays(options.db.db, quizIdentity(options.db.db, auth.memberId), `${year}-01-01`, `${year}-12-31` < today ? `${year}-12-31` : today) }) : gamificationError({ status: 400, code: 'INVALID_YEAR' });
         }
         if (url.pathname === '/api/quiz/points' && request.method === 'GET') {
           const month = quizPointsMonth(options.db.db, auth.memberId, quizIdentity(options.db.db, auth.memberId), url.searchParams.get('month') ?? today.slice(0, 7), today);
           return month ? gamificationJson(200, month as unknown as Record<string, unknown>) : gamificationError({ status: 400, code: 'INVALID_MONTH' });
+        }
+        if (url.pathname === '/api/quiz/friends' && request.method === 'GET') {
+          const friends = getPeople(options.db.db, auth.memberId, 'friends');
+          return gamificationJson(200, { today, friends: Array.isArray(friends) ? quizFriends(options.db.db, friends.map((friend) => ({ memberId: friend.memberId, ...quizIdentity(options.db.db, friend.memberId) })), today) : [] });
         }
         // One cheap read for the red dot on the tab: no form is fetched.
         if (url.pathname === '/api/quiz/status' && request.method === 'GET') {

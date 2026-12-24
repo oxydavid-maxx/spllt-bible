@@ -3,6 +3,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const navigation = vi.hoisted(() => ({ pathname: '/reader' }));
+vi.mock('../../src/ui/quiz/ReadAnswerIcon', () => ({ ReadAnswerIcon: () => null }));
 vi.mock('react-native', () => ({ Pressable: 'Pressable', Text: 'Text' }));
 vi.mock('expo-router', () => {
   const Screen = (props: Record<string, unknown>) => React.createElement('Screen', props);
@@ -80,9 +81,9 @@ describe('focused Reader route composition', () => {
     const nativeSelected = pressable.props['aria-selected'] ?? pressable.props.accessibilityState.selected;
     expect(nativeSelected).toBe(true);
     expect(pressable.props.onPress).toBe(onPress);
-    expect(today.props.options.tabBarIcon({ color: theme.colors.muted, size: 20, focused: false }).props.color).toBe(theme.colors.primary);
+    expect(today.props.options.tabBarIcon({ color: theme.colors.muted, size: 20, focused: false }).props.color).toBe(theme.colors.primaryText);
     const label = today.props.options.tabBarLabel({ color: theme.colors.muted, focused: false, position: 'below' });
-    expect(label.props.style.color).toBe(theme.colors.primary);
+    expect(label.props.style.color).toBe(theme.colors.primaryText);
     expect(renderer.root.findAll((node) => String(node.type) === 'Screen').find((node) => node.props.name === 'progress')?.props.options.tabBarButton).toBeUndefined();
 
     act(() => {

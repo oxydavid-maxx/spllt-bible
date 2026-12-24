@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { groupLabel, QUIZ_ANSWERS_MEAN_POSTED, YOUTH_GROUP, type DayPeople, type DayPoints, type QuizDayStatus, type QuizLinkView, type QuizPointsMonth } from '../src/domain/quiz';
+import { groupLabel, QUIZ_ANSWERS_MEAN_POSTED, YOUTH_GROUP, type DayPeople, type DayPoints, type QuizDayStatus, type QuizFriend, type QuizLinkView, type QuizPointsMonth } from '../src/domain/quiz';
 import { readReadingDays, totalEarned } from './gamification';
 import { formBaseUrl, isShortFormLink, loadForm, parseFormPage, type FormFetch } from './quizForm';
 
@@ -221,11 +221,11 @@ const ANSWERS = `SELECT a.task_date, a.name_key, a.name, a.small_group, a.group_
 /** A day on the reader's 答題: closed until the form is posted, then the link, then the score once the form has it. */
 export function quizLinkView(db: DatabaseSync, me: Me, date: string, today: string): QuizLinkView {
   const form = date <= today ? openForm(db, date) : undefined;
-  if (!form) return { date, status: 'none', url: null, readUrl: null, signIn: false, score: null, maxScore: null, needsGroup: false };
+  if (!form) return { date, status: 'none', url: null, readUrl: null, signIn: false, who: '', score: null, maxScore: null, needsGroup: false };
   const mine = me.group ? db.prepare(`SELECT score, max_score FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1`)
     .get(date, date, nameKey(me.name), groupKey(me.group)) as { score: number | null; max_score: number | null } | undefined : undefined;
   const url = prefilledLink(form, me);
-  return { date, status: mine ? 'answered' : 'open', url, readUrl: readLink(form, url), signIn: form.sign_in === 1, score: mine?.score ?? null, maxScore: mine?.max_score ?? null, needsGroup: me.group === null };
+  return { date, status: mine ? 'answered' : 'open', url, readUrl: readLink(form, url), signIn: form.sign_in === 1, who: form.prefill_url && me.group ? `${me.name}・${groupLabel(me.group)}` : '', score: mine?.score ?? null, maxScore: mine?.max_score ?? null, needsGroup: me.group === null };
 }
 
 /** Which days from `from` to `to` have an open form, and mine on them. */
@@ -266,6 +266,12 @@ function wholeYear(db: DatabaseSync, year: string, today: string): WholeYear {
   years.set(db, { key, value });
   return value;
 }
+/** The day a member first signed in, for the days before it: nobody missed those. Empty when it is not known or was before this year. */
+export function memberSince(db: DatabaseSync, memberId: string, year: string): string {
+  const row = db.prepare('SELECT MIN(created_at) AS at FROM identity_bindings WHERE member_id = ?').get(memberId) as { at: string | null } | undefined;
+  const joined = row?.at && !Number.isNaN(Date.parse(row.at)) ? new Date(Date.parse(row.at) + 8 * 3_600_000).toISOString().slice(0, 10) : '';
+  return joined > `${year}-01-01` ? joined : '';
+}
 /** 積分: my days and points, my small group's points, and how many people in the church answered. */
 export function quizPointsMonth(db: DatabaseSync, memberId: string, me: Me, month: string, today: string): QuizPointsMonth | null {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month > today.slice(0, 7)) return null;
@@ -276,12 +282,22 @@ export function quizPointsMonth(db: DatabaseSync, memberId: string, me: Me, mont
   const mine = me.group ? (db.prepare(`SELECT task_date AS date, score AS points FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1 AND score IS NOT NULL ORDER BY task_date`)
     .all(year, end, nameKey(me.name), groupKey(me.group)) as unknown as DayPoints[]).map((row) => ({ date: row.date, points: Number(row.points) })) : [];
   const ours = me.group ? church.groups.get(groupKey(me.group)) ?? [] : [];
-  return { month, today, group: me.group === null ? null : groupLabel(me.group), days: quizDays(db, me, first, until),
+  return { month, today, group: me.group === null ? null : groupLabel(me.group), days: quizDays(db, me, first, until), since: memberSince(db, memberId, month.slice(0, 4)),
     church: church.days.filter((day) => day.date >= first && day.date <= until),
     people: { total: church.trend.at(-1)?.people ?? 0, trend: church.trend, months: church.months },
     myPoints: sum(mine), groupPoints: me.group ? sum(ours) : null, trend: { mine, group: ours },
     leaves: leavesSince(db, memberId, me.group, year, end), forest: forestOf(db, me.group, church.groups, today),
+    points2026: Number((db.prepare("SELECT COALESCE(SUM(amount), 0) AS points FROM daily_point_entitlements WHERE active = 1 AND member_id = ? AND task_date < '2027-01-01'").get(memberId) as { points: number }).points),
     reading: readingMonth(db, memberId, me.group, month, today) };
+}
+
+/** 好友: each friend's points since 1 January and the line they make, never a day's own score to look at. */
+export function quizFriends(db: DatabaseSync, friends: ReadonlyArray<{ memberId: string } & Me>, today: string): QuizFriend[] {
+  const read = db.prepare(`SELECT task_date AS date, score AS points FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ?) WHERE turn = 1 AND score IS NOT NULL ORDER BY task_date`);
+  return friends.map((friend) => {
+    const trend = friend.group ? (read.all(`${today.slice(0, 4)}-01-01`, today, nameKey(friend.name), groupKey(friend.group)) as unknown as DayPoints[]).map((row) => ({ date: row.date, points: Number(row.points) })) : [];
+    return { memberId: friend.memberId, points: sum(trend), trend };
+  });
 }
 
 /** Everyone in the app who chose this small group; 「豐盛」 and 「豐盛小組」 are one. */

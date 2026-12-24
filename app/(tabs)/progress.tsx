@@ -1,4 +1,4 @@
-import { AppState, Pressable, StyleSheet, Text, View, type ScrollView } from 'react-native';
+import { Alert, AppState, Pressable, StyleSheet, Text, View, type ScrollView } from 'react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { runtimeConfig } from '../../src/config/runtime';
@@ -14,6 +14,9 @@ import { RedemptionList } from '../../src/ui/gamification/RedemptionList';
 import { GroupReadingCard } from '../../src/ui/gamification/GroupReadingCard';
 import { useAccessSnapshot, useQuizClient } from '../../src/ui/quiz/accessStore';
 import { PointsBoard } from '../../src/ui/gamification/PointsBoard';
+import { FriendScore } from '../../src/ui/gamification/FriendScore';
+import { useReadingCardExport } from '../../src/ui/gamification/useReadingCardExport';
+import type { QuizFriend } from '../../src/domain/quiz';
 import { QuizGroupAsk } from '../../src/ui/quiz/QuizGroupAsk';
 import { useDayQuiz } from '../../src/ui/quiz/useDayQuiz';
 import { ScoreHistoryCard } from '../../src/ui/gamification/ScoreHistoryCard';
@@ -75,11 +78,13 @@ function MyPoints({ onLists }: { onLists: () => void }) {
   }, [onLists]));
   useEffect(() => { const stops = [subscribeOpenFriendsList(onLists), subscribeOpenAllScores(onLists)]; return () => stops.forEach((stop) => stop()); }, [onLists]);
   const quiz = useDayQuiz(today, false);
+  const card = useReadingCardExport(today);
   // Covered in the app switcher, as the full page is.
   const [front, setFront] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
   useEffect(() => { const listener = AppState.addEventListener('change', (state) => setFront(state === 'active')); return () => listener.remove(); }, []);
-  return <View style={styles.screen} accessibilityElementsHidden={!front} importantForAccessibility={front ? 'auto' : 'no-hide-descendants'}><PointsBoard client={useQuizClient()} today={today} active={focused} checked={quiz.checked} onOpenQuiz={quiz.openDate} onFriends={requestOpenFriendsList}
-    onOpenReading={(date) => { setSelectedReadingDate(date); router.navigate('/reader'); }} />
+  return <View style={styles.screen} accessibilityElementsHidden={!front} importantForAccessibility={front ? 'auto' : 'no-hide-descendants'}><PointsBoard client={useQuizClient()} today={today} active={focused} checked={quiz.checked} onExport={card.open}
+    onOpenDay={(date) => { setSelectedReadingDate(date); router.navigate('/reader'); }} />
+    {card.sheet}
     <QuizGroupAsk quiz={quiz} />
     {!front ? <View pointerEvents="auto" style={styles.inactiveCover} /> : null}</View>;
 }
@@ -500,6 +505,18 @@ function FullProgress({ onMine }: { onMine?: () => void }) {
       return current;
     };
   };
+  const closeProfile = () => { requestGeneration.current += 1; stopPrefetch(); activeMember.current = null; setBusy(false); setProfile(null); setSelected(null); };
+  const askRemoveFriend = () => { if (selected) Alert.alert(`移除${selected.displayName}？`, '你們會看不到對方的積分。', [{ text: '取消', style: 'cancel' }, { text: '移除好友', style: 'destructive', onPress: () => { void removeSelectedFriend(); } }]); };
+  // 好友 in the one-score page (光佑 2026-12-24): their 答題 points and lines, read once with the list.
+  const quizClient = useQuizClient();
+  const [quizFriends, setQuizFriends] = useState<QuizFriend[] | null>(null);
+  useEffect(() => {
+    if (!onMine || !quizClient || scope !== 'friends' || !focused) return;
+    let current = true;
+    quizClient.getFriends().then((value) => { if (current) setQuizFriends(value); }, () => undefined);
+    return () => { current = false; };
+  }, [onMine, quizClient, scope, focused, people]);
+  const friendScores = useMemo(() => Object.fromEntries((quizFriends ?? []).map((friend) => [friend.memberId, friend.points])), [quizFriends]);
   const selectedRewardId = profile?.private?.targetReward?.rewardId ?? null;
   const setTarget = async (rewardId: string) => {
     if (!client || !session) return;
@@ -733,13 +750,18 @@ function FullProgress({ onMine }: { onMine?: () => void }) {
   const ownProfile = profile?.memberId === session.memberId ? profile : null;
   const showingProfile = scope !== 'me' && selected && profile;
   return <View style={styles.screen} accessibilityElementsHidden={!appForeground} importantForAccessibility={appForeground ? 'auto' : 'no-hide-descendants'}>
-    <View style={styles.scopeHeader}><View style={styles.scopes}>{(['me', 'friends', ...(scope === 'all' ? ['all'] : [])] as ScoreScope[]).map((item) => <Pressable key={item} accessibilityRole="tab" accessibilityState={{ selected: scope === item }} accessibilityLabel={item === 'me' ? '自己' : item === 'friends' ? '好友' : '全體 (管理)'} onPress={() => void chooseScope(item)} style={[styles.scope, scope === item && styles.scopeActive]}><Text style={[styles.scopeText, scope === item && styles.scopeTextActive]}>{item === 'me' ? '自己' : item === 'friends' ? '好友' : '全體 (管理)'}</Text></Pressable>)}</View><Pressable accessibilityRole="button" accessibilityLabel="開啟積分操作" onPress={() => setSheet('menu')} style={styles.menu}><Text style={styles.menuText}>⋯</Text></Pressable></View>
+    {onMine ? <View style={styles.listHeader}>
+      <Pressable accessibilityRole="button" accessibilityLabel={selected ? '回到清單' : '回到積分'} hitSlop={8} onPress={selected ? closeProfile : onMine} style={styles.listBack}><Text numberOfLines={1} style={styles.listTitle}>{`‹ ${selected ? selected.displayName : scope === 'all' ? '全體 (管理)' : '好友'}`}</Text></Pressable>
+      {selected && scope === 'friends' ? <Pressable accessibilityRole="button" accessibilityLabel="移除好友" onPress={askRemoveFriend} style={styles.menu}><Text style={styles.menuText}>⋯</Text></Pressable>
+        : selected || scope === 'all' ? null : <Pressable accessibilityRole="button" accessibilityLabel="加好友" onPress={openQrSheet} style={styles.addFriend}><Text style={styles.addFriendText}>＋ 加好友</Text></Pressable>}
+    </View> : <View style={styles.scopeHeader}><View style={styles.scopes}>{(['me', 'friends', ...(scope === 'all' ? ['all'] : [])] as ScoreScope[]).map((item) => <Pressable key={item} accessibilityRole="tab" accessibilityState={{ selected: scope === item }} accessibilityLabel={item === 'me' ? '自己' : item === 'friends' ? '好友' : '全體 (管理)'} onPress={() => void chooseScope(item)} style={[styles.scope, scope === item && styles.scopeActive]}><Text style={[styles.scopeText, scope === item && styles.scopeTextActive]}>{item === 'me' ? '自己' : item === 'friends' ? '好友' : '全體 (管理)'}</Text></Pressable>)}</View><Pressable accessibilityRole="button" accessibilityLabel="開啟積分操作" onPress={() => setSheet('menu')} style={styles.menu}><Text style={styles.menuText}>⋯</Text></Pressable></View>}
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}{busy ? <Text style={styles.note}>載入中…</Text> : null}
     {/* A number with no note beside it claims to be current. This one is not. */}
     {profileStale && ownProfile ? <Text style={styles.stale}>目前顯示上次的積分，還沒連上更新</Text> : null}
     {scope === 'me' && (!ownProfile || onMine) ? <View style={styles.noteBox}><Text style={styles.note}>{onMine ? '正在載入名單。' : '正在載入你的積分。'}</Text></View> : null}
-    {scope !== 'me' ? <View style={showingProfile ? styles.hiddenList : styles.listSurface}><PeopleList people={people} showRank={scope === 'all'} showCongregation={scope === 'all'} showClient={scope === 'all'} onSelect={openProfile} /></View> : null}
-    {showingProfile ? <><Pressable accessibilityRole="button" accessibilityLabel="返回積分清單" onPress={() => { requestGeneration.current += 1; stopPrefetch(); activeMember.current = null; setBusy(false); setProfile(null); setSelected(null); }} style={styles.back}><Text style={styles.backText}>‹ 返回清單</Text></Pressable><ScoreProfile profile={profile} onChartChange={loadProfileChart} /></> : null}
+    {scope !== 'me' ? <View style={showingProfile ? styles.hiddenList : styles.listSurface}><PeopleList people={people} showRank={scope === 'all'} showCongregation={scope === 'all'} showClient={scope === 'all'} scores={onMine && scope === 'friends' ? friendScores : undefined} onSelect={openProfile} /></View> : null}
+    {onMine && scope === 'friends' && selected ? <FriendScore friend={quizFriends?.find((friend) => friend.memberId === selected.memberId) ?? null} today={today} />
+      : showingProfile ? <>{onMine ? null : <Pressable accessibilityRole="button" accessibilityLabel="返回積分清單" onPress={closeProfile} style={styles.back}><Text style={styles.backText}>‹ 返回清單</Text></Pressable>}<ScoreProfile profile={profile} onChartChange={loadProfileChart} /></> : null}
     {scope === 'me' && ownProfile && !onMine ? <ScoreProfile
       profile={ownProfile}
       scrollRef={pageScroll}
@@ -824,6 +846,7 @@ function FullProgress({ onMine }: { onMine?: () => void }) {
       </View> : null}
       <FriendQrPanel client={client!} mode="show" />
       {friendNotice ? <Text style={[styles.note, styles.friendNoticeHint]}>名單已經更新，可以關掉了</Text> : null}
+      {onMine ? <Pressable accessibilityRole="button" accessibilityLabel="掃朋友的 QR code" onPress={() => setSheet('scan')} style={styles.scanFriend}><Text style={styles.scanFriendText}>掃朋友的 QR code</Text></Pressable> : null}
     </ActionSheet>
     <ActionSheet visible={sheet === 'scan'} title="掃描好友 QR" onClose={() => setSheet(null)}><FriendQrPanel client={client!} mode="scan" onClaimed={scanClaimed} onActivityStart={beginScannerActivity} /></ActionSheet>
     <ActionSheet visible={sheet === 'rewards'} title="選擇目標獎品" dismissOnOutsideTap onClose={() => setSheet(null)}><RewardPicker own={pickerOwn} viewing={rewardSide ?? pickerOwn} ownRewards={rewards ?? shelfRewards ?? []} otherRewards={otherRewards} otherFailed={otherRewardsFailed} selectedRewardId={selectedRewardId} onView={(side) => { void viewRewards(side); }} onSelect={(rewardId) => void setTarget(rewardId)} /></ActionSheet>
@@ -845,4 +868,6 @@ function SectionHeader({ title }: { title: string }) {
   return <View style={styles.section}><Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text><View style={styles.sectionRule} /></View>;
 }
 
-const styles = StyleSheet.create({ section: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingTop: theme.spacing.xs, paddingHorizontal: theme.spacing.xxs }, sectionTitle: { color: theme.colors.primary, fontSize: theme.type.body.size, fontWeight: '800' }, sectionRule: { flex: 1, height: 2, borderRadius: 1, backgroundColor: theme.colors.primary }, dayActions: { flexDirection: 'row', gap: theme.spacing.sm }, screen: { flex: 1, backgroundColor: theme.colors.background, paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md }, inactiveCover: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.background }, title: { color: theme.colors.ink, fontSize: theme.type.display.size, lineHeight: theme.type.display.line, fontWeight: '800' }, scopeHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginBottom: theme.spacing.md }, menu: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center' }, menuText: { color: theme.colors.ink, fontSize: 26 }, scopes: { flex: 1, flexDirection: 'row', gap: theme.spacing.xs }, scope: { flex: 1, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface }, scopeActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }, scopeText: { color: theme.colors.primary, fontSize: theme.type.label.size, fontWeight: '800' }, scopeTextActive: { color: theme.colors.white }, note: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line }, noteBox: { padding: theme.spacing.lg, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface }, completionAction: { gap: theme.spacing.xs }, listSurface: { flex: 1 }, hiddenList: { display: 'none' }, error: { color: theme.colors.accent, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, marginBottom: theme.spacing.sm }, stale: { color: theme.colors.muted, fontSize: theme.type.caption.size, marginBottom: theme.spacing.sm }, back: { minHeight: theme.control.tap, justifyContent: 'center' }, backText: { color: theme.colors.primary, fontSize: theme.type.body.size, fontWeight: '800' }, friendNotice: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, padding: theme.spacing.sm, borderRadius: theme.radius.card, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.primarySoft }, friendTick: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary }, friendTickText: { color: theme.colors.white, fontSize: theme.type.caption.size, fontWeight: '900' }, friendNoticeText: { flexShrink: 1, color: theme.colors.primary, fontSize: theme.type.body.size, fontWeight: '800' }, friendNoticeHint: { textAlign: 'center' } });
+const styles = StyleSheet.create({ listHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, gap: theme.spacing.sm }, listBack: { flexShrink: 1, minHeight: 48, justifyContent: 'center' }, listTitle: { color: theme.colors.ink, fontSize: 20, fontWeight: '800' },
+  addFriend: { minHeight: 40, justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: 20, borderWidth: 1, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface }, addFriendText: { color: theme.colors.primaryText, fontSize: 15, fontWeight: '800' }, scanFriend: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary }, scanFriendText: { color: theme.colors.white, fontSize: 17, fontWeight: '800' },
+  section: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingTop: theme.spacing.xs, paddingHorizontal: theme.spacing.xxs }, sectionTitle: { color: theme.colors.primaryText, fontSize: theme.type.body.size, fontWeight: '800' }, sectionRule: { flex: 1, height: 2, borderRadius: 1, backgroundColor: theme.colors.primary }, dayActions: { flexDirection: 'row', gap: theme.spacing.sm }, screen: { flex: 1, backgroundColor: theme.colors.background, paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md }, inactiveCover: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.background }, title: { color: theme.colors.ink, fontSize: theme.type.display.size, lineHeight: theme.type.display.line, fontWeight: '800' }, scopeHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginBottom: theme.spacing.md }, menu: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center' }, menuText: { color: theme.colors.ink, fontSize: 26 }, scopes: { flex: 1, flexDirection: 'row', gap: theme.spacing.xs }, scope: { flex: 1, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface }, scopeActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }, scopeText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '800' }, scopeTextActive: { color: theme.colors.white }, note: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line }, noteBox: { padding: theme.spacing.lg, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface }, completionAction: { gap: theme.spacing.xs }, listSurface: { flex: 1 }, hiddenList: { display: 'none' }, error: { color: theme.colors.accent, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, marginBottom: theme.spacing.sm }, stale: { color: theme.colors.muted, fontSize: theme.type.caption.size, marginBottom: theme.spacing.sm }, back: { minHeight: theme.control.tap, justifyContent: 'center' }, backText: { color: theme.colors.primaryText, fontSize: theme.type.body.size, fontWeight: '800' }, friendNotice: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, padding: theme.spacing.sm, borderRadius: theme.radius.card, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.primarySoft }, friendTick: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary }, friendTickText: { color: theme.colors.white, fontSize: theme.type.caption.size, fontWeight: '900' }, friendNoticeText: { flexShrink: 1, color: theme.colors.primaryText, fontSize: theme.type.body.size, fontWeight: '800' }, friendNoticeHint: { textAlign: 'center' } });

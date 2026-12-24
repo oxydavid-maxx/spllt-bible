@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 // The app draws edge to edge (Android 15+ with targetSdk 35+) and the account page has no tab bar to
 // absorb the system navigation bar, so on 0.5.24 the version line at the bottom sat under the bar and
 // showed only as 版本 0.5.24 (4. The route keeps its bottom edge in the safe area.
-vi.mock('react-native', () => ({ ScrollView: 'ScrollView', StyleSheet: { create: (value: unknown) => value } }));
+vi.mock('react-native', () => ({ ScrollView: 'ScrollView', Text: 'Text', View: 'View', StyleSheet: { create: (value: unknown) => value } }));
+vi.mock('../../src/ui/quiz/useOwnQuizFacts', () => ({ useOwnQuizFacts: () => ({ group: '應許小組', points2026: 68 }) }));
+vi.mock('../../src/ui/congregation/congregationStore', () => ({ useCongregation: () => ({ value: null }) }));
 vi.mock('expo-router', () => ({ Stack: { Screen: 'StackScreen' } }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
 vi.mock('../../src/ui/accountSurfaceComponent', () => ({ AccountSurface: 'AccountSurface' }));

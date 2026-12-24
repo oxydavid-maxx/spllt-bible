@@ -19,12 +19,12 @@ describe('我的小組：只顯示，只在我的帳戶改', () => {
     expect(groupRow({ identity: { group: '應許' }, stale: true })).toEqual({ value: '應許 · 請重選', action: '重選', warn: true });
   });
 
-  it('帳戶頁：「朗讀聽完就算讀完」在提醒卡下面，「我的小組」在「我在哪裡聚會」正下方；面板開著時擋住自動更新', () => {
+  it('帳戶頁：名字、小組、在哪裡聚會收在自己的名字下面，再來是提醒、朗讀、管理者、登出；面板開著時擋住自動更新', () => {
     const surface = source('src/ui/accountSurfaceComponent.tsx');
-    const order = ['<ReminderSettings', '{afterReminders}', '<CongregationSetting />', '{afterCongregation}', '{adminEntry}'].map((tag) => surface.indexOf(tag));
+    const order = ['{afterCongregation}', '<CongregationSetting />', '<ReminderSettings', '{afterReminders}', '{adminEntry}', 'accessibilityLabel="登出"'].map((tag) => surface.indexOf(tag));
     expect(order.every((index) => index > 0)).toBe(true);
     expect([...order].sort((left, right) => left - right)).toEqual(order);
-    expect(source('app/account.tsx')).toContain('afterReminders={<ListenCompletionSetting />} afterCongregation={<><SmallGroupSetting /><NameSetting /></>}');
+    expect(source('app/account.tsx')).toContain('afterCongregation={<><SmallGroupSetting /><NameSetting /></>}');
     const row = source('src/ui/quiz/SmallGroupSetting.tsx');
     expect(row).toContain('access.quiz');
     expect(row).toContain("useAutoUpdateHold(open, '正在選小組')");
@@ -60,7 +60,7 @@ describe('朗讀聽完就算讀完：接線', () => {
     expect(hook).toContain('if (now.completed) { listenedChapters.markAutoCompleted(now.memberId, now.date, false); return; }');
     expect(hook).toMatch(/if \(!now\.canComplete \|\| listenedChapters\.autoCompleted\(now\.memberId, now\.date\) \|\| !listenedChapters\.dayListened\(now\.memberId, now\.date, now\.references\)\) return;\s+listenedChapters\.markAutoCompleted\(now\.memberId, now\.date\);\s+now\.complete\(\);/);
     const reader = source('app/(tabs)/reader.tsx');
-    expect(reader).toContain('complete: () => { onComplete(); setListenedQuiz(selectedDate); },');
+    expect(reader).toContain('complete: () => { onComplete(); completedDates.current.add(selectedDate); setListenedQuiz(selectedDate); },');
     expect(reader).toContain('onNarrationStatus={listenCompletion.onNarrationStatus}');
     expect(reader).toContain('date: selectedDate,');
     const controls = source('src/ui/ChapterAudioControls.tsx');

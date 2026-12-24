@@ -17,7 +17,7 @@ import { adminRowStyles } from './adminRowStyles';
  */
 export const AUTO_APPLY_AWAY_MS = 30 * 60_000;
 // The app's own background behind the official reload screen, so the second of reloading looks like the app.
-const RELOAD_SCREEN = { backgroundColor: theme.colors.background, fade: true, spinner: { color: theme.colors.primary } };
+const RELOAD_SCREEN = { backgroundColor: theme.colors.background, fade: true, spinner: { color: theme.colors.primaryText } };
 
 // A downloaded update (or a roll-back to the store build) is waiting for the next launch or a quiet return.
 let downloaded = false;

@@ -32,6 +32,8 @@ describe('mounted account reminder change producers', () => {
       renderer.root.findByProps({ accessibilityLabel: '讀經提醒' }).props.onValueChange(false);
     });
     // The wheel commits on every settle; the screen-reader path steps one wheel row (5 minutes).
+    // The wheel opens from the time itself (光佑 2026-12-24).
+    await act(async () => { renderer.root.findAll((node) => String(node.props.accessibilityLabel).startsWith('每日讀經時間：') && typeof node.props.onPress === 'function')[0].props.onPress(); });
     await act(async () => { renderer.root.findByProps({ accessibilityLabel: '每日讀經時間' }).props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } }); });
     expect(state.save.mock.calls.map(([patch]) => patch)).toEqual([{ readingEnabled: false }, { readingTime: '08:05' }]);
     await act(async () => { renderer.unmount(); });

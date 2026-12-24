@@ -2,15 +2,15 @@ import { useEffect, useState } from 'react';
 import { consumeInterruptedGoogleLogin } from '../services/googleNative';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { BRAND_ICON } from './brandIcon';
 import { GoogleLoginCard } from './GoogleLoginCard';
 import { AppleLoginCard } from './AppleLoginCard';
 import { theme } from './Theme';
 
 const FEATURES = [
-  ['✓', '跟著教會的進度讀經，讀完按完成'],
-  ['♪', '經文和靈修都可以聽朗讀'],
-  ['♡', '累積積分換獎品，和朋友互相加油'],
+  ['book-open-blank-variant-outline', '跟著教會的進度讀經，也可以聽'],
+  ['pencil-outline', '讀完接著答題，和小組一起累積'],
 ] as const;
 
 /**
@@ -28,11 +28,11 @@ export function SignInScreen({ baseUrl }: { baseUrl: string }) {
   return <SafeAreaView style={styles.screen}>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Image source={BRAND_ICON} style={styles.icon} accessibilityIgnoresInvertColors />
-      <Text accessibilityRole="header" style={styles.title}>竹科聖經</Text>
+      <Text accessibilityRole="header" style={styles.title}>竹科靈糧堂聖經</Text>
       <Text style={styles.tagline}>竹科靈糧堂的每日讀經</Text>
       <View style={styles.features}>
-        {FEATURES.map(([mark, line]) => <View key={line} style={styles.feature}>
-          <Text style={styles.mark}>{mark}</Text>
+        {FEATURES.map(([icon, line]) => <View key={line} style={styles.feature}>
+          <MaterialCommunityIcons name={icon} size={22} color={theme.colors.primaryText} />
           <Text style={styles.featureText}>{line}</Text>
         </View>)}
       </View>
@@ -52,7 +52,6 @@ const styles = StyleSheet.create({
   tagline: { marginTop: theme.spacing.xs, textAlign: 'center', color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   features: { marginTop: theme.spacing.xxl, marginBottom: theme.spacing.xl, gap: theme.spacing.sm },
   feature: { flexDirection: 'row', gap: theme.spacing.sm, alignItems: 'center', backgroundColor: theme.colors.surface, borderRadius: theme.radius.chip, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.md },
-  mark: { width: 20, textAlign: 'center', color: theme.colors.primary, fontSize: theme.type.body.size, fontWeight: '800' },
   featureText: { flex: 1, color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   interrupted: { marginBottom: theme.spacing.sm, textAlign: 'center', color: theme.colors.accent, fontSize: theme.type.body.size, lineHeight: theme.type.body.line, fontWeight: '700' },
   fine: { marginTop: theme.spacing.md, textAlign: 'center', color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },

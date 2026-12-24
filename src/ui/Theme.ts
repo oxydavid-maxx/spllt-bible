@@ -2,20 +2,25 @@
 // The app chrome behaves like the ruled margin of a printed reading-plan sheet:
 // quiet, dense, ruled. Scripture (official YouVersion renderer) is the page.
 // Contrast evidence: uiux-lane/analysis/contrast-report.txt (WCAG 2.2 AA).
+import { MONTH_PALETTE } from './monthPalette';
+
+// Since 2026-12-24 the greens below come from the month's palette (monthPalette.ts); ink and muted never change.
 export const theme = {
   colors: {
     // paper + surfaces. background is deeper than RC13 #F4F7F3 so white cards read
     // as cards without spending extra whitespace to separate them.
-    background: '#EDF1EA',
+    background: MONTH_PALETTE.background,
     surface: '#FFFFFF',
-    surfaceMuted: '#F4F7F2',
+    surfaceMuted: MONTH_PALETTE.surfaceMuted,
     // ink
-    ink: '#15302A', // 14.11:1 on surface
-    muted: '#4C5F57', // 6.81:1 on surface, 5.96:1 on background
+    ink: '#1E1D1B', // near black: everything that is read
+    muted: '#4A4743', // notes and times, 7:1 or more on every month's background
     // evergreen = system and actions
-    primary: '#1A5544', // 8.65:1 on surface
-    primaryDeep: '#123B30', // pinned completion bar; white text 12.40:1
-    primarySoft: '#DAE8DE',
+    primary: MONTH_PALETTE.primary, // fills and icons; white words on it 5.3:1 or more
+    primaryText: MONTH_PALETTE.primaryText, // titles and links, 7:1 or more, on white and on primarySoft
+    bar: MONTH_PALETTE.bar,
+    primaryDeep: MONTH_PALETTE.primaryText,
+    primarySoft: MONTH_PALETTE.primarySoft,
     // clay = "needs you": pending sync, undo, blocked permission
     accent: '#8A4A19', // 6.83:1 on surface
     accentSoft: '#F8E9D6',
@@ -28,8 +33,8 @@ export const theme = {
     goldOnPrimary: '#F0C75E', // gold marks on a green cell or bar
     goldLine: '#D2A645', // the dashed 靈修 line on charts (decorative)
     // rules
-    border: '#C6D5C9', // decorative hairline only (no 3:1 requirement)
-    borderStrong: '#768D7E', // control boundary: 3.57:1 on surface, 3.12:1 on background (WCAG 1.4.11)
+    border: MONTH_PALETTE.border, // decorative hairline only (no 3:1 requirement)
+    borderStrong: MONTH_PALETTE.borderStrong, // control boundary, 3:1 or more
     white: '#FFFFFF',
   },
   // 4dp grid. lg (16) is the screen gutter, md (12) the section gap,

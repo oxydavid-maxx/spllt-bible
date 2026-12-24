@@ -12,6 +12,7 @@ const { api, auth, nav, store, appListeners, storageGet, cameraPermission, reque
 // runtime, which node cannot load); these tests never read it, the same stand-in as the reader tests.
 // The completion card's controller is covered by its own tests; here it would add a second focus effect and
 // AppState listener that this harness does not model. Same stand-in as progressFriendPush.test.ts.
+vi.mock('../../src/ui/quiz/ReadAnswerIcon', () => ({ ReadAnswerIcon: () => null }));
 vi.mock('../../src/services/useCompletionController', () => ({ useCompletionController: (options: { planId: string; taskDate: string }) => ({ record: { memberId: 'self', planId: options.planId, taskDate: options.taskDate, status: 'UNREPORTED', revision: 0, syncStatus: 'CONFIRMED' }, pending: false, syncError: false, retryable: false, complete: vi.fn(async () => undefined), requestUndo: vi.fn() }) }));
 vi.mock('../../src/ui/CompletionAwardFeedback', () => ({ CompletionAwardFeedback: () => null }));
 vi.mock('../../src/storage/mobileDatabase', () => ({ openQingmuRepository: vi.fn(), openQingmuReaderPositionStore: vi.fn() }));

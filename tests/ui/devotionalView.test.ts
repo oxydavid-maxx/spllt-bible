@@ -1,3 +1,4 @@
+import { theme } from '../../src/ui/Theme';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -202,12 +203,12 @@ describe('song attribution and the original YouTube video', () => {
     if (expected) {
       expect(attribution[0].props.numberOfLines).toBe(2);
       expect(attribution[0].props.ellipsizeMode).toBe('tail');
-      expect(flat(attribution[0].props.style)).toMatchObject({ color: '#4C5F57', fontSize: 13, lineHeight: 18 });
+      expect(flat(attribution[0].props.style)).toMatchObject({ color: theme.colors.muted, fontSize: 13, lineHeight: 18 });
     }
     const link = tree.root.find(n => String(n.type) === 'Pressable' && n.props.accessibilityLabel === `在 YouTube 開啟 ${title ?? '今天的詩歌'}`);
     expect(textOf(link)).toBe('在 YouTube 開啟 ›');
     expect(flat(link.props.style)).toMatchObject({ marginLeft: 'auto', minHeight: 48 });
-    expect(flat(textNamed(tree, '在 YouTube 開啟 ›').props.style)).toMatchObject({ color: '#1A5544', fontSize: 13, fontWeight: '800' });
+    expect(flat(textNamed(tree, '在 YouTube 開啟 ›').props.style)).toMatchObject({ color: theme.colors.primaryText, fontSize: 13, fontWeight: '800' });
     expect(tree.root.findAll(n => String(n.type) === 'DomWebView')).toHaveLength(0);
     act(() => tree.unmount());
   });

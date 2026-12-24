@@ -1,3 +1,4 @@
+import { theme } from '../../src/ui/Theme';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -141,7 +142,7 @@ describe('the 積分 page opens on its calendar', () => {
     await act(async () => { button.props.onPress(); await Promise.resolve(); });
     expect(completion.complete).toHaveBeenCalledWith('2026-09-25');
     // The day turns green at once, before any refetch.
-    expect(flat(cell('2026-09-25').props.style).backgroundColor).toBe('#1A5544');
+    expect(flat(cell('2026-09-25').props.style).backgroundColor).toBe(theme.colors.primary);
     expect(buttons()[0].props.accessibilityLabel).toBe('這天讀經已完成');
   });
 
@@ -200,9 +201,9 @@ describe('the 積分 page opens on its calendar', () => {
 
   it('paints a day confirmed elsewhere on the page the moment its sync event lands', async () => {
     await mount();
-    expect(flat(cell('2026-09-24').props.style).backgroundColor).not.toBe('#1A5544');
+    expect(flat(cell('2026-09-24').props.style).backgroundColor).not.toBe(theme.colors.primary);
     await act(async () => { lastOptions().onConfirmed?.({ memberId: 'self', planId: 'church-2026-09', taskDate: '2026-09-24', operationId: 'op-24', status: 'COMPLETED' }); });
-    expect(flat(cell('2026-09-24').props.style).backgroundColor).toBe('#1A5544');
+    expect(flat(cell('2026-09-24').props.style).backgroundColor).toBe(theme.colors.primary);
   });
 
   it('keeps its own days when the trend card moves to 年', async () => {
@@ -211,7 +212,7 @@ describe('the 積分 page opens on its calendar', () => {
     // The page also prefetches the other ranges on a timer after its first load: on a slow machine the
     // year chart is either fetched by the tap or already cached by that prefetch. Either way it was read.
     expect(api.getProfile.mock.calls).toContainEqual(['self', 'me', expect.any(String), { range: 'year' }]);
-    expect(flat(cell('2026-09-26').props.style).backgroundColor).toBe('#1A5544');
+    expect(flat(cell('2026-09-26').props.style).backgroundColor).toBe(theme.colors.primary);
     expect(renderer!.root.findAll((node) => (node.type as unknown) === 'Pressable' && /^2026-09-\d{2} /.test(String(node.props.accessibilityLabel ?? '')))).toHaveLength(30);
     // And the own trend card has no 走勢/日曆 toggle.
     expect(renderer!.root.findAll((node) => node.props.accessibilityLabel === '日曆')).toHaveLength(0);

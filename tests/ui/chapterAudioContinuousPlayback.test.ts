@@ -1,3 +1,4 @@
+import { theme } from '../../src/ui/Theme';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -121,7 +122,7 @@ describe('ChapterAudioControls EOF handoff', () => {
     const knob = switchControl.findAll(node => node.props?.testID === 'autoplay-knob')[0];
     const flat = (style: unknown) => Object.assign({}, ...([] as unknown[]).concat(style as unknown[]).filter(Boolean));
     // System-switch semantics: green track + knob on the right = on; grey track + knob on the left = off.
-    expect(flat(track.props.style).backgroundColor).toBe(enabled ? '#1A5544' : '#768D7E');
+    expect(flat(track.props.style).backgroundColor).toBe(enabled ? theme.colors.primary : theme.colors.borderStrong);
     expect(enabled ? flat(knob.props.style).right : flat(knob.props.style).left).toBe(3);
     expect(enabled ? flat(knob.props.style).left : flat(knob.props.style).right).toBeUndefined();
     expect(switchControl.props.style).toMatchObject({ minHeight: 44 });
