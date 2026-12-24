@@ -77,6 +77,8 @@ describe('答題 2027: the church form is opened and added up', () => {
     const listed = ['應許小組', '[青年] 甲', '[青年] 乙', '青少'];
     expect(['[青年] 乙', '青年部', '應許'].map((group) => optionFor(listed, group))).toEqual(['[青年] 乙', '青少', '應許小組']);
     expect(optionFor(['[青年] 甲', '[青年] 乙'], '青年部')).toBeUndefined();
+    // The day the church renames the option on its form, both names still find it.
+    expect(['青年部', '青少'].map((group) => optionFor(['應許小組', '青年部'], group))).toEqual(['青年部', '青年部']);
   });
 
   it('knows the day of joining from a Google sign-in and from an Apple one', () => {
