@@ -19,9 +19,12 @@ export function lastJoinedCheck(now: Date): Date {
 
 export interface Joined { name: string; group: string | null }
 
+/** A Google sign-in is stored as milliseconds (server/routes.ts), an Apple one as ISO text. */
+const AT = "CASE WHEN created_at LIKE '%-%' THEN created_at ELSE strftime('%Y-%m-%dT%H:%M:%fZ', CAST(created_at AS REAL) / 1000, 'unixepoch') END";
+
 /** First sign-ins from `since` up to `until`; linking a second account later is no new member. */
 export function joinedBetween(db: DatabaseSync, since: string, until: string): Joined[] {
-  return (db.prepare(`SELECT m.display_name AS name, q.small_group AS grp FROM (SELECT member_id, MIN(created_at) AS at FROM identity_bindings GROUP BY member_id) b
+  return (db.prepare(`SELECT m.display_name AS name, q.small_group AS grp FROM (SELECT member_id, MIN(${AT}) AS at FROM identity_bindings GROUP BY member_id) b
     JOIN members m ON m.id = b.member_id LEFT JOIN quiz_members q ON q.member_id = b.member_id WHERE b.at >= ? AND b.at < ? ORDER BY b.at`)
     .all(since, until) as Array<{ name: string; grp: string | null }>).map((row) => ({ name: row.name, group: row.grp }));
 }

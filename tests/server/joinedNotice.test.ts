@@ -27,7 +27,7 @@ describe('誰加入了, once a day', () => {
     const alert = vi.fn(async (_: { title: string; body: string; key: string }) => ({ sent: 1, failed: 0 }));
     let now = new Date('2026-12-25T12:01:00Z');
     join('old', '2026-12-01T00:00:00.000Z');
-    join('a', '2026-12-25T01:00:00.000Z', '豐盛小組');
+    join('a', String(Date.parse('2026-12-25T01:00:00Z')) + '.0', '豐盛小組'); // as a Google sign-in is stored
     join('late', '2026-12-25T12:00:30.000Z');
     join('old', '2026-12-25T02:00:00.000Z', undefined, 'apple'); // a second account, not a new member
     const make = () => createJoinedNotice({ db, alert, now: () => now });
