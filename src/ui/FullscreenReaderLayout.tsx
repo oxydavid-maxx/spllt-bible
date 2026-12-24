@@ -594,7 +594,7 @@ const styles = StyleSheet.create({
   nextDateStep: { justifyContent: 'flex-end' },
   sideDateText: { color: theme.colors.primaryText, fontSize: 14, lineHeight: 20, fontWeight: '700' },
   chipsRow: { minHeight: CHIPS_ROW, paddingBottom: 6, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, paddingLeft: theme.spacing.sm, paddingRight: theme.spacing.xs },
-  chipsNone: { minHeight: 27, paddingBottom: 9 }, moreSmall: { minHeight: 18 },
+  chipsNone: { minHeight: 27, paddingBottom: 9 }, moreSmall: { minHeight: 23 },
   chipsScroller: { flexGrow: 0, flexShrink: 1, minWidth: 0 }, chipsGap: { flex: 1 },
   chipsContent: { alignItems: 'center', gap: 4 },
   chipTouch: { minHeight: CHIPS_ROW - 6, justifyContent: 'center' },
