@@ -30,7 +30,8 @@ var tries = 0;
   var at = -1;
   items.forEach(function (e, i) { if (at < 0 && /\\u5c0f\\u7d44/.test(e.querySelector('[role=heading]').innerText)) at = i; });
   var group = items[at], chosen = group && group.querySelector('[aria-checked=true]');
-  if (items.length === 0 && tries++ < 20) { setTimeout(find, 150); return; }
+  // Google ticks what the link filled in a moment after the page is there.
+  if ((items.length === 0 || (group && !chosen && tries < 10 && /[?&]entry\\./.test(location.search))) && tries++ < 20) { setTimeout(find, 150); return; }
   if (chosen && items[at + 1]) { items[at + 1].scrollIntoView({ block: 'start' }); window.scrollBy(0, -12); }
   say('ready');
 })();
