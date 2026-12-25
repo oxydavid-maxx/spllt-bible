@@ -60,17 +60,19 @@ beforeEach(async () => {
 afterEach(() => { act(() => tree?.unmount()); tree = null; vi.useRealTimers(); });
 
 describe('evening came while the app was away (夜間模式, 光佑 2026-11-04)', () => {
-  it('starts again in the dark after a minute away too, but never over narration or an open panel', async () => {
+  it('starts again in the dark after ten minutes away, never after a glance at another app, nor over narration', async () => {
     state.fetch.mockResolvedValue({ isNew: false }); state.check.mockResolvedValue({ isAvailable: false });
     await mount(); await settle();
     await away(1);
     expect(state.reload).not.toHaveBeenCalled();
     state.evening = true;
+    await away(9);
+    expect(state.reload).not.toHaveBeenCalled();
     const release = guard.holdAutoUpdate('朗讀中');
-    await away(1);
+    await away(11);
     expect(state.reload).not.toHaveBeenCalled();
     release();
-    await away(1);
+    await away(11);
     expect(state.reload).toHaveBeenCalledOnce();
   });
 });

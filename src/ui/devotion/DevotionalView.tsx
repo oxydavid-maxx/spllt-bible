@@ -4,7 +4,6 @@ import { DomWebView, type DomWebViewRef } from '@expo/dom-webview';
 import Svg, { Path } from 'react-native-svg';
 import { readAlongPlan, splitDevotionReference } from '../../domain/devotionReading';
 import type { DevotionalPost } from '../../services/devotionClient';
-import { READ_ALONG_HIGHLIGHT } from '../readAlongBridge';
 import { STARTED_NIGHT } from '../look';
 import { theme } from '../Theme';
 
@@ -267,10 +266,10 @@ const styles = StyleSheet.create({
   paragraph: { color: theme.colors.ink, fontSize: 16, lineHeight: 27 },
   // Installed YouVersion verse labels: .65em and --yv-muted-foreground (#636161 in light mode).
   reference: { color: STARTED_NIGHT ? theme.colors.muted : '#636161' },
-  paragraphLit: { backgroundColor: `#${READ_ALONG_HIGHLIGHT}`, borderRadius: 8, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 6, marginHorizontal: -8 },
+  paragraphLit: { backgroundColor: theme.colors.readAlong, borderRadius: 8, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 6, marginHorizontal: -8 },
   paragraphActive: { paddingHorizontal: 8, paddingVertical: 6, marginHorizontal: -8 },
-  pieceLit: { backgroundColor: `#${READ_ALONG_HIGHLIGHT}` },
-  headingLit: { alignSelf: 'flex-start', backgroundColor: `#${READ_ALONG_HIGHLIGHT}`, borderRadius: 6, overflow: 'hidden', paddingHorizontal: 6, marginHorizontal: -6 },
+  pieceLit: { backgroundColor: theme.colors.readAlong },
+  headingLit: { alignSelf: 'flex-start', backgroundColor: theme.colors.readAlong, borderRadius: 6, overflow: 'hidden', paddingHorizontal: 6, marginHorizontal: -6 },
   poster: { borderRadius: theme.radius.button, overflow: 'hidden', backgroundColor: theme.colors.inkFill, aspectRatio: 16 / 9, justifyContent: 'flex-end' },
   posterCaption: { paddingHorizontal: theme.spacing.md, paddingVertical: 10, gap: 2 },
   songCard: { borderRadius: theme.radius.button, overflow: 'hidden', backgroundColor: theme.colors.inkFill },

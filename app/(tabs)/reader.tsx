@@ -385,7 +385,7 @@ export default function ReaderScreen() {
   if (!preferences.ready || !autoplaySnapshot.ready || selectionOwner.current !== owner) return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: theme.colors.surface, paddingHorizontal: 16 }}>
       <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}><AccountEntryButton /></View>
-      <Text accessibilityLiveRegion="polite">正在載入閱讀設定…</Text>
+      <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.ink }}>正在載入閱讀設定…</Text>
     </SafeAreaView>
   );
   return (<>

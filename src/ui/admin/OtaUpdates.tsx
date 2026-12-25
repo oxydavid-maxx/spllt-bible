@@ -18,6 +18,7 @@ import { theme } from '../Theme';
  * unless something is in use (src/services/autoUpdateGuard.ts). Replaces 2026-10-19's "never reload".
  */
 export const AUTO_APPLY_AWAY_MS = 30 * 60_000;
+const REPAINT_AWAY_MS = 10 * 60_000;
 
 // A downloaded update (or a roll-back to the store build) is waiting for the next launch or a quiet return.
 let downloaded = false;
@@ -56,7 +57,8 @@ let deciding = false;
  */
 async function applyOnReturn(awayMs: number): Promise<void> {
   // Evening came while the app was away: it starts again in the dark (外觀, look.ts), under the same rules as an update.
-  const repaint = lightChanged();
+  // Not after a glance at another app: the scripture would go back to the top of its chapter.
+  const repaint = awayMs >= REPAINT_AWAY_MS && lightChanged();
   if (deciding || (!repaint && (awayMs < AUTO_APPLY_AWAY_MS || !startupCheckStarted))) return;
   deciding = true;
   try {

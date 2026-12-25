@@ -26,6 +26,8 @@ describe('the month’s colours (光佑 2026-12-24)', () => {
     for (const words of [night.ink, night.primaryText]) expect(contrast(words, night.primarySoft)).toBeGreaterThanOrEqual(7);
     for (const fill of [night.primaryFill, night.primaryDeepFill, night.inkFill, night.dangerFill]) expect(contrast(night.white, fill)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(night.accent, night.accentSoft)).toBeGreaterThanOrEqual(4.5);
+    for (const words of [night.ink, night.muted, night.primaryText]) expect(contrast(words, night.readAlong)).toBeGreaterThanOrEqual(4.5);
+    expect(new Set([night.surfaceMuted, night.primarySoft, night.bar, night.primaryFill]).size).toBe(4); // 少 to 多 on 小組's calendar
   });
   it('turns at midnight in Taipei', () => {
     expect([taipeiMonth(new Date('2026-12-31T15:59:59Z')), taipeiMonth(new Date('2026-12-31T16:00:00Z'))]).toEqual([12, 1]);

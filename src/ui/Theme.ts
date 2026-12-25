@@ -22,6 +22,7 @@ export const colorsFor = (month: MonthPalette, worn: MonthPalette, night: boolea
   primaryDeep: worn.primaryText,
   primaryDeepFill: night ? month.primary : month.primaryText, // behind white words
   primarySoft: worn.primarySoft,
+  readAlong: night ? '#3A3B3A' : '#d5ddd8', // under the words being read aloud, as the scripture reader draws it in either light
   // clay = "needs you": pending sync, undo, blocked permission
   accent: night ? '#E8B088' : '#7E4215',
   accentSoft: night ? '#3A2A1C' : '#F8E9D6',

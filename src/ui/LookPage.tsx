@@ -1,5 +1,5 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { lightChanged, setLook, useLook, type Look, type LookBackground, type LookNight } from './look';
+import { lightChanged, setLook, STARTED_NIGHT, useLook, type Look, type LookBackground, type LookNight } from './look';
 import { restartInNewLight } from './restartInNewLight';
 import { SettingSwitchRow } from './SettingSwitchRow';
 import { theme } from './Theme';
@@ -17,7 +17,8 @@ const NIGHTS: ReadonlyArray<readonly [LookNight, name: string, words: string]> =
 
 export function LookPage({ onBack, onClose }: { onBack: () => void; onClose: () => void }) {
   const look = useLook();
-  const chooseNight = (night: LookNight) => { if (night !== look.night) void setLook({ night }).then(() => { if (lightChanged()) return restartInNewLight(); }); };
+  // From dark to 跟手機 the phone needs a moment to say its own light again, so the app simply starts again and asks then.
+  const chooseNight = (night: LookNight) => { if (night !== look.night) void setLook({ night }).then(() => { if (lightChanged() || (night === 'system' && STARTED_NIGHT)) return restartInNewLight(); }); };
   return <>
     <View style={styles.header}>
       <Pressable accessibilityRole="button" accessibilityLabel="返回更多閱讀工具" onPress={onBack} style={styles.side}><Text style={styles.link}>返回</Text></Pressable>

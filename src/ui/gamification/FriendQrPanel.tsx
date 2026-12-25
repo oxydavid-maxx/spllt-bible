@@ -4,12 +4,13 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import QRCode from 'react-native-qrcode-svg';
 import { buildFriendQrPayload, parseFriendQrPayload } from '../../services/gamificationQr';
 import { GamificationApiError, type FriendQr } from '../../services/gamificationApiClient';
+import { STARTED_NIGHT } from '../look';
 import { theme } from '../Theme';
 
 type Client = { createFriendQr: () => Promise<FriendQr>; claimFriendQr: (token: string, operationId?: string) => Promise<{ memberId: string }> };
 
 export function QrCode({ value }: { value: string }) {
-  return <QRCode value={value} size={210} quietZone={8} backgroundColor="#FFFFFF" color="#1E1D1B" />;
+  return <QRCode value={value} size={210} quietZone={STARTED_NIGHT ? 8 : 0} backgroundColor="#FFFFFF" color="#1E1D1B" />;
 }
 
 export function FriendQrPanel({ client, mode, onClaimed, onActivityStart, plain = false }: { /** The 2027 page: the code alone, and the camera at once. */ plain?: boolean; client: Client; mode: 'show' | 'scan'; onClaimed?: (memberId: string) => void; onActivityStart?: () => (() => boolean) }) {
