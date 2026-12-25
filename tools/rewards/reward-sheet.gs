@@ -270,7 +270,7 @@ function writeRewardRoster(book, labels) {
 function markRewardRejections(book, rejected) {
   const properties = PropertiesService.getScriptProperties();
   for (const mark of JSON.parse(properties.getProperty(REWARD_MARKS_KEY) || '[]')) {
-    const sheet = book.getSheetByName(mark.sheet);
+    const sheet = book.getSheetByName(mark.sheet.replace(/^青少/, '青年部'));
     if (sheet) sheet.getRange(mark.a1).setBackground(null).clearNote();
   }
   const marks = [];
