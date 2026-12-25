@@ -39,23 +39,22 @@ function Large({ kind, height, label, words, onClose, children }: { kind: Kind; 
 const BLOSSOM: ReadonlySet<string> = new Set(['flower', 'tiny', 'cup', 'raceme']);
 const bears = (kind?: number) => BLOSSOM.has(kindAt(kind).fruit) ? '一朵花' : '一顆果子';
 const FOREST_WORDS = ['一棵樹是一個小組。', '分數越高，樹越高，果子越多。'];
-/** The name on what is the viewer's own: their bough in the group's tree, the group's tree in 全教會. */
+/** The name on the viewer's own group's tree in 全教會. */
 function Tag({ x, y, label }: { x: number; y: number; label: string }) {
   const wide = label.length * 12 + 14;
   return <G transform={`translate(${x} ${y})`}><Rect x={-wide / 2} y={-9} width={wide} height={18} rx={9} fill="#2B2926" /><SvgText textAnchor="middle" y={4.5} fontSize={12} fontWeight="700" fill="#FFFFFF">{label}</SvgText></G>;
 }
 const same = (left: readonly number[], right: readonly number[]) => left.length === right.length && left.every((value, index) => value === right[index]);
 
-export const BranchArt = memo(function BranchArt({ daysRead, scores, kind }: { daysRead: number; scores: readonly number[]; kind?: number }) {
-  const picture = useMemo(() => branchPicture(daysRead, scores, kind), [daysRead, scores, kind]);
+export const BranchArt = memo(function BranchArt({ daysRead, scores, kind, place = 0 }: { daysRead: number; scores: readonly number[]; kind?: number; /** Which member of the group: the way the bough leans. */ place?: number }) {
+  const picture = useMemo(() => branchPicture(daysRead, scores, kind, place), [daysRead, scores, kind, place]);
   return <Frame kind="branch" height={214} words={['讀一天，一片葉子。', `答一天，${bears(kind)}，分數越高越大。`]} label={`我的枝子 (${kindAt(kind).name})：${daysRead} 片葉子，${scores.length} 顆果子`}><Strokes strokes={picture.strokes} /></Frame>;
-}, (left, right) => left.daysRead === right.daysRead && left.kind === right.kind && same(left.scores, right.scores));
+}, (left, right) => left.daysRead === right.daysRead && left.kind === right.kind && left.place === right.place && same(left.scores, right.scores));
 
-export const TreeArt = memo(function TreeArt({ name, points, daysRead, myDays, scores, kind }: { name: string; points: number; daysRead: number; myDays: number; scores: readonly number[]; kind?: number }) {
-  const tree = useMemo(() => treePicture(points, daysRead, scores, myDays, kind), [points, daysRead, scores, myDays, kind]);
-  return <Frame kind="tree" height={214} words={['大家讀得越多，葉子越多。', `有人答題那天，${bears(kind)}，越高分越大。`, '金色那一枝是我。']} label={`${name}的樹 (${kindAt(kind).name})：${points} 分，金色那一枝是我`}><G transform={`translate(${tree.x} ${tree.y}) scale(${tree.scale})`}><Strokes strokes={tree.picture.strokes} /></G>
-    <Tag x={tree.x + tree.tip[0] * tree.scale + 16} y={Math.max(12, tree.y + tree.tip[1] * tree.scale - 12)} label="我" /></Frame>;
-}, (left, right) => left.name === right.name && left.points === right.points && left.daysRead === right.daysRead && left.myDays === right.myDays && left.kind === right.kind && same(left.scores, right.scores));
+export const TreeArt = memo(function TreeArt({ name, points, daysRead, myDays, scores, myScores, members, place, kind }: { name: string; points: number; daysRead: number; myDays: number; scores: readonly number[]; myScores: readonly number[]; members: number; place: number; kind?: number }) {
+  const tree = useMemo(() => treePicture(points, daysRead, scores, myDays, kind, members, place, myScores), [points, daysRead, scores, myDays, kind, members, place, myScores]);
+  return <Frame kind="tree" height={214} words={['一個人，一根枝子。', '大家讀得越多，葉子越多；答得越多，果子越多。', '清楚的那一枝是我。']} label={`${name}的樹 (${kindAt(kind).name})：${members} 根枝子，${points} 分，清楚的那一枝是我`}><G transform={`translate(${tree.x} ${tree.y}) scale(${tree.scale})`}><Strokes strokes={tree.picture.strokes} /></G></Frame>;
+}, (left, right) => left.name === right.name && left.points === right.points && left.daysRead === right.daysRead && left.myDays === right.myDays && left.members === right.members && left.place === right.place && same(left.myScores, right.myScores) && left.kind === right.kind && same(left.scores, right.scores));
 
 export const ForestArt = memo(function ForestArt({ points, mine, kinds, name }: { points: readonly number[]; mine: number | null; kinds: readonly number[]; name: string | null }) {
   const trees = useMemo(() => forestTrees(points, mine, kinds), [points, mine, kinds]);

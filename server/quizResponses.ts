@@ -362,14 +362,15 @@ export function quizFriends(db: DatabaseSync, friends: ReadonlyArray<{ memberId:
 }
 
 /** Everyone in the app who chose this small group; 「豐盛」 and 「豐盛小組」 are one. */
-const togetherIn = (db: DatabaseSync, group: string | null): string[] => group === null ? [] : (db.prepare('SELECT q.member_id AS id, q.small_group AS grp FROM quiz_members q JOIN members m ON m.id = q.member_id WHERE q.small_group IS NOT NULL AND (m.disabled_at IS NULL OR m.disabled_at = 0)').all() as Array<{ id: string; grp: string }>)
+const togetherIn = (db: DatabaseSync, group: string | null): string[] => group === null ? [] : (db.prepare('SELECT q.member_id AS id, q.small_group AS grp FROM quiz_members q JOIN members m ON m.id = q.member_id WHERE q.small_group IS NOT NULL AND (m.disabled_at IS NULL OR m.disabled_at = 0) ORDER BY m.rowid').all() as Array<{ id: string; grp: string }>)
   .filter((row) => groupKey(row.grp) === groupKey(group)).map((row) => row.id);
 const NO_GROUP = '尚未加入', /** The form's own last choice, no group. */ OTHER = '其他';
 
 /** Days read since 1 January: mine, and my small group's in the app added up. */
 function leavesSince(db: DatabaseSync, memberId: string, group: string | null, year: string, today: string): QuizPointsMonth['leaves'] {
   const read = (members: string[]) => members.length === 0 ? 0 : Number((db.prepare(`SELECT COUNT(*) AS n FROM completions WHERE status = 'COMPLETED' AND task_date >= ? AND task_date <= ? AND member_id IN (${members.map(() => '?').join(',')})`).get(year, today, ...members) as { n: number }).n);
-  return { mine: read([memberId]), group: read(togetherIn(db, group)) };
+  const together = togetherIn(db, group);
+  return { mine: read([memberId]), group: read(together), members: Math.max(1, together.length), place: Math.max(0, together.indexOf(memberId)) };
 }
 
 /**

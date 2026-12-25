@@ -360,6 +360,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
     openTrial: options.quiz?.openTrial ?? process.env.QINGMU_QUIZ_OPEN_TRIAL === 'true',
     launched: options.quiz?.launched ?? process.env.QINGMU_QUIZ_LAUNCHED === 'true',
     inviteCode: options.quiz?.inviteCode ?? process.env.QINGMU_INVITE_CODE,
+    inviteNeeded: options.quiz?.inviteNeeded ?? process.env.QINGMU_INVITE_NEEDED === 'true',
     sundayRest: options.quiz?.sundayRest ?? true,
     practiceForms: options.quiz?.practiceForms ?? envList(process.env.QINGMU_QUIZ_PRACTICE_FORMS),
   };
@@ -712,7 +713,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
         const code = offered ? inviteCodeMatches(quizSettings, auth.memberId, offered, now().getTime()) : null;
         if (code === 'later') return gamificationJson(429, { error: { code: 'INVITE_TRY_LATER', retryable: true } });
         if (code === 'wrong') return gamificationError({ status: 403, code: 'INVITE_CODE_WRONG' });
-        joinMember(options.db.db, auth.memberId, identity, code === 'ok', now().toISOString());
+        joinMember(options.db.db, auth.memberId, identity, code === 'ok' || !quizSettings.inviteNeeded, now().toISOString());
         return accessJson();
       }
       // 加入畫面的小組 (光佑 2026-12-13): the list 我的帳戶 shows, the latest weekday form's or the spare one. A new

@@ -13,7 +13,7 @@ const databases: Array<{ close(): void }> = [];
 afterEach(() => databases.splice(0).forEach((db) => db.close()));
 
 // 2026-12-08 is a Tuesday in Taipei.
-function setup(options: { openTrial?: boolean; testers?: string[]; launched?: boolean; admins?: string[]; now?: string; scorePage?: string } = {}) {
+function setup(options: { inviteNeeded?: boolean; openTrial?: boolean; testers?: string[]; launched?: boolean; admins?: string[]; now?: string; scorePage?: string } = {}) {
   const db = createDatabase({ members: ['tester', 'other', 'admin'].map((id) => ({ id, displayName: `測試${id}`, groupId: 'g' })) });
   databases.push(db);
   const calls: Array<{ method: string; url: string; body?: string }> = [];
@@ -29,7 +29,7 @@ function setup(options: { openTrial?: boolean; testers?: string[]; launched?: bo
   };
   let clock = new Date(options.now ?? '2026-12-08T02:00:00Z');
   const api = createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: options.admins ?? ['admin'], now: () => clock, quizFetch,
-    quiz: { openTrial: options.openTrial, testerMemberIds: options.testers ?? ['tester', 'admin'], launched: options.launched ?? false, inviteCode: TEST_CODE } });
+    quiz: { openTrial: options.openTrial, testerMemberIds: options.testers ?? ['tester', 'admin'], launched: options.launched ?? false, inviteCode: TEST_CODE, inviteNeeded: options.inviteNeeded ?? true } });
   const call = (memberId: string, method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': memberId, 'x-qingmu-quiz-2027': '1', 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const access = async (memberId: string) => ((await call(memberId, 'GET', '/api/me/profile')).body as { access: { joinState: string; tabs: string[]; quiz: boolean; previewUpdates: boolean; tester: boolean } }).access;
   const setForm = (date = '2026-12-08') => call('admin', 'PUT', `/api/admin/quiz-forms/${date}`, { url: `${FORM}viewform?usp=sf_link` });
@@ -103,6 +103,16 @@ describe('測試者名單：新功能只對名單上的人打開', () => {
 });
 
 describe('新人開頭與選填邀請碼', () => {
+  it('邀請碼先不用 (光佑 2026-12-25)：填名字和小組就看得到全部；以前沒填碼的人也一樣', async () => {
+    const f = setup({ inviteNeeded: false });
+    await f.call('tester', 'POST', '/api/me/join/replay');
+    expect(await f.access('tester')).toMatchObject({ joinState: 'pending', tabs: ['reader'] });
+    const joined = await f.call('tester', 'PUT', '/api/me/join', { name: '王小明', group: '應許', inviteCode: '' });
+    expect((joined.body as { access: unknown }).access).toMatchObject({ joinState: 'invited', tabs: ['announcements', 'reader', 'quiz', 'progress'], quiz: true });
+    f.db.db.prepare("UPDATE quiz_members SET join_state = 'reading' WHERE member_id = 'tester'").run();
+    expect(await f.access('tester')).toMatchObject({ joinState: 'invited', quiz: true });
+  });
+
   it('沒邀請碼只回讀經；公告、答題、積分的資料都不給', async () => {
     const f = setup();
     await f.setForm();
@@ -162,7 +172,7 @@ describe('新人開頭與選填邀請碼', () => {
   it('沒設定邀請碼的後端，什麼碼都不對', async () => {
     const db = createDatabase({ members: [{ id: 'tester', displayName: '測試', groupId: 'g' }] });
     databases.push(db);
-    const api = createApiHandler({ db, fixtureToken: 'fixture', quiz: { testerMemberIds: ['tester'], launched: false, inviteCode: '' } });
+    const api = createApiHandler({ db, fixtureToken: 'fixture', quiz: { testerMemberIds: ['tester'], launched: false, inviteCode: '', inviteNeeded: true } });
     const call = (method: string, url: string, body?: unknown) => api({ method, url, headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': 'tester' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     await call('POST', '/api/me/join/replay');
     await call('PUT', '/api/me/join', { name: '王小明', group: '應許' });
@@ -173,7 +183,7 @@ describe('新人開頭與選填邀請碼', () => {
   it('上線後新登入的人從加入頁開始；舊帳號不用', async () => {
     const db = createDatabase({ members: [{ id: 'old', displayName: '舊', groupId: 'g' }] });
     databases.push(db);
-    const api = createApiHandler({ db, sessionSecret: 'secret', autoProvisionGoogleMembers: true, quiz: { testerMemberIds: [], launched: true, inviteCode: TEST_CODE },
+    const api = createApiHandler({ db, sessionSecret: 'secret', autoProvisionGoogleMembers: true, quiz: { testerMemberIds: [], launched: true, inviteCode: TEST_CODE, inviteNeeded: true },
       productionGoogleAuth: { verify: async () => ({ provider: 'google' as const, subject: 'new-subject', displayName: '新人' }), resolveMember: async () => null } });
     const session = await api({ method: 'POST', url: '/api/session/google', headers: { authorization: 'Bearer id-token', 'x-qingmu-join-screen': '1' }, body: JSON.stringify({ session_type: 'device' }) });
     const { sessionToken, memberId } = session.body as { sessionToken: string; memberId: string };
@@ -186,7 +196,7 @@ describe('新人開頭與選填邀請碼', () => {
   it('上線後用舊版 App 第一次登入的人：舊版沒有加入頁，維持三個分頁，公告和積分照常給', async () => {
     const db = createDatabase({ members: [] });
     databases.push(db);
-    const api = createApiHandler({ db, sessionSecret: 'secret', autoProvisionGoogleMembers: true, quiz: { testerMemberIds: [], launched: true, inviteCode: TEST_CODE },
+    const api = createApiHandler({ db, sessionSecret: 'secret', autoProvisionGoogleMembers: true, quiz: { testerMemberIds: [], launched: true, inviteCode: TEST_CODE, inviteNeeded: true },
       productionGoogleAuth: { verify: async () => ({ provider: 'google' as const, subject: 'new-subject', displayName: '新人' }), resolveMember: async () => null } });
     // An app from before this feature signs in without the header.
     const session = await api({ method: 'POST', url: '/api/session/google', headers: { authorization: 'Bearer id-token' }, body: JSON.stringify({ session_type: 'device' }) });

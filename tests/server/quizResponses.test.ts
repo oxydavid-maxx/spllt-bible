@@ -14,7 +14,7 @@ function setup(today = '2027-01-06', page: (url: string) => Promise<unknown> = a
   const database = createDatabase({ members: [{ id: 'me', displayName: '光佑', groupId: 'g' }, { id: 'other', displayName: '小華', groupId: 'g' }] });
   databases.push(database);
   const asked = vi.fn(async (_date: string) => undefined), opened = vi.fn();
-  const api = createApiHandler({ db: database, fixtureToken: 't', formRegistrationKey: 'k', now: () => new Date(`${today}T04:00:00Z`), quiz: { launched: true, testerMemberIds: ['me', 'other'] }, quizRefresh: asked, quizFetch: page as never, onQuizOpenedByAnswers: opened });
+  const api = createApiHandler({ db: database, fixtureToken: 't', formRegistrationKey: 'k', now: () => new Date(`${today}T04:00:00Z`), quiz: { launched: true, testerMemberIds: ['me', 'other'], inviteNeeded: true }, quizRefresh: asked, quizFetch: page as never, onQuizOpenedByAnswers: opened });
   const identity = database.db.prepare("INSERT INTO quiz_members(member_id, join_state, form_name, small_group, updated_at) VALUES(?, 'invited', ?, ?, '2027-01-01')");
   identity.run('me', '光佑', '應許小組'); identity.run('other', '小華', '應許小組');
   const get = async (path: string, member = 'me') => (await api({ method: 'GET', url: path, headers: { authorization: 'Bearer t', 'x-qingmu-member-id': member } })).body as Record<string, any>;
@@ -327,7 +327,7 @@ it('lets a tester answer today once more: the older answer leaves every number, 
 it('keeps my points when I change small group or name, and brings nobody else’s along', async () => {
   const day = async (today: string, f?: ReturnType<typeof setup>) => { const next = f ?? setup(today); return next; };
   const { database, get, push } = await day('2027-01-06');
-  const change = (now: string, path: string, body: unknown) => createApiHandler({ db: database, fixtureToken: 't', now: () => new Date(now), quiz: { launched: true, testerMemberIds: ['me', 'other'] } })({ method: 'PUT', url: path, headers: { authorization: 'Bearer t', 'x-qingmu-member-id': 'me' }, body: JSON.stringify(body) });
+  const change = (now: string, path: string, body: unknown) => createApiHandler({ db: database, fixtureToken: 't', now: () => new Date(now), quiz: { launched: true, testerMemberIds: ['me', 'other'], inviteNeeded: true } })({ method: 'PUT', url: path, headers: { authorization: 'Bearer t', 'x-qingmu-member-id': 'me' }, body: JSON.stringify(body) });
   await push('2027-01-04', [['光佑', '應許小組', 10], ['小華', '應許小組', 7], ['小美', '晨光小組', 9]]); markPosted(database.db, url('F2027-01-04'), new Date('2027-01-04T00:00:00Z'));
   expect((await change('2027-01-05T00:00:00Z', '/api/me/quiz-identity', { group: '晨光小組' })).status).toBe(200);
   await push('2027-01-05', [['光佑', '晨光小組', 6]]); markPosted(database.db, url('F2027-01-05'), new Date('2027-01-05T00:00:00Z'));

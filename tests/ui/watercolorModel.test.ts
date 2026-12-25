@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TREE_KINDS } from '../../src/ui/watercolor/treeKinds';
-import { branchPicture, forestTrees, leavesShown, share, treePicture, YEAR_OF_DAYS } from '../../src/ui/watercolor/watercolorModel';
+import { boughSlot, branchPicture, forestTrees, MOST_BOUGHS, share, treePicture, YEAR_OF_DAYS } from '../../src/ui/watercolor/watercolorModel';
 
 const count = (picture: { strokes: Array<{ d: string }> }) => picture.strokes.reduce((sum, stroke) => sum + (stroke.d.match(/M/g) ?? []).length, 0);
 describe('我的枝子、小組的樹、全教會的森林', () => {
@@ -46,10 +46,28 @@ describe('我的枝子、小組的樹、全教會的森林', () => {
   });
 });
 
-it('a large group’s tree goes on growing leaves all year, and no points is no fruit', () => {
-  const shown = [0, 1, 60, 330, 3_130, 9_390].map((days) => leavesShown(days, 60, 313, 2_500));
-  expect(shown.slice(0, 3)).toEqual([0, 1, 60]);
-  expect(shown.every((count, index) => index === 0 || count > shown[index - 1]) && shown[5] <= 313).toBe(true);
+it('no points is no fruit', () => {
   const mine = (points: number) => forestTrees([points, 0, 0], 0, [5, 6, 7]).find((tree) => tree.mine)!.strokes.map((stroke) => stroke.fill);
   expect([mine(0).includes(TREE_KINDS[5].fruits[0]), mine(50).includes(TREE_KINDS[5].fruits[0])]).toEqual([false, true]);
+});
+
+it('one more member is one more bough, every one leaning its own way, and nobody else’s moves (光佑 2026-12-25)', () => {
+  const slots = Array.from({ length: MOST_BOUGHS }, (_, place) => boughSlot(place));
+  expect(new Set(slots.map((slot) => `${slot.x} ${slot.y} ${slot.angle}`)).size).toBe(MOST_BOUGHS);
+  expect(new Set(slots.slice(0, 20).map((slot) => slot.angle)).size).toBe(20);
+  const wood = (members: number) => treePicture(500, members * 20, [1, 1], 20, 5, members, 0, [1]).picture.strokes[2].d;
+  expect([wood(4).length > wood(3).length, wood(12).length > wood(11).length]).toEqual([true, true]);
+});
+it('one’s own page is the same bough, leaning the same way, and still only adds', () => {
+  const at = (day: number) => branchPicture(day, [1], 5, 4).strokes[0].d;
+  expect(at(200).includes(at(40).slice(0, 60))).toBe(true);
+  expect(new Set([0, 1, 2, 3].map((place) => branchPicture(30, [1, 0.5], 5, place).strokes[0].d)).size).toBe(4);
+  const inside = (d: string) => (d.match(/-?\d+\.?\d*/g) ?? []).map(Number).every((value) => value > -30 && value < 366);
+  expect(Array.from({ length: MOST_BOUGHS }, (_, place) => inside(branchPicture(300, [], 5, place).strokes[0].d)).every(Boolean)).toBe(true);
+});
+it('the largest group in its fullest year is still a few shapes, built in a moment', () => {
+  const full = Array.from({ length: 313 }, () => 1), started = performance.now(), { picture } = treePicture(60_000, 313 * 60, full, 313, 5, 60, 7, full);
+  expect(performance.now() - started).toBeLessThan(150);
+  expect([picture.strokes.length <= 24, picture.strokes.reduce((sum, stroke) => sum + stroke.d.length, 0) < 400_000, JSON.stringify(picture).includes('NaN')]).toEqual([true, true, false]);
+  console.log('tree', picture.strokes.length, picture.strokes.reduce((sum, stroke) => sum + stroke.d.length, 0));
 });

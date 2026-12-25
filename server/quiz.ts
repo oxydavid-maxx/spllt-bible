@@ -31,6 +31,8 @@ export interface QuizSettings {
   launched: boolean;
   /** The church's invitation code. Private settings; absent means no code is ever right. */
   inviteCode?: string;
+  /** 邀請碼先不用 (光佑 2026-12-25; to be talked about again before the 2027 new year): unless this is on, whoever joins is in. */
+  inviteNeeded?: boolean;
   /** No questions on Sundays. Only the fixture backend turns this off, so its flows run the same on any day. */
   sundayRest?: boolean;
   /**
@@ -143,7 +145,8 @@ function saveMember(db: DatabaseSync, memberId: string, change: Partial<{ joinSt
 export function memberAccess(db: DatabaseSync, memberId: string, settings: QuizSettings, isAdministrator: boolean): MemberAccess {
   const tester = settings.testerMemberIds.includes(memberId);
   const on = tester || settings.launched;
-  const joinState: JoinState = on ? memberRow(db, memberId)?.join_state ?? 'legacy' : 'legacy';
+  const kept: JoinState = on ? memberRow(db, memberId)?.join_state ?? 'legacy' : 'legacy';
+  const joinState: JoinState = kept === 'reading' && !settings.inviteNeeded ? 'invited' : kept;
   const reading = joinState === 'pending' || joinState === 'reading';
   return {
     joinState,
