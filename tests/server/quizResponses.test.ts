@@ -77,6 +77,8 @@ describe('答題 2027: the church form is opened and added up', () => {
     const listed = ['應許小組', '[青年] 甲', '[青年] 乙', '青少'];
     expect(['[青年] 乙', '青年部', '應許'].map((group) => optionFor(listed, group))).toEqual(['[青年] 乙', '青少', '應許小組']);
     expect(optionFor(['[青年] 甲', '[青年] 乙'], '青年部')).toBeUndefined();
+    // The day the church renames the option on its form, both names still find it.
+    expect(['青年部', '青少'].map((group) => optionFor(['應許小組', '青年部'], group))).toEqual(['青年部', '青年部']);
   });
 
   it('knows the day of joining from a Google sign-in and from an Apple one', () => {
@@ -138,13 +140,23 @@ describe('答題 2027: the church form is opened and added up', () => {
     expect((await api({ method: 'POST', url: '/api/integrations/quiz-form', headers: { 'x-qingmu-registration-key': 'k' }, body: JSON.stringify({ form: { formId: 'a', title: 'x', date: '2027-01-06', publicUrl: 'https://example.com/', responses: [] } }) })).status).toBe(400);
   });
 
-  it('lists everyone by small group for the leaders, only for the owner’s script', async () => {
+  it('puts 答題 on the existing 讀經統計 pages: each member with their own year, then who answers without the app', async () => {
     const { database, push, api } = setup();
-    await push('2027-01-04', [['光佑', '應許小組', 8], ['王媽媽', '應許小組', 10]]); await push('2027-01-05', [['光佑', '應許小組', 9]]);
+    await push('2027-01-04', [['光佑', '應許小組', 8], ['王媽媽', '應許小組', 10], ['小安', '青少', 6], ['光 佑', '豐盛小組', 5]]); await push('2027-01-05', [['光佑', '應許小組', 9]]);
     for (const date of ['2027-01-04', '2027-01-05']) markPosted(database.db, url(`F${date}`), new Date());
-    const stats = (secret: string) => api({ method: 'POST', url: '/api/integrations/quiz-stats', headers: { 'x-qingmu-registration-key': secret }, body: '{}' });
-    expect((await stats('k')).body).toMatchObject({ rows: [{ group: '應許小組', name: '光佑', days: 2, points: 17 }, { group: '應許小組', name: '王媽媽', days: 1, points: 10 }] });
-    expect((await stats('no')).status).toBe(401);
+    const sheet = async (formOnly: boolean) => (await api({ method: 'POST', url: '/api/integrations/reward-sheet', headers: { 'x-qingmu-registration-key': 'k' }, body: JSON.stringify({ formOnly }) })).body as { readingStats: Record<'youth' | 'main', Array<Record<string, unknown>>> };
+    const { readingStats } = await sheet(true);
+    const all = [...readingStats.youth, ...readingStats.main];
+    expect(all.filter((row) => row.name === '光佑')).toEqual([expect.objectContaining({ group: '應許小組', quizDays: 2, quizPoints: 17 })]);
+    expect(all.find((row) => row.name === '光佑')).not.toHaveProperty('formOnly');
+    const { main } = readingStats;
+    // A namesake in another small group is not counted as the member, and says so.
+    expect(main.find((row) => String(row.name).startsWith('光 佑'))).toMatchObject({ name: '光 佑 (同名，小組跟 App 不同)', group: '豐盛小組', quizDays: 1, quizPoints: 5, formOnly: true });
+    expect(main.find((row) => row.name === '王媽媽')).toMatchObject({ name: '王媽媽', group: '應許小組', quizDays: 1, quizPoints: 10, formOnly: true, admin: false });
+    expect(readingStats.youth.at(-1)).toMatchObject({ name: '小安', group: '青年部', quizDays: 1, quizPoints: 6, formOnly: true });
+    // A script that does not say it knows such rows would give them a 管理者 box: it gets none.
+    const before = (await sheet(false)).readingStats;
+    expect([...before.youth, ...before.main].some((row) => 'formOnly' in row)).toBe(false);
   });
 
   it('reads one day again when a member comes back, once for many members', async () => {

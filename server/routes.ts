@@ -13,7 +13,7 @@ import { createSessionToken } from './session';
 import { parseCapabilityQuery } from './contentCapabilities';
 import { createChapterAudioResolver, prewarmChapterAudio } from './genericChapterAudio';
 import { getMemberGroupProfile } from './groups';
-import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, markPosted, memberSince, quizDays, quizFriends, quizLinkView, ownLeaves, quizPointsMonth, retakeDay, quizStats, readFormFacts, readQuizFormPush } from './quizResponses';
+import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, markPosted, memberSince, quizDays, quizFriends, quizLinkView, ownLeaves, quizPointsMonth, retakeDay, readFormFacts, readQuizFormPush } from './quizResponses';
 import { ensureEventRegistrationSchema, formRegistrationKeyMatches, formSyncIdentityMatches, getEventRegistrationView, readFormRegistrationPush, replaceEventRegistrations, type FormSyncIdentity } from './eventRegistrations';
 import { getCommunityProgress } from './communityProgress';
 import { readReminderPreferences, saveReminderPreferences, registerDeviceDeliveryToken, revokeDeviceDeliveryToken } from './reminderPreferences';
@@ -634,7 +634,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
       const syncedAt = now();
       const settingsAdmins = settingsAdminMemberIds();
       const { newLabels, ...result } = applyRewardSheet(options.db.db, push, syncedAt.toISOString(), settingsAdmins);
-      return json(200, { ok: true, ...result, readingStats: rewardSheetReadingStats(options.db.db, syncedAt, settingsAdmins, newLabels) });
+      return json(200, { ok: true, ...result, readingStats: rewardSheetReadingStats(options.db.db, syncedAt, settingsAdmins, newLabels, push.formOnly === true) });
     }
     if (request.method === 'POST' && url.pathname === '/api/integrations/form-registrations' && (options.formRegistrationKey || options.formSyncIdentity)) {
       if (!await integrationAuthorized()) return json(401, { error: 'AUTH_INVALID' });
@@ -643,7 +643,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
       if (!push) return json(400, { error: 'INVALID_REGISTRATIONS' });
       return json(200, { ok: true, events: replaceEventRegistrations(options.db.db, push, now()) });
     }
-    // 答題 2027 (光佑 2026-12-24): one of the church's forms and its answers, and the leaders' 答題統計; server/quizResponses.ts.
+    // 答題 2027 (光佑 2026-12-24): one of the church's forms and its answers; server/quizResponses.ts.
     if (request.method === 'POST' && url.pathname === '/api/integrations/quiz-form' && (options.formRegistrationKey || options.formSyncIdentity)) {
       if (!await integrationAuthorized()) return json(401, { error: 'AUTH_INVALID' });
       let body: Record<string, unknown>;
@@ -654,11 +654,6 @@ export function createApiHandler(options: ApiHandlerOptions) {
       if (kept.opened === 'answers') options.onQuizOpenedByAnswers?.(form.date);
       void tellAnswersOpen().catch(() => { console.warn('ANSWER_PUSH_FAILED', 'NOTIFY_ERROR'); });
       return json(200, { ok: true, ...kept });
-    }
-    if (request.method === 'POST' && url.pathname === '/api/integrations/quiz-stats' && (options.formRegistrationKey || options.formSyncIdentity)) {
-      if (!await integrationAuthorized()) return json(401, { error: 'AUTH_INVALID' });
-      const today = taipeiDate(now());
-      return json(200, { ok: true, today, rows: quizStats(options.db.db, today.slice(0, 4), today) });
     }
     // A 週刊 page asked for without a bearer token (Android's Image drops it): the list cookie opens the pages only.
     const cookiePage = request.method === 'GET' && !request.headers.authorization ? url.pathname.match(bulletinPagePath) : null;

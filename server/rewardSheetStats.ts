@@ -4,10 +4,19 @@ import { latestClientInstall, type ClientInstall } from './clientInstalls';
 import { congregationOf, type Congregation } from './congregation';
 import { memberReadingDays } from './devotionProgress';
 import { totalEarned, walletBalance } from './gamification';
+import { answeringAs } from './quiz';
+import { quizStats } from './quizResponses';
+import { YOUTH_GROUP } from '../src/domain/quiz';
 import { sheetAdminMemberIds } from './sheetAdmins';
 
 export interface RewardSheetReadingRow {
   name: string;
+  /** 答題 this year (光佑 2026-12-25): the small group, how many days, how many points. */
+  group: string;
+  quizDays: number;
+  quizPoints: number;
+  /** Answers the church's form without the app: no reading, no 管理者 box. */
+  formOnly?: true;
   monthlyReadingDays: string;
   earnedTotal: number;
   redeemableBalance: number;
@@ -48,7 +57,7 @@ export function sheetClientColumns(client: (Pick<ClientInstall, 'platform' | 've
  * `settingsAdminIds` are the administrators from the private settings (server/routes.ts); `newLabels` the labels
  * applyRewardSheet gave in this push.
  */
-export function rewardSheetReadingStats(db: DatabaseSync, now: Date, settingsAdminIds: readonly string[] = [], newLabels: ReadonlySet<string> = new Set()): RewardSheetReadingStats {
+export function rewardSheetReadingStats(db: DatabaseSync, now: Date, settingsAdminIds: readonly string[] = [], newLabels: ReadonlySet<string> = new Set(), withFormOnly = false): RewardSheetReadingStats {
   const currentMonth = taipeiDate(now).slice(0, 7);
   const months: string[] = [];
   for (let month = '2026-09'; month <= currentMonth;) {
@@ -61,11 +70,13 @@ export function rewardSheetReadingStats(db: DatabaseSync, now: Date, settingsAdm
   const latest = db.prepare("SELECT MAX(task_date) AS date FROM completions WHERE member_id = ? AND status = 'COMPLETED'");
   const fromSheet = new Set(sheetAdminMemberIds(db));
   const result: RewardSheetReadingStats = { youth: [], main: [] };
-  for (const member of members) {
+  const today = taipeiDate(now), quiz = quizStats(db, today, members.map((member) => answeringAs(db, member.id)));
+  for (const [index, member] of members.entries()) {
     const last = (latest.get(member.id) as { date: string | null }).date;
     const adminFromSettings = settingsAdminIds.includes(member.id);
     result[congregationOf(db, member.id)].push({
       name: member.label,
+      group: quiz.members[index].group, quizDays: quiz.members[index].days, quizPoints: quiz.members[index].points,
       monthlyReadingDays: months.map((month) => `${Number(month.slice(5))}月${memberReadingDays(db, member.id, month)}`).join(', '),
       earnedTotal: totalEarned(db, member.id),
       redeemableBalance: walletBalance(db, member.id),
@@ -76,6 +87,12 @@ export function rewardSheetReadingStats(db: DatabaseSync, now: Date, settingsAdm
       ...sheetClientColumns(latestClientInstall(db, member.id)),
     });
   }
-  for (const side of ['youth', 'main'] as const) result[side].sort((left, right) => right.earnedTotal - left.earnedTotal || left.name.localeCompare(right.name, 'zh-Hant'));
+  // An older script would give these rows a 管理者 box, and an unchecked box takes a namesake's rights away.
+  if (withFormOnly) for (const { group, name, days, points } of quiz.others) result[group === YOUTH_GROUP ? 'youth' : 'main'].push({
+    name, group, quizDays: days, quizPoints: points, formOnly: true, monthlyReadingDays: '', earnedTotal: 0, redeemableBalance: 0, lastReadingDate: '',
+    admin: false, adminFromSettings: false, newLabel: false, phone: '', version: '', lastOpened: '',
+  });
+  // People without the app come last; the rest as before.
+  for (const side of ['youth', 'main'] as const) result[side].sort((left, right) => Number(left.formOnly ?? false) - Number(right.formOnly ?? false) || right.earnedTotal - left.earnedTotal || left.name.localeCompare(right.name, 'zh-Hant'));
   return result;
 }

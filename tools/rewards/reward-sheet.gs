@@ -15,6 +15,8 @@
  * 「青少讀經統計」「主堂讀經統計」由 App 每次送出後整頁重寫，只有「管理者」那一欄是人填的 (光佑 2026-10-21)：
  * 打勾的人在 App 裡就是管理者，取消就撤銷。重寫時用名字把每個勾放回去 (列會照積分重排)，寫之前再讀一次，
  * 所以剛剛才打的勾也不會被蓋掉，下一次送出就生效。App 後端私人設定的管理者一直打勾，在這裡取消不會撤銷。
+ * 最後三欄是答題 (光佑 2026-12-25「加幾個欄位就可以是 superset」)：小組、今年答題天數、今年答題積分。沒有用 App、只在教會表單答題的人
+ * 排在最下面，只有名字和這三欄，沒有勾選框。
  */
 const REWARD_ENDPOINT = 'https://api.luminexhealthbiohack.com/api/integrations/reward-sheet';
 const REWARD_SHEET_TITLE = '竹科聖經 獎品與兌換';
@@ -28,7 +30,7 @@ const REWARD_ROSTER = '名單';
 const REWARD_TAB_HEADERS = ['獎品', '分數', '上架'];
 const REDEMPTION_TAB_HEADERS = ['日期', '名字', '獎品', '分數', '照片連結 (可不填)'];
 const REDEMPTION_NOTE = '可以換的分數 ＝ 讀經得分 − 這一頁裡這個人每一列的分數。填錯就直接改或刪那一列。';
-const READING_STATS_HEADERS = ['名字', '每月讀經天數', '總積分', '可以換的分數', '最後一次讀經', '管理者', '手機', '版本', '最後打開'];
+const READING_STATS_HEADERS = ['名字', '每月讀經天數', '總積分', '可以換的分數', '最後一次讀經', '管理者', '手機', '版本', '最後打開', '小組', '今年答題天數', '今年答題積分'];
 const READING_STATS_NOTE = '這一頁由程式每 15 分鐘自動更新，在這裡改的內容會被蓋掉。只有「管理者」的勾會留著：打勾的人在 App 裡就是管理者，取消就撤銷。';
 const READING_STATS_ADMIN = '管理者';
 const READING_STATS_OWNER_NOTE = '這位管理者由 App 後端的私人設定指定，在這裡取消不會撤銷。';
@@ -122,7 +124,8 @@ function syncRewardSheet() {
     const id = PropertiesService.getScriptProperties().getProperty(REWARD_SHEET_ID_KEY);
     if (!id) throw new Error('還沒執行 setupRewardSheet()');
     const book = SpreadsheetApp.openById(id);
-    const push = {};
+    // formOnly：這一版看得懂「沒用 App 的人」那幾列；舊版不送，後端就不給。
+    const push = { formOnly: true };
     for (const side of REWARD_SIDES) push[side.key] = { rewards: readRewardRows(book.getSheetByName(side.rewards)), redemptions: readRedemptionRows(book.getSheetByName(side.redemptions)) };
     // 還沒有「管理者」欄的分頁 (舊版面) 不送，後端就不改任何管理者。
     const admins = readRewardAdminMarks(book);
@@ -193,7 +196,8 @@ function readRewardAdminMarks(book) {
     if (sheet.getLastRow() < 3) continue;
     for (const cells of sheet.getRange(3, 1, sheet.getLastRow() - 2, width).getValues()) {
       const name = rewardCellText(cells[nameColumn]);
-      if (name) marks.push({ name, admin: cells[adminColumn] === true });
+      // 沒有勾選框的列是沒用 App 的人：可能跟某位會員同名，不能當成「沒有勾」。
+      if (name && typeof cells[adminColumn] === 'boolean') marks.push({ name, admin: cells[adminColumn] });
     }
   }
   return marks;
@@ -223,12 +227,18 @@ function writeRewardReadingStats(book, stats) {
     sheet.getRange(3, 1, rows.length, 2).setNumberFormat('@');
     sheet.getRange(3, 5, rows.length, 1).setNumberFormat('@');
     sheet.getRange(3, adminColumn + 1, rows.length, 3).setNumberFormat('@');
-    sheet.getRange(3, adminColumn, rows.length, 1).insertCheckboxes();
+    sheet.getRange(3, READING_STATS_HEADERS.indexOf('小組') + 1, rows.length, 1).setNumberFormat('@');
+    // 後端把沒用 App 的人排在最後，他們沒有勾選框。
+    const members = rows.filter((row) => row.formOnly !== true).length;
+    if (members) sheet.getRange(3, adminColumn, members, 1).insertCheckboxes();
     // newLabel: 後端剛把這個名字給了新的人 (例如刪除帳號的人空出來的名字)，表上同名的勾是前一個人的，不沿用。
     const admin = (row) => (row.adminFromSettings === true ? true : checks.has(row.name) && row.newLabel !== true ? checks.get(row.name) : row.admin === true);
-    sheet.getRange(3, 1, rows.length, READING_STATS_HEADERS.length).setValues(rows.map((row) => [
+    sheet.getRange(3, 1, rows.length, READING_STATS_HEADERS.length).setValues(rows.map((row) => row.formOnly === true ? [
+      row.name, '', '', '', '', '', '', '', '', row.group, row.quizDays, row.quizPoints,
+    ] : [
       row.name, row.monthlyReadingDays, row.earnedTotal, row.redeemableBalance, row.lastReadingDate,
       admin(row), row.phone || '', row.version || '', row.lastOpened || '',
+      row.group || '', row.quizDays ?? '', row.quizPoints ?? '',
     ]));
     rows.forEach((row, index) => { if (row.adminFromSettings === true) sheet.getRange(3 + index, adminColumn).setNote(READING_STATS_OWNER_NOTE); });
   }
