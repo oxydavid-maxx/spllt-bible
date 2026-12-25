@@ -30,7 +30,7 @@ describe('我的枝子、小組的樹、全教會的森林', () => {
     expect(JSON.stringify([branchPicture(3, [Number.NaN]), forestTrees([-5, 10], 1)])).not.toContain('NaN');
   });
   it('is a little taller for a higher score, and the viewer’s own tree stands in front', () => {
-    const heights = [0, 420, 7_598, 60_000].map((points) => Math.round(treePicture(points, 0, []).scale * 200));
+    const heights = [0, 420, 7_598, 60_000].map((points) => Math.round(treePicture(points, 0, []).scale * 216));
     expect(heights).toEqual([118, 127, 140, 160].map((tall) => expect.closeTo(tall, -0.5)));
     expect(share(2_000)).toBeGreaterThan(share(1_000));
     const trees = forestTrees([900, 5_000, 300, 7_000], 2);

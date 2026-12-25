@@ -69,8 +69,8 @@ export function branchPicture(daysRead: number, scores: readonly number[], kind:
   ] };
 }
 
-/** Its crown reaches a fifth above 200: at the top score it just fits the picture. */
-const TREE = 200;
+/** Its crown reaches a fifth above 200: with the topmost leaves it just fits the picture. */
+const TREE = 216;
 /** Where each member's bough grows on the tree, in the order they came: x, y, the way it points, its size. A new member adds one; nobody else's moves (光佑 2026-12-25「多一個人就多一枝」). */
 const SPOTS: ReadonlyArray<readonly [number, number, number, number]> = [[30, -95, -14, 0.36], [-12, -128, -165, 0.33], [20, -160, -75, 0.31], [74, -141, -38, 0.29], [-20, -141, -130, 0.29], [60, -108, 8, 0.28], [-12, -180, -105, 0.25], [2, -104, 174, 0.28], [32, -185, -58, 0.25], [110, -155, -20, 0.23], [-60, -170, -150, 0.23], [50, -125, -55, 0.27], [-40, -158, -98, 0.23], [95, -150, -70, 0.23], [5, -150, -88, 0.26], [120, -160, 12, 0.21], [-66, -174, 175, 0.2], [40, -192, -92, 0.21], [84, -122, 24, 0.21], [-30, -148, 160, 0.21]];
 /** After twenty, smaller ones beside those, leaning a little further each round. */
@@ -93,6 +93,8 @@ function ownOnTree(slot: Slot, days: number, answered: number, kind: number): St
   // Every one at first, then now and then: it only adds, and never crowds.
   return [
     { d: [...limb].map((n) => limbs[n][1].replace(/(-?\d*\.?\d+) (-?\d*\.?\d+)/g, (_, x: string, y: string) => at(Number(x), Number(y)).map(n1).join(' '))).join(''), fill: data.bark, opacity: 0.95 },
+    // A light edge, so that it stands out where the whole tree is one colour (銀杏).
+    { d: shown.filter((_, n) => n < 30 || n % 6 === 0).map(([x, y]) => { const [px, py] = at(x, y); return disc(px, py, 7 + Math.abs(px * 3) % 2.5); }).join(''), fill: '#FFFFFF', opacity: 0.4 },
     ...joined(shown.filter((_, n) => n < 30 || n % 6 === 0), tree.leaves, (leaf) => leaf[4], ([x, y]) => { const [px, py] = at(x, y); return disc(px, py, 4.5 + Math.abs(px * 3) % 2.5); }, 0.62),
     ...fruit(tree, fruits.slice(0, Math.max(0, answered)).filter((_, n) => n < 8 || n % 20 === 0).map(([x, y, colour]) => { const [px, py] = at(x, y); return { x: px, y: py, colour, r: 2.7 }; })),
   ];
