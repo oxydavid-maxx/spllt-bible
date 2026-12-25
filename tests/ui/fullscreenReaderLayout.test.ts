@@ -1,5 +1,6 @@
 import { theme } from '../../src/ui/Theme';
 import React from 'react';
+import { DEFAULT_LOOK, getLook, setLook } from '../../src/ui/look';
 import TestRenderer, { act } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,8 +15,9 @@ const native = vi.hoisted(() => ({
   safeInsets: { top: 0, bottom: 0, left: 0, right: 0 },
   window: { width: 393, fontScale: 1 },
 }));
+vi.mock('../../src/ui/watercolor/lookPictures', () => ({ lookPicture: (background: unknown) => ({ uri: String(background) }) }));
 vi.mock('react-native', () => ({
-  TextInput: 'TextInput', View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView',
+  TextInput: 'TextInput', View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', Image: 'Image',
   Modal: (props: any) => props.visible ? React.createElement('Modal', props, props.children) : null,
   StyleSheet: { create: (value: unknown) => value },
   Appearance: { getColorScheme: () => 'light' }, useColorScheme: () => 'light',
@@ -625,6 +627,21 @@ describe('fullscreen reader layout and chrome', () => {
     }
   });
 
+  it('has a page of its own for 外觀: a picture chosen is chosen at once, and 返回 goes back to the sheet (光佑 2026-12-25)', async () => {
+    await mount();
+    act(() => { chrome.showTools(); chrome.openMore(); });
+    act(() => { button('外觀，跟著月份').props.onPress(); });
+    expect(button('跟著月份').props.accessibilityState).toEqual({ checked: true });
+    expect(all('Pressable').filter(node => node.props.accessibilityRole === 'radio')).toHaveLength(14);
+    act(() => { button('梅花').props.onPress(); });
+    expect(getLook()).toEqual({ background: 2, motion: true });
+    expect(button('梅花').props.accessibilityState).toEqual({ checked: true });
+    act(() => { button('動畫').props.onPress(); });
+    expect(getLook().motion).toBe(false);
+    act(() => { button('返回更多閱讀工具').props.onPress(); });
+    expect(button('外觀，梅花')).toBeDefined();
+    act(() => { setLook(DEFAULT_LOOK); });
+  });
   it('keeps YouVersion, account, versions, reading settings, and speed in More', async () => {
     accountNode = React.createElement('AccountEntryButton');
     loginGateNode = React.createElement('TodayAuthGate');

@@ -38,8 +38,9 @@ const Head = ({ title = '積分' }: { title?: string }) => <View style={{ height
 const VERSES = ['耶和華啊，我要求告你！', '我的磐石啊，不要向我緘默！', '倘若你向我閉口，', '我就如將死的人一樣。', '我呼求你，向你至聖所舉手的時候，', '求你垂聽我懇求的聲音！'];
 const Scripture = ({ top = 99 }: { top?: number }) => <View style={{ paddingTop: top, paddingHorizontal: 16 }}><Text style={{ fontSize: 20, fontWeight: '700', color: theme.colors.ink }}>求主幫助</Text>{[...VERSES, ...VERSES, ...VERSES].map((line, i) => <Text key={i} style={{ fontSize: 18, lineHeight: 36, color: theme.colors.ink }}>{line}</Text>)}</View>;
 type Quiz = { status: 'none' | 'open' | 'answered'; score: number | null };
-function Reader({ quiz, done = false, end = false, date = today, notice, feedback, rest, refs = ['PSA.28', 'PSA.29', 'PSA.30'] }: { quiz: Quiz | null; done?: boolean; end?: boolean; date?: string; notice?: ReactNode; feedback?: ReactNode; rest?: { title: string; body: string }; refs?: string[] }) {
+function Reader({ quiz, sheet, done = false, end = false, date = today, notice, feedback, rest, refs = ['PSA.28', 'PSA.29', 'PSA.30'] }: { quiz: Quiz | null; /** The ⋯ sheet: open, or on its 外觀 page. */ sheet?: 'more' | 'look'; done?: boolean; end?: boolean; date?: string; notice?: ReactNode; feedback?: ReactNode; rest?: { title: string; body: string }; refs?: string[] }) {
   const chrome = useReaderChrome();
+  useEffect(() => { if (!sheet) return; chrome.openMore(); if (sheet === 'look') setTimeout(() => document.querySelector<HTMLElement>('[aria-label^="外觀"]')?.click(), 300); }, []);
   const near = (days: number) => new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
   useEffect(() => { if (end) { const timer = setTimeout(() => chrome.handleCanvasEdge({ atEnd: true }), 300); return () => clearTimeout(timer); } }, []);
   return <View style={frame}><FullscreenReaderLayout reader={<Scripture top={notice ? 139 : 99} />} controls={{ ready: true, openVersionPicker: nothing, openSettings: nothing, openChapterPicker: nothing } as never} chrome={chrome} chapterUsfm={end || done && date === today ? refs[refs.length - 1] : refs[0] ?? 'JHN.1'} versionId={46} references={refs} selectionSource={rest ? 'FREE' : 'ASSIGNED'} activeReferenceIndex={end || done && date === today ? refs.length - 1 : 0} onSelectReference={nothing} restDay={rest}
@@ -57,7 +58,7 @@ const points = (month: string): QuizPointsMonth => ({
   days: Object.fromEntries(dates.filter((date) => date.startsWith(month)).map((date) => { const own = page === 'd12' ? undefined : mine.find((day) => day.date === date); return [date, own ? { status: 'answered', score: own.points } : { status: 'open', score: null }]; })),
   myPoints: page === 'd12' ? 0 : total(mine), groupPoints: total(group), trend: { mine: page === 'd12' ? [] : mine, group }, church: dates.filter((date) => date.startsWith(month)).map((date) => ({ date, people: next(96, 129) })),
   people: { total: 214, trend: dates.map((date, i) => ({ date, people: Math.min(214, Math.round(126 + 88 * (1 - Math.exp(-i / 9)))) })), months: [{ month: '2027-01', people: 208 }, { month: '2027-02', people: 205 }] },
-  leaves: { mine: 38, group: 165 }, forest: { points: [900, 2100, 400, 1500, 3100, 700, 1200, 250, 1800, 950, 2539, 300, 150, 600, 420, 1300, 800, 2200, 500, 1000, 1600, 350, 720, 980, 1450, 260, 7598], mine: 10, kinds: [] },
+  leaves: { mine: 38, group: 165, places: Array.from({ length: 12 }, (_, i) => i), place: 0 }, forest: { points: [900, 2100, 400, 1500, 3100, 700, 1200, 250, 1800, 950, 2539, 300, 150, 600, 420, 1300, 800, 2200, 500, 1000, 1600, 350, 720, 980, 1450, 260, 7598], mine: 10, kinds: [] },
   reading: { myPoints: 0, groupPoints: 0, days: {}, devotions: 0 },
 });
 const client = { getPoints: async (month: string) => points(month) };
@@ -88,6 +89,7 @@ const pages: Record<string, () => ReactNode> = {
   b9: () => <Reader quiz={OPEN} done date="2027-02-12" refs={['PSA.19', 'PSA.20']} notice={<CatchUpBar date="2027-02-12" onToday={nothing} />} />,
   b10: () => <Reader quiz={EIGHT} done date="2027-02-04" refs={['PSA.1', 'PSA.2', 'PSA.3']} notice={<CatchUpBar date="2027-02-04" onToday={nothing} />} feedback={<Toast />} />,
   b12: () => <><Reader quiz={OPEN} /><ReadingPlanSheet visible onClose={nothing} onSelectDate={nothing} quizDays={quizDays} /></>, b14: () => <><Reader quiz={OPEN} /><ReadingPlanSheet visible startLeft onClose={nothing} onSelectDate={nothing} quizDays={quizDays} /></>,
+  k1: () => <Reader quiz={OPEN} sheet="more" />, k2: () => <Reader quiz={OPEN} sheet="look" />,
   b13: () => <View style={frame}><Reader quiz={NO} /><Invite /></View>,
   c1: () => <Form />, c3: () => <Form answered />,
   h1: () => <View style={{ ...frame, backgroundColor: theme.colors.background }}><Head title="公告" /><View style={{ padding: 12, paddingTop: 8, paddingBottom: 8 }}><Segments label="" items={[['main', '主堂'], ['youth', '青年堂']]} value="youth" onChange={nothing} /></View><PlacePin place={PLACES.youth} /><AnnouncementBoard announcement={NEWS as never} status="fresh" onRetry={nothing} onOpen={nothing} registration={null} /><Tabs on={0} /></View>,

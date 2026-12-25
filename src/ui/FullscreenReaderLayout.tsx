@@ -13,7 +13,9 @@ import { devotionFab } from './devotion/devotionFabModel';
 import { BookGlyph, Dots, GrownLeafGlyph, LeafGlyph, PenGlyph, PlayPauseGlyph } from './devotion/glyphs';
 import { formatChapterTitleZhTw, formatReferenceZhTw } from '../domain/scriptureReference';
 import { theme } from './Theme';
-import { PAINTED_MONTH } from './monthPalette';
+import { STARTED_MONTH } from './monthPalette';
+import { sceneMonth, useLook } from './look';
+import { LookPage, lookName } from './LookPage';
 import { sceneOf } from './watercolor/monthScene';
 import { formatReadingDateHeader, formatReadingDateLabel } from './ReadingDateNavigator';
 import { setReaderImmersed } from './readerImmersionState';
@@ -230,13 +232,14 @@ export interface FullscreenReaderLayoutProps {
 export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerActive = chrome.focused, selectionSource = 'ASSIGNED', activeReferenceIndex = 0, restDay, chapterUsfm, versionId, references, onSelectReference, selectedDate, previousDate, nextDate, onSelectDate, onOpenReadingPlan, completed = false, completionDisabled = false, completionPending = false, completionFailed = false, completionLabel, completionFeedback, onComplete, onUndo, noPlanMessage, statusMessage, canOpenYouVersion = false, onOpenYouVersion, versionOptions, onSelectVersion, metadata, accountEntry, loginGate, updateBanner, topNotice, narrationSpeed = 1, onSelectNarrationSpeed, devotion, quiz, readReferences }: FullscreenReaderLayoutProps) {
   const insets = chrome.settledInsets;
   const { width: windowWidth, fontScale } = useWindowDimensions();
-  const [versionPageOpen, setVersionPageOpen] = useState(false);
+  const [versionPageOpen, setVersionPageOpen] = useState(false), [lookPageOpen, setLookPageOpen] = useState(false);
+  const look = useLook(), scene = sceneMonth(look, STARTED_MONTH);
   const audioControlRef = useRef<ChapterAudioControlsHandle | null>(null);
   const curatedVersions = versionOptions !== undefined && onSelectVersion !== undefined;
   const { handleCanvasEdge, clearVerseSelection, handleReadAlongChapter } = chrome;
   const verseSelected = useRef(chrome.verseSelected);
   verseSelected.current = chrome.verseSelected;
-  useEffect(() => { if (!chrome.moreOpen) setVersionPageOpen(false); }, [chrome.moreOpen]);
+  useEffect(() => { if (!chrome.moreOpen) { setVersionPageOpen(false); setLookPageOpen(false); } }, [chrome.moreOpen]);
   useEffect(() => {
     if (!chrome.focused) return;
     return () => NavigationBar.setHidden(false);
@@ -328,7 +331,7 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
           </> : null}
         </View>
         <View style={styles.collapsedExpand}><MaterialCommunityIcons name="chevron-down" size={26} color={theme.colors.muted} /></View>
-      </Pressable> : <SafeAreaView edges={['top', 'left', 'right']} accessibilityLabel="閱讀工具列" style={styles.header}>
+      </Pressable> : <SafeAreaView edges={['top', 'left', 'right']} accessibilityLabel="閱讀工具列" style={[styles.header, scene ? { backgroundColor: sceneOf(scene).sky } : null]}>
         <View accessibilityLabel="閱讀日期工具列" style={styles.dateRow}>
           <View style={styles.headerSide}>
             <Pressable accessibilityRole="button" accessibilityLabel="上一個排定讀經日" hitSlop={4} accessibilityHint={previousDate ? `前往${formatReadingDateLabel(previousDate)}` : undefined} disabled={!previousDate} onPress={() => previousDate && onSelectDate(previousDate)} style={[styles.dateStep, !previousDate && styles.disabled]}>
@@ -454,12 +457,13 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
       </View> : null}
       {feedback}
       <Modal transparent animationType="fade" visible={chrome.moreOpen} onRequestClose={versionPageOpen ? () => setVersionPageOpen(false) : chrome.closeMore}>
-        {chrome.moreOpen && <SheetBackdrop label="關閉更多閱讀工具" onPress={versionPageOpen ? () => setVersionPageOpen(false) : chrome.closeMore} style={styles.scrim}><View style={styles.sheetHost}><SafeAreaView style={styles.sheet} edges={['top', 'bottom', 'left', 'right']} accessibilityViewIsModal>
-          {versionPageOpen && curatedVersions ? <CuratedVersionChoices options={versionOptions} versionId={versionId} onSelect={onSelectVersion} onBack={() => setVersionPageOpen(false)} onClose={closeVersionPage} /> : <>
+        {chrome.moreOpen && <SheetBackdrop label="關閉更多閱讀工具" onPress={versionPageOpen ? () => setVersionPageOpen(false) : lookPageOpen ? () => setLookPageOpen(false) : chrome.closeMore} style={styles.scrim}><View style={styles.sheetHost}><SafeAreaView style={styles.sheet} edges={['top', 'bottom', 'left', 'right']} accessibilityViewIsModal>
+          {versionPageOpen && curatedVersions ? <CuratedVersionChoices options={versionOptions} versionId={versionId} onSelect={onSelectVersion} onBack={() => setVersionPageOpen(false)} onClose={closeVersionPage} /> : lookPageOpen ? <LookPage onBack={() => setLookPageOpen(false)} onClose={chrome.closeMore} /> : <>
           <View style={styles.sheetHeader}><Text accessibilityRole="header" style={styles.heading}>更多閱讀工具</Text><Pressable accessibilityRole="button" accessibilityLabel="關閉" onPress={chrome.closeMore} style={styles.iconButton}><Text style={styles.close}>關閉</Text></Pressable></View>
           <ScrollView style={styles.menuScroller} contentContainerStyle={styles.menuContent}>
             <MenuButton label="選擇譯本" disabled={!curatedVersions && !controls.ready} onPress={() => curatedVersions ? setVersionPageOpen(true) : openOfficial(controls.openVersionPicker)} />
             <MenuButton label="調整字體" disabled={!controls.ready} onPress={() => openOfficial(controls.openSettings)} />
+            <MenuButton label="外觀" value={lookName(look)} onPress={() => setLookPageOpen(true)} />
             <MenuButton label="選擇其他章節" disabled={!controls.ready} onPress={() => openOfficial(controls.openChapterPicker)} />
             <MenuButton label="在 YouVersion 開啟此章" disabled={!canOpenYouVersion || !onOpenYouVersion} onPress={openYouVersion} />
             <ChapterAudioAutoplayToggle active={chrome.focused} />
@@ -576,15 +580,15 @@ function CuratedVersionChoices({ options, versionId, onSelect, onBack, onClose }
   </>;
 }
 
-function MenuButton({ label, onPress, disabled = false }: { label: string; onPress: () => void; disabled?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={[styles.menuButton, disabled && styles.disabled]}><Text style={styles.menuLabel}>{label}</Text></Pressable>;
+function MenuButton({ label, value, onPress, disabled = false }: { label: string; value?: string; onPress: () => void; disabled?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={value ? `${label}，${value}` : label} disabled={disabled} onPress={onPress} style={[styles.menuButton, value ? styles.menuPair : null, disabled && styles.disabled]}><Text style={styles.menuLabel}>{label}</Text>{value ? <Text style={styles.menuValue}>{value} ›</Text> : null}</Pressable>;
 }
 
 const floating = { elevation: 4, shadowColor: theme.colors.ink, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.28, shadowRadius: 8 } as const;
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.surface },
   surface: { flex: 1 },
-  header: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2, backgroundColor: sceneOf(PAINTED_MONTH).sky, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
+  header: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2, backgroundColor: theme.colors.white, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
   restAlone: { paddingBottom: 28 },
   rest: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', paddingBottom: 20, backgroundColor: theme.colors.surface }, restTitle: { color: theme.colors.ink, fontSize: 20, lineHeight: 28, fontWeight: '800' }, restBody: { color: theme.colors.muted, fontSize: 16, lineHeight: 24, marginTop: 7 },
   dateRow: { minHeight: DATE_ROW, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: theme.spacing.xxs, paddingHorizontal: theme.spacing.xxs },
@@ -661,6 +665,8 @@ const styles = StyleSheet.create({
   menuScroller: { flexShrink: 1, minHeight: 0 },
   menuContent: { paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.lg, gap: theme.spacing.sm },
   menuButton: { minHeight: 48, justifyContent: 'center', borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
+  menuPair: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
+  menuValue: { flexShrink: 1, color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   menuLabel: { color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   versionGroupHeading: { color: theme.colors.muted, fontSize: theme.type.label.size, fontWeight: '700', paddingTop: theme.spacing.md, paddingBottom: theme.spacing.sm },
   versionOption: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.sm, paddingVertical: theme.spacing.md, borderRadius: theme.radius.chip },

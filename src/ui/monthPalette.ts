@@ -1,3 +1,5 @@
+import { colourMonth, STARTED_LOOK } from './look';
+
 /**
  * The app's colours follow the month's watercolour (光佑 2026-12-24: 「淺綠色的底色，可以跟整個水彩的背景搭配，也是每個月一起變」).
  * One quiet hue a month, so no colour is the app's own and none stands for a party. Read once when the app starts: a
@@ -21,6 +23,7 @@ export const MONTH_PALETTES: readonly MonthPalette[] = [
   { name: '聖誕的星夜', primary: '#5A6A87', primaryText: '#2F3746', primarySoft: '#C6CFDE', bar: '#A1AEC4', background: '#F3F4F6', surfaceMuted: '#F8F8F9', border: '#D3D7DE', borderStrong: '#7C8698' },
 ];
 export function taipeiMonth(now: Date = new Date()): number { return new Date(now.getTime() + 8 * 3_600_000).getUTCMonth() + 1; }
-/** The month this run of the app is painted in: colours and backgrounds always agree. */
-export const PAINTED_MONTH = taipeiMonth();
+/** The month this run of the app is painted in: colours and backgrounds always agree. 外觀 may name another (look.ts). */
+export const STARTED_MONTH = taipeiMonth();
+export const PAINTED_MONTH = colourMonth(STARTED_LOOK, STARTED_MONTH);
 export const MONTH_PALETTE = MONTH_PALETTES[PAINTED_MONTH - 1];
