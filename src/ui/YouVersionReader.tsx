@@ -276,7 +276,7 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
   const insetTop = canvasInsets?.top, insetBottom = canvasInsets?.bottom;
   const [falling] = useState(() => fullscreen && firstFall()), [today] = useState(() => taipeiDate());
   const readerDom = useMemo(() => ({
-    injectedJavaScript: (fullscreen ? monthSceneScript(PAINTED_MONTH, insetTop ?? 0, falling, today) : '') + buildReaderDomBridge(fullscreen, hasVersionMetadata, insetTop === undefined || insetBottom === undefined ? undefined : { top: insetTop, bottom: insetBottom }),
+    injectedJavaScript: buildReaderDomBridge(fullscreen, hasVersionMetadata, insetTop === undefined || insetBottom === undefined ? undefined : { top: insetTop, bottom: insetBottom }) + (fullscreen ? monthSceneScript(PAINTED_MONTH, insetTop ?? 0, falling, today) : ''),
     onMessage: (event: { nativeEvent: { data: string } }) => {
       const data = event.nativeEvent.data;
       const readAlongMessage = readReadAlongMessage(data);

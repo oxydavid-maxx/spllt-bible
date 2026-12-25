@@ -5,7 +5,7 @@ import { bough, type Slot } from './bough';
  * reader's own page: two boughs laid behind the words, drawn once and then still. What falls does so once, the first time
  * the reader opens that day; only its place and opacity change, so the page's compositor moves it and no script
  * runs. It goes away by itself, at once when a narrated verse is lit, and never comes when
- * the phone asks for less motion, is an old one (four cores or fewer, or 3 GB or less) or is at a fifth of its battery.
+ * the phone asks for less motion, is an old Android one (four cores or fewer, or 3 GB or less) or is at a fifth of its battery.
  */
 type Mote = 'petal' | 'leaf' | 'star' | 'rain' | 'grain';
 interface Scene { kind: number; leaves: number; fruits: number; mote: Mote; colours: readonly [string, string]; sky: string }
@@ -65,7 +65,7 @@ export function monthSceneScript(month: number, insetTop: number, falling: boole
     + '@keyframes qingmu-shine{0%,100%{opacity:0;transform:scale(.5)}25%{opacity:.9;transform:scale(1)}50%{opacity:.25;transform:scale(.7)}75%{opacity:.8;transform:scale(1)}}'
     + 'html[data-qingmu-playing-verse] #qingmu-scene>b{display:none}@media (prefers-reduced-motion:reduce){#qingmu-scene>b{display:none}}';
   return `
-(function () {
+(function () { try {
   if (window.__qingmuScene || !document.body) return;
   window.__qingmuScene = true;
   var style = document.createElement('style');
@@ -77,7 +77,8 @@ export function monthSceneScript(month: number, insetTop: number, falling: boole
   scene.innerHTML = '<i class="top"></i><i class="low"></i>';
   document.body.appendChild(scene);
   if (!${falling}) return;
-  if (navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 3) return;
+  // An iPhone always says four cores, however new it is (WebKit NavigatorBase.cpp), so only Android is asked.
+  if (/Android/.test(navigator.userAgent) && (navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 3)) return;
   try {
     if (localStorage.getItem('qingmu-fall') === ${JSON.stringify(today)}) return;
     localStorage.setItem('qingmu-fall', ${JSON.stringify(today)});
@@ -94,7 +95,7 @@ export function monthSceneScript(month: number, insetTop: number, falling: boole
   }
   if (!navigator.getBattery) { fall(); return; }
   navigator.getBattery().then(function (battery) { if (battery.charging || battery.level > 0.2) fall(); }, fall);
-})();
+} catch (error) { /* a picture never stops the reader */ } })();
 true;
 `;
 }
