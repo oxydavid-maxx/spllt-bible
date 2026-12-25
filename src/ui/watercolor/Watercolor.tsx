@@ -13,7 +13,7 @@ const Strokes = ({ strokes }: { strokes: Stroke[] }) => <>{strokes.map((stroke, 
 type Kind = 'branch' | 'tree' | 'forest';
 /** One small picture behind, one drawing over it. Still: nothing moves, so nothing is drawn again until a number changes. */
 const Painting = ({ kind, height, children }: { kind: Kind; height: number; children: ReactNode }) => <>
-  <Image source={backgroundFor(kind)} fadeDuration={0} resizeMode="cover" style={styles.sky} />
+  <Image source={backgroundFor(kind)} fadeDuration={0} resizeMode="cover" style={[styles.sky, STARTED_NIGHT && styles.skyAtNight]} />
   <View style={styles.sky}><Svg width="100%" height="100%" viewBox={`0 0 336 ${height}`}>{children}</Svg></View>
 </>;
 /** Tapped: the same drawing about twice as large, to slide sideways (光佑 2026-12-24「圖要可以點下去然後放大」). Drawn only while it is open. */
@@ -70,4 +70,4 @@ const styles = StyleSheet.create({
   large: { flex: 1, backgroundColor: theme.colors.background }, middle: { flex: 1, justifyContent: 'center' },
   words: { paddingHorizontal: 20, paddingTop: 16 }, word: { color: theme.colors.ink, fontSize: 17, lineHeight: 28 },
   close: { alignSelf: 'flex-end', minHeight: 48, minWidth: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }, closeText: { color: theme.colors.primaryText, fontSize: 17, fontWeight: '800' },
-  frame: { width: '100%', borderRadius: 12, overflow: 'hidden', opacity: STARTED_NIGHT ? 0.8 : 1 }, sky: { position: 'absolute', width: '100%', height: '100%' } });
+  frame: { width: '100%', borderRadius: 12, overflow: 'hidden', backgroundColor: theme.colors.background }, sky: { position: 'absolute', width: '100%', height: '100%' }, skyAtNight: { opacity: 0.3 } });
