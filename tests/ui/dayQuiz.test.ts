@@ -46,6 +46,8 @@ describe('the form inside the app (光佑 2026-12-24)', () => {
       await show(); await act(async () => quiz.open());
       await act(async () => quiz.keepPoints(DAY, { score: 3, maxScore: 10 })); await act(async () => quiz.closeForm(true));
       expect([quiz.view?.status, quiz.view?.score, quiz.looking]).toEqual(['answered', 3, false]);
+      // Looking at the answers before the server has them: the score stays, and no empty form opens.
+      await act(async () => quiz.open()); await act(async () => quiz.closeForm(false)); await act(async () => { await vi.advanceTimersByTimeAsync(19_000); });
       await comeBack(); await act(async () => quiz.openDate(DAY));
       expect([quiz.view?.score, quiz.form, shared.alert.mock.calls.at(-1)![0].title]).toEqual([3, null, '1/6 3 分']);
       shared.client.checkLink.mockResolvedValue({ ...inside('answered'), score: 4 });
@@ -61,8 +63,9 @@ describe('the form inside the app (光佑 2026-12-24)', () => {
       expect(quiz.view?.score).toBe(3);
       shared.client.getLink.mockResolvedValue({ ...inside('answered'), score: null }); await comeBack();
       expect(quiz.view?.score).toBe(3);
-      shared.client.getLink.mockResolvedValue(inside());
-      await act(async () => { await vi.advanceTimersByTimeAsync(FRESH_SCORE_MS + 1); }); await comeBack();
+      shared.client.getLink.mockResolvedValue(inside()); await comeBack();
+      expect(quiz.view?.score).toBe(3);
+      await act(async () => { await vi.advanceTimersByTimeAsync(FRESH_SCORE_MS + 1); });
       expect([quiz.view?.status, quiz.view?.score]).toEqual(['open', null]);
     } finally { vi.useRealTimers(); }
   });

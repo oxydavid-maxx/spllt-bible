@@ -13,13 +13,14 @@ const tell = () => listeners.forEach((listener) => listener());
 
 export function keepFreshScore(memberId: string, date: string, points: { score: number; maxScore: number }): void {
   kept.set(keyOf(memberId, date), { ...points, until: Date.now() + FRESH_SCORE_MS }); tell();
+  // Still on screen when its time is up: looked at again.
+  setTimeout(tell, FRESH_SCORE_MS);
 }
-export function forgetFreshScore(memberId: string, date: string): void { kept.delete(keyOf(memberId, date)); }
+export function forgetFreshScore(memberId: string, date: string): void { if (kept.delete(keyOf(memberId, date))) tell(); }
 export function subscribeFreshScore(listener: () => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; }
-/** What the server says, with the fresh score where the server has none yet. */
+/** What the server says, with the fresh score where the server has none yet. Give it the server's own answer, never its result. */
 export function withFreshScore(memberId: string, link: QuizLinkView): QuizLinkView {
   const fresh = kept.get(keyOf(memberId, link.date));
-  if (!fresh) return link;
-  if (link.score !== null || Date.now() > fresh.until) { forgetFreshScore(memberId, link.date); return link; }
+  if (!fresh || link.score !== null || Date.now() >= fresh.until) return link;
   return { ...link, status: 'answered', score: fresh.score, maxScore: fresh.maxScore };
 }

@@ -71,9 +71,10 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
   const live = useRef({ client, date, focused });
   live.current = { client, date, focused };
   const mine = useCallback((asked: QuizClient) => live.current.client === asked, []);
-  const keep = useCallback((asked: QuizClient, link: QuizLinkView) => { if (mine(asked) && live.current.date === link.date) setKept({ client: asked, link: withFreshScore(memberOf(), link) }); }, [mine]);
-  // Answered from another page of the app: this one shows it too.
-  useEffect(() => subscribeFreshScore(() => setKept((now) => now && mine(now.client) ? { ...now, link: withFreshScore(memberOf(), now.link) } : now)), [mine]);
+  const keep = useCallback((asked: QuizClient, link: QuizLinkView) => { if (mine(asked) && live.current.date === link.date) setKept({ client: asked, link }); }, [mine]);
+  // `kept` holds what the server said; a score just read off Google's page, here or on another page of the app, is laid over it for `view`.
+  const [, drawAgain] = useState(0);
+  useEffect(() => subscribeFreshScore(() => drawAgain((count) => count + 1)), []);
 
   // The form that is open over the app, and the next time to look for its answer.
   const away = useRef<{ client: QuizClient; date: string } | null>(null);
@@ -162,7 +163,8 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
   again.current = (asked, day) => { void forgetScorePage(memberOf(), day).then(() => asked.retakeToday()).then(async (link) => { forgetFreshScore(memberOf(), link.date); await forgetScorePage(memberOf(), link.date); keep(asked, link); setChecked((count) => count + 1); show(asked, link); })
     .catch(() => { if (mine(asked)) askChoice({ title: '沒有清掉', body: '請選好小組、連上網路再按一次。', primary: '好' }); }); };
 
-  const view = kept && kept.client === client && kept.link.date === date ? kept.link : null;
+  const said = kept && kept.client === client && kept.link.date === date ? kept.link : null;
+  const view = said && withFreshScore(memberOf(), said);
   return {
     view, checked, openDate,
     looking: looking !== null && looking.client === client && looking.date === date && view?.status !== 'answered',
@@ -180,7 +182,7 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
     keepScore: (day, url) => { void keepScorePage(memberOf(), day, url); },
     keepPoints: (day, points) => { if (client) keepFreshScore(memberOf(), day, points); },
     answerAsk: (chosen) => { setAsk(null); if (chosen && ask) openDate(ask.date); },
-    open: () => { if (client && view?.url) show(client, view); else openDate(date); },
+    open: () => { if (client && said?.url) show(client, said); else openDate(date); },
     openAfterReading: () => {
       if (!client || offered.current.has(date)) return;
       const offer = (link: QuizLinkView) => {
@@ -191,7 +193,7 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
         show(client, link);
       };
       // Read faster than the network: ask, and open when the answer comes if the same day is still on screen.
-      if (view) offer(view); else client.getLink(date).then((link) => { keep(client, link); offer(link); }).catch(() => undefined);
+      if (said) offer(said); else client.getLink(date).then((link) => { keep(client, link); offer(link); }).catch(() => undefined);
     },
   };
 }
