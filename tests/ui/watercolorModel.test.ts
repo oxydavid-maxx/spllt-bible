@@ -55,7 +55,7 @@ it('one more member is one more bough, every one leaning its own way, and nobody
   const slots = Array.from({ length: MOST_BOUGHS }, (_, place) => boughSlot(place));
   expect(new Set(slots.map((slot) => `${slot.x} ${slot.y} ${slot.angle}`)).size).toBe(MOST_BOUGHS);
   expect(new Set(slots.slice(0, 20).map((slot) => slot.angle)).size).toBe(20);
-  const wood = (members: number) => treePicture(500, members * 20, [1, 1], 20, 5, members, 0, [1]).picture.strokes[2].d;
+  const wood = (members: number) => treePicture(500, members * 20, [1, 1], 20, 5, Array.from({ length: members }, (_, place) => place), 0, [1]).picture.strokes[2].d;
   expect([wood(4).length > wood(3).length, wood(12).length > wood(11).length]).toEqual([true, true]);
 });
 it('one’s own page is the same bough, leaning the same way, and still only adds', () => {
@@ -66,8 +66,12 @@ it('one’s own page is the same bough, leaning the same way, and still only add
   expect(Array.from({ length: MOST_BOUGHS }, (_, place) => inside(branchPicture(300, [], 5, place).strokes[0].d)).every(Boolean)).toBe(true);
 });
 it('the largest group in its fullest year is still a few shapes, built in a moment', () => {
-  const full = Array.from({ length: 313 }, () => 1), started = performance.now(), { picture } = treePicture(60_000, 313 * 60, full, 313, 5, 60, 7, full);
+  const full = Array.from({ length: 313 }, () => 1), started = performance.now(), { picture } = treePicture(60_000, 313 * 60, full, 313, 5, Array.from({ length: 60 }, (_, place) => place), 7, full);
   expect(performance.now() - started).toBeLessThan(150);
   expect([picture.strokes.length <= 24, picture.strokes.reduce((sum, stroke) => sum + stroke.d.length, 0) < 400_000, JSON.stringify(picture).includes('NaN')]).toEqual([true, true, false]);
-  console.log('tree', picture.strokes.length, picture.strokes.reduce((sum, stroke) => sum + stroke.d.length, 0));
+});
+it('the tree goes on growing all year, one’s own bough and the others', () => {
+  const size = (days: number) => { const { strokes } = treePicture(500, days * 5, Array(days).fill(1), days, 5, [0, 1, 2, 3, 4], 0, Array(days).fill(1)).picture; return [strokes.find((stroke) => stroke.opacity === 0.2)!.d.length, strokes.filter((stroke) => stroke.opacity === 0.85).reduce((sum, stroke) => sum + stroke.d.length, 0)]; };
+  const [half, whole] = [size(150), size(300)];
+  expect([whole[0] > half[0], whole[1] > half[1]]).toEqual([true, true]);
 });

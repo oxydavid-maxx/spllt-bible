@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDatabase } from '../../server/db';
+import { letReadersIn } from '../../server/quiz';
 import { createApiHandler } from '../../server/routes';
 import type { FormFetch } from '../../server/quizForm';
 
@@ -107,9 +108,10 @@ describe('新人開頭與選填邀請碼', () => {
     const f = setup({ inviteNeeded: false });
     await f.call('tester', 'POST', '/api/me/join/replay');
     expect(await f.access('tester')).toMatchObject({ joinState: 'pending', tabs: ['reader'] });
-    const joined = await f.call('tester', 'PUT', '/api/me/join', { name: '王小明', group: '應許', inviteCode: '' });
+    const joined = await f.call('tester', 'PUT', '/api/me/join', { name: '王小明', group: '應許', inviteCode: 'an old app sends anything' });
     expect((joined.body as { access: unknown }).access).toMatchObject({ joinState: 'invited', tabs: ['announcements', 'reader', 'quiz', 'progress'], quiz: true });
     f.db.db.prepare("UPDATE quiz_members SET join_state = 'reading' WHERE member_id = 'tester'").run();
+    letReadersIn(f.db.db);
     expect(await f.access('tester')).toMatchObject({ joinState: 'invited', quiz: true });
   });
 

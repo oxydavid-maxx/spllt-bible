@@ -350,3 +350,18 @@ it('再答一次 clears nothing when another member has the same name in the sam
   expect((await post('/api/quiz/link/retake', {})).status).toBe(409);
   expect((await get('/api/quiz/link')).score).toBe(5);
 });
+
+it('gives each member of a group a place on its tree that never changes, whoever comes or goes (光佑 2026-12-25)', async () => {
+  const { database, get } = setup();
+  const join = (id: string, group: string) => { database.db.prepare('INSERT OR IGNORE INTO members(id, display_name, group_id) VALUES(?, ?, 'g')').run(id, id); database.db.prepare("INSERT INTO quiz_members(member_id, join_state, small_group, updated_at) VALUES(?, 'invited', ?, 'x') ON CONFLICT(member_id) DO UPDATE SET small_group = excluded.small_group").run(id, group); };
+  const tree = async () => ((await get('/api/quiz/points')) as { leaves: { places: number[]; place: number } }).leaves;
+  join('early', '別組小組'); join('late', '應許小組');
+  const before = await tree();
+  join('early', '應許小組');
+  const after = await tree();
+  expect([after.place, after.places.length, Math.max(...after.places)]).toEqual([before.place, before.places.length + 1, before.places.length]);
+  join('late', '別組小組');
+  expect((await tree()).place).toBe(before.place);
+  join('late', '應許小組');
+  expect([...(await tree()).places].sort()).toEqual([...after.places].sort());
+});

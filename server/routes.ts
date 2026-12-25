@@ -37,7 +37,7 @@ import { createBulletinPhoneCopies } from './bulletinsResize';
 import { issueBulletinCookie, readBulletinCookie } from './bulletinAccess';
 import { readAdminLinks } from './adminLinks';
 import { JOIN_SCREEN_HEADER, LEGACY_ACCESS, QUIZ_2027_HEADER } from '../src/domain/quiz';
-import { acceptInvite, answeringAs, applyDueGroupRenames, changeQuizName, clearOwnAnswer, dropPracticeAfterLaunch, ensureQuizSchema, fillPracticeForm, groupAnswering, inviteCodeMatches, isQuizDate, isQuizSide, joinGroupOptions, joinMember, listQuizForms, memberAccess, quiz2027Members, sawQuiz2027, nameChangeFrom, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, retakeAllowed, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
+import { acceptInvite, answeringAs, applyDueGroupRenames, changeQuizName, clearOwnAnswer, dropPracticeAfterLaunch, ensureQuizSchema, fillPracticeForm, groupAnswering, inviteCodeMatches, isQuizDate, letReadersIn, isQuizSide, joinGroupOptions, joinMember, listQuizForms, memberAccess, quiz2027Members, sawQuiz2027, nameChangeFrom, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, retakeAllowed, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
 import type { FormFetch } from './quizForm';
 import { createDeviceSession, isLegacySessionRevoked, isMemberEnabled, resolveDeviceSession, revokeSession } from './mobileSessions';
 import {
@@ -364,6 +364,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
     sundayRest: options.quiz?.sundayRest ?? true,
     practiceForms: options.quiz?.practiceForms ?? envList(process.env.QINGMU_QUIZ_PRACTICE_FORMS),
   };
+  if (!quizSettings.inviteNeeded) letReadersIn(options.db.db);
   const sundayRest = quizSettings.sundayRest !== false;
   /** 今日答題已開放: after anything that may have opened today's form. */
   const tellAnswersOpen = async () => {
@@ -710,10 +711,10 @@ export function createApiHandler(options: ApiHandlerOptions) {
         if (!identity) return gamificationError({ status: 400, code: 'INVALID_JOIN' });
         const offered = typeof body.inviteCode === 'string' ? body.inviteCode.trim() : '';
         // A wrong code saves nothing: the member corrects it, or clears it and reads without one.
-        const code = offered ? inviteCodeMatches(quizSettings, auth.memberId, offered, now().getTime()) : null;
+        const code = !quizSettings.inviteNeeded ? 'ok' : offered ? inviteCodeMatches(quizSettings, auth.memberId, offered, now().getTime()) : null;
         if (code === 'later') return gamificationJson(429, { error: { code: 'INVITE_TRY_LATER', retryable: true } });
         if (code === 'wrong') return gamificationError({ status: 403, code: 'INVITE_CODE_WRONG' });
-        joinMember(options.db.db, auth.memberId, identity, code === 'ok' || !quizSettings.inviteNeeded, now().toISOString());
+        joinMember(options.db.db, auth.memberId, identity, code === 'ok', now().toISOString());
         return accessJson();
       }
       // 加入畫面的小組 (光佑 2026-12-13): the list 我的帳戶 shows, the latest weekday form's or the spare one. A new

@@ -47,6 +47,14 @@ export function ensureQuizResponsesSchema(db: DatabaseSync): void {
       posted_by TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_church_forms_date ON church_forms(task_date);
+    -- 小組樹上的位置：先來後到，給了就不換、離開也不給別人 (光佑 2026-12-25「多一個人就多一枝」)。
+    CREATE TABLE IF NOT EXISTS group_places (
+      group_key TEXT NOT NULL,
+      place INTEGER NOT NULL,
+      member_id TEXT NOT NULL,
+      PRIMARY KEY (group_key, place),
+      UNIQUE (group_key, member_id)
+    );
     CREATE TABLE IF NOT EXISTS church_answers (
       form_id TEXT NOT NULL,
       response_id TEXT NOT NULL,
@@ -366,11 +374,22 @@ const togetherIn = (db: DatabaseSync, group: string | null): string[] => group =
   .filter((row) => groupKey(row.grp) === groupKey(group)).map((row) => row.id);
 const NO_GROUP = '尚未加入', /** The form's own last choice, no group. */ OTHER = '其他';
 
+/** Each one's own place on the group's tree. Somebody new gets the next one; nobody's changes, and one who left keeps theirs for the day they come back. */
+function placesOf(db: DatabaseSync, key: string, together: readonly string[]): Map<string, number> {
+  const kept = new Map((db.prepare('SELECT member_id AS id, place FROM group_places WHERE group_key = ?').all(key) as Array<{ id: string; place: number }>).map((row) => [row.id, row.place]));
+  for (const id of together) if (!kept.has(id)) {
+    db.prepare('INSERT OR IGNORE INTO group_places(group_key, place, member_id) SELECT ?, COALESCE(MAX(place) + 1, 0), ? FROM group_places WHERE group_key = ?').run(key, id, key);
+    kept.set(id, (db.prepare('SELECT place FROM group_places WHERE group_key = ? AND member_id = ?').get(key, id) as { place: number }).place);
+  }
+  return kept;
+}
+
 /** Days read since 1 January: mine, and my small group's in the app added up. */
 function leavesSince(db: DatabaseSync, memberId: string, group: string | null, year: string, today: string): QuizPointsMonth['leaves'] {
   const read = (members: string[]) => members.length === 0 ? 0 : Number((db.prepare(`SELECT COUNT(*) AS n FROM completions WHERE status = 'COMPLETED' AND task_date >= ? AND task_date <= ? AND member_id IN (${members.map(() => '?').join(',')})`).get(year, today, ...members) as { n: number }).n);
   const together = togetherIn(db, group);
-  return { mine: read([memberId]), group: read(together), members: Math.max(1, together.length), place: Math.max(0, together.indexOf(memberId)) };
+  const places = group === null ? new Map<string, number>() : placesOf(db, groupKey(group), together);
+  return { mine: read([memberId]), group: read(together), places: together.map((id) => places.get(id) ?? 0), place: places.get(memberId) ?? 0 };
 }
 
 /**

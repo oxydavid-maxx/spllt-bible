@@ -90,12 +90,11 @@ function ownSlot(place: number): Slot {
  * A small group: a little taller for its points, and a bough for each member. One's own is drawn clearly, as on one's own
  * page; the others' run together like wet paint, with a leaf or a fruit here and there for what they read and answered.
  */
-export function treePicture(points: number, daysRead: number, scores: readonly number[], myDays = 0, kind: number = PLAIN_KIND, members = 1, place = 0, myScores: readonly number[] = []): { picture: Picture; scale: number; x: number; y: number } {
-  const tree = kindAt(kind), { limbs, leaves, fruits } = data.branch, scale = (118 + 42 * share(points)) / TREE, many = Math.min(MOST_BOUGHS, Math.max(1, members));
-  const each = Math.max(0, daysRead - myDays) / Math.max(1, members - 1), wood: string[] = [], washes = tree.leaves.map((): [string[], string[]] => [[], []]), dots: string[] = [];
-  for (let k = 0; k < many; k++) {
-    if (k === place % MOST_BOUGHS) continue;
-    const at = placer(boughSlot(k)), days = Math.min(150, Math.round(each * (0.75 + (k * 37 % 10) / 20))), limb = new Set<number>([0, 1]), shown = leaves.slice(0, days);
+export function treePicture(points: number, daysRead: number, scores: readonly number[], myDays = 0, kind: number = PLAIN_KIND, places: readonly number[] = [], place = 0, myScores: readonly number[] = []): { picture: Picture; scale: number; x: number; y: number } {
+  const tree = kindAt(kind), { limbs, leaves, fruits } = data.branch, scale = (118 + 42 * share(points)) / TREE, spots = [...new Set(places.map((one) => one % MOST_BOUGHS))].filter((one) => one !== place % MOST_BOUGHS), many = spots.length + 1;
+  const each = Math.max(0, daysRead - myDays) / Math.max(1, places.length - 1), wood: string[] = [], washes = tree.leaves.map((): [string[], string[]] => [[], []]), dots: string[] = [];
+  for (const k of spots) {
+    const at = placer(boughSlot(k)), days = Math.round(leaves.length * (1 - Math.exp(-each * (0.75 + (k * 37 % 10) / 20) / 180))), limb = new Set<number>([0, 1]), shown = leaves.slice(0, days);
     // More members, fewer brush marks each: the whole tree stays about as much to draw.
     const step = Math.max(1, Math.round(many / 12));
     for (const leaf of shown.slice(0, Math.ceil(150 / step ** 1.5))) for (let n = leaf[5]; n >= 0 && !limb.has(n); n = limbs[n][0]) limb.add(n);
@@ -110,7 +109,7 @@ export function treePicture(points: number, daysRead: number, scores: readonly n
     { d: wood.join(''), fill: data.bark, opacity: 0.55 },
     ...washes.flatMap(([wide, near], n) => [{ d: wide.join(''), fill: tree.leaves[n], opacity: 0.2 }, { d: near.join(''), fill: tree.leaves[n], opacity: 0.22 }]),
     { d: dots.join(''), fill: tree.fruits[0], opacity: 0.45 },
-    ...bough(boughSlot(place), Math.min(150, myDays), myScores.slice(0, 150), kind),
+    ...bough(boughSlot(place), myDays, myScores, kind),
   ].filter((stroke) => stroke.d) } };
 }
 

@@ -51,10 +51,10 @@ export const BranchArt = memo(function BranchArt({ daysRead, scores, kind, place
   return <Frame kind="branch" height={214} words={['讀一天，一片葉子。', `答一天，${bears(kind)}，分數越高越大。`]} label={`我的枝子 (${kindAt(kind).name})：${daysRead} 片葉子，${scores.length} 顆果子`}><Strokes strokes={picture.strokes} /></Frame>;
 }, (left, right) => left.daysRead === right.daysRead && left.kind === right.kind && left.place === right.place && same(left.scores, right.scores));
 
-export const TreeArt = memo(function TreeArt({ name, points, daysRead, myDays, scores, myScores, members, place, kind }: { name: string; points: number; daysRead: number; myDays: number; scores: readonly number[]; myScores: readonly number[]; members: number; place: number; kind?: number }) {
-  const tree = useMemo(() => treePicture(points, daysRead, scores, myDays, kind, members, place, myScores), [points, daysRead, scores, myDays, kind, members, place, myScores]);
-  return <Frame kind="tree" height={214} words={['一個人，一根枝子。', '大家讀得越多，葉子越多；答得越多，果子越多。', '清楚的那一枝是我。']} label={`${name}的樹 (${kindAt(kind).name})：${members} 根枝子，${points} 分，清楚的那一枝是我`}><G transform={`translate(${tree.x} ${tree.y}) scale(${tree.scale})`}><Strokes strokes={tree.picture.strokes} /></G></Frame>;
-}, (left, right) => left.name === right.name && left.points === right.points && left.daysRead === right.daysRead && left.myDays === right.myDays && left.members === right.members && left.place === right.place && same(left.myScores, right.myScores) && left.kind === right.kind && same(left.scores, right.scores));
+export const TreeArt = memo(function TreeArt({ name, points, daysRead, myDays, scores, myScores, places, place, kind }: { name: string; points: number; daysRead: number; myDays: number; scores: readonly number[]; myScores: readonly number[]; places: readonly number[]; place: number; kind?: number }) {
+  const tree = useMemo(() => treePicture(points, daysRead, scores, myDays, kind, places, place, myScores), [points, daysRead, scores, myDays, kind, places, place, myScores]);
+  return <Frame kind="tree" height={214} words={['一個人，一根枝子。', '大家讀得越多，葉子越多；答得越多，果子越多。', '清楚的那一枝是我。']} label={`${name}的樹 (${kindAt(kind).name})：${Math.max(1, places.length)} 根枝子，${points} 分，清楚的那一枝是我`}><G transform={`translate(${tree.x} ${tree.y}) scale(${tree.scale})`}><Strokes strokes={tree.picture.strokes} /></G></Frame>;
+}, (left, right) => left.name === right.name && left.points === right.points && left.daysRead === right.daysRead && left.myDays === right.myDays && same(left.places, right.places) && left.place === right.place && same(left.myScores, right.myScores) && left.kind === right.kind && same(left.scores, right.scores));
 
 export const ForestArt = memo(function ForestArt({ points, mine, kinds, name }: { points: readonly number[]; mine: number | null; kinds: readonly number[]; name: string | null }) {
   const trees = useMemo(() => forestTrees(points, mine, kinds), [points, mine, kinds]);

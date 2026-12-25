@@ -145,8 +145,7 @@ function saveMember(db: DatabaseSync, memberId: string, change: Partial<{ joinSt
 export function memberAccess(db: DatabaseSync, memberId: string, settings: QuizSettings, isAdministrator: boolean): MemberAccess {
   const tester = settings.testerMemberIds.includes(memberId);
   const on = tester || settings.launched;
-  const kept: JoinState = on ? memberRow(db, memberId)?.join_state ?? 'legacy' : 'legacy';
-  const joinState: JoinState = kept === 'reading' && !settings.inviteNeeded ? 'invited' : kept;
+  const joinState: JoinState = on ? memberRow(db, memberId)?.join_state ?? 'legacy' : 'legacy';
   const reading = joinState === 'pending' || joinState === 'reading';
   return {
     joinState,
@@ -216,6 +215,9 @@ export const quiz2027Members = (db: DatabaseSync, today: string): string[] =>
   (db.prepare('SELECT member_id AS id FROM quiz_2027_seen WHERE seen_on >= ?').all(shiftDate(today, -1)) as Array<{ id: string }>).map((row) => row.id);
 
 /** The 加入 screen: name, small group, and the code or nothing. The name becomes the member's display name. */
+/** 邀請碼先不用: whoever joined without one before is in as well, everywhere the state is asked. */
+export function letReadersIn(db: DatabaseSync): void { db.prepare("UPDATE quiz_members SET join_state = 'invited' WHERE join_state = 'reading'").run(); }
+
 export function joinMember(db: DatabaseSync, memberId: string, identity: { name: string; group: string }, invited: boolean, nowIso: string): void {
   keepFormerIdentity(db, memberId, identity, nowIso);
   db.prepare('UPDATE members SET display_name = ? WHERE id = ?').run(identity.name, memberId);
