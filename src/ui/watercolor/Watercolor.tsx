@@ -70,4 +70,4 @@ const styles = StyleSheet.create({
   large: { flex: 1, backgroundColor: theme.colors.background }, middle: { flex: 1, justifyContent: 'center' },
   words: { paddingHorizontal: 20, paddingTop: 16 }, word: { color: theme.colors.ink, fontSize: 17, lineHeight: 28 },
   close: { alignSelf: 'flex-end', minHeight: 48, minWidth: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }, closeText: { color: theme.colors.primaryText, fontSize: 17, fontWeight: '800' },
-  frame: { width: '100%', borderRadius: 12, overflow: 'hidden', backgroundColor: theme.colors.background }, sky: { position: 'absolute', width: '100%', height: '100%' }, skyAtNight: { opacity: 0.3 } });
+  frame: { width: '100%', borderRadius: 12, overflow: 'hidden', ...(STARTED_NIGHT ? { backgroundColor: theme.colors.background } : null) }, sky: { position: 'absolute', width: '100%', height: '100%' }, skyAtNight: { opacity: 0.3 } });
