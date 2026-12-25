@@ -6,7 +6,7 @@
 
 ## 顏色和字 (2026-12-24)
 
-- 底色和按鈕跟著月份換 (`src/ui/monthPalette.ts`，12 組，台北時間每月 1 日換)，開 App 時算一次。
+- 底色和按鈕跟著月份換 (`src/ui/monthPalette.ts`，12 組，台北時間每月 1 日換)，開 App 時算一次；「外觀」選了一張畫或素色的手機照那個選擇 (`src/ui/look.ts`)。
 - 內文近黑、說明深灰、標題和連結深色，對比 7:1 以上；淡色不寫字 (`tests/ui/monthPalette.test.ts`)。
 
 ## 規格檔
@@ -43,6 +43,7 @@
 | 當日章節 | 一排標籤對應當天每段經文，點哪段讀哪段 | 讀經頁日期列下方 | Android、iOS | [reading-plan.md](reading-plan.md) |
 | 自由閱讀 | 換到計畫以外的書卷和章 | 讀經頁「選擇其他章節」 | Android、iOS | [reader.md](reader.md) |
 | 譯本選擇 | 5 個譯本，中文和英文分組，每個帳號各記一份 | 更多閱讀工具 → 選擇譯本 | Android、iOS | [reader.md](reader.md) |
+| 外觀 | 經文後面的畫：跟著月份、固定一張、或素色；打開時的動畫可以關 | 更多閱讀工具 → 外觀 | Android、iOS | [reader.md](reader.md) |
 | 字體設定 | 字級、字型、行距 | 更多閱讀工具 → 調整字體 | Android、iOS | [reader.md](reader.md) |
 | 經節複製 | 選經文後複製到剪貼簿 | 在經文上選取 | Android、iOS | [reader.md](reader.md) |
 | 沉浸模式 | 往下捲收起工具列，專心讀經；往上捲一段、捲到章首或章尾、按返回鍵、點收合的細條會叫回來 | 讀經頁捲動經文 | Android、iOS | [reader.md](reader.md) |

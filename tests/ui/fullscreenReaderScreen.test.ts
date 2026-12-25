@@ -65,6 +65,8 @@ vi.mock('../../src/services/youVersionAdapter', () => ({ createYouVersionAdapter
   BibleReader: (props: Record<string, unknown>) => { React.useEffect(() => { native.mounts++; }, []); return React.createElement('BibleReader', props); },
 } }) }) }));
 import ReaderScreen from '../../app/(tabs)/reader';
+import { DEFAULT_LOOK, setLook } from '../../src/ui/look';
+import { STARTED_MONTH } from '../../src/ui/monthPalette';
 import { ChapterAudioControls } from '../../src/ui/ChapterAudioControls';
 let rendered: TestRenderer.ReactTestRenderer;
 const all = (type: string) => type === 'ChapterAudioControls' ? rendered.root.findAllByType(ChapterAudioControls) : rendered.root.findAll(n => String(n.type) === type);
@@ -129,6 +131,17 @@ describe('approved fullscreen Reader assembled entry', () => {
     canvas('qingmu.reader.canvas.edge', { atEnd: true });
     expect(script()).toBe(initial);
     expect(native.mounts).toBe(1);
+  });
+  it('opens the page anew on the chapter being read when its picture changes, and never when only 動畫 does (光佑 2026-12-25)', () => {
+    const reader = () => all('BibleReader')[0].props, script = () => (reader().dom as { injectedJavaScript: string }).injectedJavaScript;
+    const first = script(), at = [reader().book, reader().chapter];
+    act(() => { setLook({ motion: false }); });
+    expect([script() === first, native.mounts]).toEqual([true, 1]);
+    act(() => { setLook({ background: STARTED_MONTH === 2 ? 3 : 2 }); });
+    expect([script() === first, native.mounts, reader().book, reader().chapter]).toEqual([false, 2, ...at]);
+    act(() => { setLook({ background: 'plain' }); });
+    expect([script().includes('qingmu-scene'), native.mounts]).toEqual([false, 3]);
+    act(() => { setLook(DEFAULT_LOOK); });
   });
   it('closes a selected verse sheet with Back before anything else, through the official clear signal', async () => {
     const reader = () => all('BibleReader')[0];
