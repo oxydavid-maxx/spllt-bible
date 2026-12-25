@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   title: { marginTop: theme.spacing.sm, color: theme.colors.ink, fontSize: 24, lineHeight: 32, fontWeight: '800' },
   subtitle: { marginTop: theme.spacing.xxs, color: theme.colors.muted, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
   card: { marginTop: theme.spacing.lg, paddingHorizontal: theme.spacing.lg, paddingTop: 11, paddingBottom: 18, gap: 5, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface },
-  label: { marginTop: 5, color: theme.colors.ink, fontSize: theme.type.label.size, fontWeight: '800' },
+  label: { marginTop: 5, color: theme.colors.ink, fontSize: theme.type.label.size, lineHeight: 19, fontWeight: '800' },
   optional: { color: theme.colors.muted, fontWeight: '400' },
   input: { minHeight: theme.control.cta, paddingHorizontal: theme.spacing.lg, borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surfaceMuted, color: theme.colors.ink, fontSize: theme.type.heading.size },
   sides: { flexDirection: 'row', padding: 3, borderRadius: 14, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface }, side: { flex: 1, minHeight: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, sideOn: { backgroundColor: theme.colors.primarySoft }, sideText: { color: theme.colors.muted, fontSize: 16, fontWeight: '700' }, sideTextOn: { color: theme.colors.primaryText, fontWeight: '800' },
