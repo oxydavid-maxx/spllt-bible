@@ -18,7 +18,7 @@ export function LookPage({ onBack, onClose }: { onBack: () => void; onClose: () 
       <Pressable accessibilityRole="button" accessibilityLabel="關閉外觀" onPress={onClose} style={styles.side}><Text style={styles.link}>關閉</Text></Pressable>
     </View>
     <ScrollView style={styles.scroller} contentContainerStyle={styles.content}>
-      <Text style={styles.note}>只改這支手機。按鈕的顏色，下次打開 App 會跟著換。</Text>
+      <Text style={styles.note}>只改這支手機。讀經頁馬上換，其他頁下次打開 App 換。</Text>
       <Text accessibilityRole="header" style={styles.heading}>背景</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel="背景" style={styles.grid}>
         {CHOICES.map((background) => {
