@@ -1,7 +1,7 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { timingSafeEqual } from 'node:crypto';
 import { groupLabel, SMALL_GROUPS, type GroupAnsweringView, type JoinState, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting, type QuizMonthSummary, type QuizResultView, type QuizScoreHistory, type QuizWeekView } from '../src/domain/quiz';
-import { groupKey, optionFor, renameGroupPlaces } from './quizResponses';
+import { groupKey, nameKey, optionFor, renameGroupPlaces } from './quizResponses';
 import { leftOutOf, type Congregation } from './congregation';
 import { loadForm, readScore, sendFormResponse, QuizFormError, type FormFetch, type QuizForm, type QuizScore } from './quizForm';
 
@@ -99,6 +99,10 @@ export function ensureQuizSchema(db: DatabaseSync): void {
   // somebody changing group never moves a group's past numbers. Rows from before take the group as it is now, once.
   // 改名字 (2026-12-14): when the name was last changed on 我的帳戶; once in six months.
   if (!db.prepare("SELECT 1 FROM pragma_table_info('quiz_members') WHERE name = 'name_changed_at'").get()) db.exec('ALTER TABLE quiz_members ADD COLUMN name_changed_at TEXT');
+  // 真實姓名 (光佑 2026-12-25): when the member said the name is their own; the change made then is not the one in six months.
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('quiz_members') WHERE name = 'name_confirmed_at'").get()) db.exec('ALTER TABLE quiz_members ADD COLUMN name_confirmed_at TEXT');
+  // An earlier name still written in LINE after the change: 1, an administrator said it is them; 0, it is somebody else.
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('quiz_former_identities') WHERE name = 'still_used'").get()) db.exec('ALTER TABLE quiz_former_identities ADD COLUMN still_used INTEGER');
   const columns = db.prepare('PRAGMA table_info(quiz_submissions)').all() as Array<{ name: string }>;
   if (!columns.some((column) => column.name === 'small_group')) {
     db.exec(`ALTER TABLE quiz_submissions ADD COLUMN small_group TEXT;
@@ -204,7 +208,7 @@ function keepFormerIdentity(db: DatabaseSync, memberId: string, next: { name?: s
 export interface FormerIdentity { name: string; group: string; from: string; until: string }
 /** Who a member's answers are under: the name and small group now, and those before. Never sent to an app. */
 export function answeringAs(db: DatabaseSync, memberId: string): { name: string; group: string | null; former: FormerIdentity[] } {
-  return { ...quizIdentity(db, memberId), former: db.prepare('SELECT form_name AS name, small_group AS "group", held_from AS "from", held_until AS until FROM quiz_former_identities WHERE member_id = ? ORDER BY held_until').all(memberId) as unknown as FormerIdentity[] };
+  return { ...quizIdentity(db, memberId), former: db.prepare(`SELECT form_name AS name, small_group AS "group", held_from AS "from", CASE still_used WHEN 1 THEN '9999' ELSE held_until END AS until FROM quiz_former_identities WHERE member_id = ? ORDER BY held_until`).all(memberId) as unknown as FormerIdentity[] };
 }
 
 /** 開放試用 (到 2026-12-31): whose app is the 2027 one, so that 答題提醒 reaches them and nobody whose app cannot open it. */
@@ -218,10 +222,11 @@ export const quiz2027Members = (db: DatabaseSync, today: string): string[] =>
 /** 邀請碼先不用: whoever joined without one before is in as well, everywhere the state is asked. */
 export function letReadersIn(db: DatabaseSync): void { db.prepare("UPDATE quiz_members SET join_state = 'invited' WHERE join_state = 'reading'").run(); }
 
-export function joinMember(db: DatabaseSync, memberId: string, identity: { name: string; group: string }, invited: boolean, nowIso: string): void {
+export function joinMember(db: DatabaseSync, memberId: string, identity: { name: string; group: string }, invited: boolean, nowIso: string, ownName = false): void {
   keepFormerIdentity(db, memberId, identity, nowIso);
   db.prepare('UPDATE members SET display_name = ? WHERE id = ?').run(identity.name, memberId);
   saveMember(db, memberId, { ...identity, joinState: invited ? 'invited' : 'reading' }, nowIso);
+  if (ownName) confirmName(db, memberId, nowIso);
 }
 
 /** 改名字 (光佑 2026-12-14): once in six months. The next day a member may change it, or null when they may now. */
@@ -235,20 +240,36 @@ export function nameChangeFrom(db: DatabaseSync, memberId: string, today: string
   const next = shiftDate(changed.slice(0, 10), NAME_CHANGE_DAYS);
   return next > today ? next : null;
 }
+/** 真實姓名: asked once of everybody (光佑 2026-12-25). Null until they have answered. */
+const nameConfirmed = (db: DatabaseSync, memberId: string): boolean => (db.prepare('SELECT name_confirmed_at AS at FROM quiz_members WHERE member_id = ?').get(memberId) as { at: string | null } | undefined)?.at != null;
+function confirmName(db: DatabaseSync, memberId: string, nowIso: string): void { saveMember(db, memberId, {}, nowIso); db.prepare('UPDATE quiz_members SET name_confirmed_at = COALESCE(name_confirmed_at, ?) WHERE member_id = ?').run(nowIso, memberId); }
+/** Another member has, or had, this name in this small group: the form cannot tell them apart. */
+export function nameTaken(db: DatabaseSync, memberId: string, name: string, group: string | null): boolean {
+  if (group === null || groupKey(group).startsWith('尚未加入')) return false;
+  // Their earlier names too: a name counts from the first day, so whoever took it over would take the scores with it.
+  const others = db.prepare(`SELECT COALESCE(q.form_name, m.display_name) AS name, q.small_group AS grp FROM quiz_members q JOIN members m ON m.id = q.member_id
+      WHERE q.member_id <> ? AND q.small_group IS NOT NULL AND (m.disabled_at IS NULL OR m.disabled_at = 0)
+    UNION ALL SELECT f.form_name, f.small_group FROM quiz_former_identities f JOIN members m ON m.id = f.member_id WHERE f.member_id <> ? AND (m.disabled_at IS NULL OR m.disabled_at = 0)`).all(memberId, memberId) as Array<{ name: string; grp: string }>;
+  return others.some((other) => nameKey(other.name) === nameKey(name) && groupKey(other.grp) === groupKey(group));
+}
 /** 我的帳戶 → 「我的名字」「改」: the name on the form and in the app. Saving the same name again is no change. */
-export function changeQuizName(db: DatabaseSync, memberId: string, name: unknown, today: string, nowIso: string): 'ok' | 'invalid' | 'too-soon' {
+export function changeQuizName(db: DatabaseSync, memberId: string, name: unknown, today: string, nowIso: string, ownName = false): 'ok' | 'invalid' | 'too-soon' | 'taken' {
   if (typeof name !== 'string') return 'invalid';
   const trimmed = name.trim();
   if (trimmed.length < 1 || trimmed.length > 40) return 'invalid';
-  if (quizIdentity(db, memberId).name === trimmed) return 'ok';
+  const held = quizIdentity(db, memberId), first = ownName && !nameConfirmed(db, memberId);
+  if (held.name === trimmed) { if (first) confirmName(db, memberId, nowIso); return 'ok'; }
   const changed = (db.prepare('SELECT name_changed_at FROM quiz_members WHERE member_id = ?').get(memberId) as { name_changed_at: string | null } | undefined)?.name_changed_at ?? null;
   // A typo is corrected within a day of the change, and the six months still count from that change.
   const correcting = changed !== null && Date.parse(nowIso) - Date.parse(changed) < NAME_CORRECTION_MS;
-  if (!correcting && nameChangeFrom(db, memberId, today, new Date(nowIso))) return 'too-soon';
+  if (!first && !correcting && nameChangeFrom(db, memberId, today, new Date(nowIso))) return 'too-soon';
+  // An app from before does not know this answer, and saves as it always did.
+  if (ownName && nameTaken(db, memberId, trimmed, held.group)) return 'taken';
   keepFormerIdentity(db, memberId, { name: trimmed }, nowIso);
   db.prepare('UPDATE members SET display_name = ? WHERE id = ?').run(trimmed, memberId);
   saveMember(db, memberId, { name: trimmed }, nowIso);
-  if (!correcting) db.prepare('UPDATE quiz_members SET name_changed_at = ? WHERE member_id = ?').run(nowIso, memberId);
+  if (first) confirmName(db, memberId, nowIso);
+  else if (!correcting) db.prepare('UPDATE quiz_members SET name_changed_at = ? WHERE member_id = ?').run(nowIso, memberId);
   return 'ok';
 }
 
@@ -298,7 +319,7 @@ export function validGroup(group: unknown, groups: readonly string[]): string | 
 export function quizIdentityView(db: DatabaseSync, memberId: string, date: string, now: Date = new Date()): QuizIdentitySetting {
   const identity = quizIdentity(db, memberId);
   const groupOptions = [...quizGroupOptions(db, date)];
-  return { identity, groupOptions, stale: identity.group !== null && !groupOptions.some((group) => groupKey(group) === groupKey(identity.group!)), nameChangeFrom: nameChangeFrom(db, memberId, date, now) };
+  return { identity, groupOptions, stale: identity.group !== null && !groupOptions.some((group) => groupKey(group) === groupKey(identity.group!)), nameChangeFrom: nameChangeFrom(db, memberId, date, now), nameConfirmed: nameConfirmed(db, memberId) };
 }
 
 // ── a form that renames a small group ───────────────────────────────────────────────────────────────────────

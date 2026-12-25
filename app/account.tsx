@@ -11,6 +11,7 @@ import { AnswerReminderSetting } from '../src/ui/quiz/AnswerReminderSetting';
 import { SIDE_NAME } from '../src/ui/congregation/congregationCopy';
 import { useCongregation } from '../src/ui/congregation/congregationStore';
 import { useOwnQuizFacts } from '../src/ui/quiz/useOwnQuizFacts';
+import { ShareRow } from '../src/ui/ShareApp';
 import { theme } from '../src/ui/Theme';
 
 export default function AccountScreen() {
@@ -24,10 +25,11 @@ export default function AccountScreen() {
       subtitle={subtitle}
       onOpenProfile={() => router.push('/profile')}
       answerReminder={<AnswerReminderSetting />}
-      others={LISTEN_COMPLETION_AVAILABLE || points2026 !== null ? <SettingGroup title="其他">
+      others={<SettingGroup title="其他">
+        <ShareRow />
         <ListenCompletionSetting />
         {points2026 === null ? null : <SettingRow icon="history" title="2026 年的積分" value={`${points2026} 分`} />}
-      </SettingGroup> : null}
+      </SettingGroup>}
       adminEntry={<AdminSection />}
     /></ScrollView>
   </SafeAreaView></>;

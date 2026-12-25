@@ -8,6 +8,7 @@ import { runtimeConfig } from '../config/runtime';
 import { GoogleLoginCard } from './GoogleLoginCard';
 import { appVersionLabel, buildAccountSurfaceModel } from './accountSurface';
 import { theme } from './Theme';
+import { roomFor } from './textSize';
 import { ReminderSettings } from './ReminderSettings';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { getReminderRuntimeOwner, useReminderRuntimeSnapshot } from '../services/reminderRuntime';
@@ -100,7 +101,7 @@ const styles = StyleSheet.create({
   // The identity block reads left-aligned like a member row on a printed roster.
   // The 72dp centred avatar was the only element on the screen with no job.
   card: { flexGrow: 1, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 24, gap: 7, backgroundColor: theme.colors.background },
-  avatar: { width: 50, height: 50, borderRadius: 25, backgroundColor: theme.colors.primaryFill, color: theme.colors.white, fontSize: 22, lineHeight: 50, fontWeight: '700', textAlign: 'center', textAlignVertical: 'center' },
+  avatar: { width: roomFor(50), height: roomFor(50), borderRadius: roomFor(25), backgroundColor: theme.colors.primaryFill, color: theme.colors.white, fontSize: 22, lineHeight: 50, fontWeight: '700', textAlign: 'center', textAlignVertical: 'center' },
   avatarImage: { width: 50, height: 50, borderRadius: 25, borderColor: theme.colors.borderStrong, borderWidth: theme.control.hairline },
   title: { color: theme.colors.ink, fontSize: theme.type.display.size, lineHeight: theme.type.display.line, fontWeight: '800' },
   body: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },

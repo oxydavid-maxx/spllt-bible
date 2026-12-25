@@ -2,6 +2,7 @@ import { Image, Pressable, StyleSheet, Text } from 'react-native';
 import { router } from 'expo-router';
 import { useAuthSnapshot } from '../services/authSession';
 import { theme } from './Theme';
+import { roomFor } from './textSize';
 
 export function AccountEntryButton() {
   const auth = useAuthSnapshot();
@@ -21,6 +22,6 @@ export function AccountEntryButton() {
 
 const styles = StyleSheet.create({
   button: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center' },
-  label: { width: 34, height: 34, borderRadius: 17, backgroundColor: theme.colors.primaryFill, color: theme.colors.white, fontSize: theme.type.heading.size, fontWeight: '800', textAlign: 'center', textAlignVertical: 'center' },
+  label: { width: roomFor(34), height: roomFor(34), borderRadius: roomFor(17), backgroundColor: theme.colors.primaryFill, color: theme.colors.white, fontSize: theme.type.heading.size, fontWeight: '800', textAlign: 'center', textAlignVertical: 'center' },
   image: { width: 34, height: 34, borderRadius: 17, borderColor: theme.colors.borderStrong, borderWidth: theme.control.hairline },
 });

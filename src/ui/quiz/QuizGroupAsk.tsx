@@ -5,7 +5,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { QuizIdentitySetting } from '../../domain/quiz';
 import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
-import { GROUP_SAVE_FAILED } from './quizModel';
+import { GROUP_SAVE_FAILED, takenLine } from './quizModel';
 import type { DayQuiz } from './useDayQuiz';
 
 /**
@@ -16,22 +16,22 @@ export function QuizGroupAsk({ quiz }: { quiz: Pick<DayQuiz, 'ask' | 'answerAsk'
   const { ask, answerAsk } = quiz;
   const [setting, setSetting] = useState<QuizIdentitySetting | null>(null);
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [seen, setSeen] = useState(0);
   const client = ask?.client ?? null;
   useEffect(() => {
-    setSetting(null); setFailed(false); setSaving(false);
+    setSetting(null); setFailed(null); setSaving(false);
     if (!client) return;
     let current = true;
-    client.getIdentity().then((value) => { if (current) setSetting(value); }, () => { if (current) setFailed(true); });
+    client.getIdentity().then((value) => { if (current) setSetting(value); }, () => { if (current) setFailed('沒有連上，請檢查網路再試一次。'); });
     return () => { current = false; };
   }, [client]);
   useAutoUpdateHold(ask !== null, '正在選小組');
   if (!ask) return null;
   const choose = async (group: string) => {
     if (saving) return;
-    setSaving(true); setFailed(false);
-    try { await ask.client.saveGroup(group); answerAsk(true); } catch { setFailed(true); setSaving(false); }
+    setSaving(true); setFailed(null);
+    try { await ask.client.saveGroup(group); answerAsk(true); } catch (failure) { setFailed((failure as { code?: unknown } | null)?.code === 'NAME_TAKEN' ? `${takenLine(setting?.identity.name ?? '', group)}名字在我的帳戶改。` : GROUP_SAVE_FAILED); setSaving(false); }
   };
   const cancel = () => { if (!saving) answerAsk(false); }, rows = setting?.groupOptions ?? [], below = Math.max(0, rows.length - seen);
   return <PanelModal visible transparent animationType="fade" statusBarTranslucent onRequestClose={cancel}><SafeAreaProvider><View style={styles.dim}>
@@ -42,7 +42,7 @@ export function QuizGroupAsk({ quiz }: { quiz: Pick<DayQuiz, 'ask' | 'answerAsk'
       <ScrollView style={styles.list} scrollEventThrottle={100} onLayout={(event) => { const { height } = event.nativeEvent.layout; setSeen((now) => Math.max(now, Math.floor(height / ROW))); }} onScroll={({ nativeEvent: at }) => setSeen(Math.floor((at.contentOffset.y + at.layoutMeasurement.height + 4) / ROW))}>
         {rows.map((group) => <Pressable key={group} accessibilityRole="radio" accessibilityState={{ checked: false, disabled: saving }} accessibilityLabel={group} disabled={saving} onPress={() => { void choose(group); }} style={[styles.row, styles.line]}><Text style={styles.name}>{group}</Text></Pressable>)}
       </ScrollView>
-      {failed ? <Text accessibilityRole="alert" style={styles.failed}>{setting ? GROUP_SAVE_FAILED : '沒有連上，請檢查網路再試一次。'}</Text> : below > 0 ? <Text accessible={false} style={styles.more}>{`往下還有 ${below} 個 ▾`}</Text> : null}
+      {failed ? <Text accessibilityRole="alert" style={styles.failed}>{failed}</Text> : below > 0 ? <Text accessible={false} style={styles.more}>{`往下還有 ${below} 個 ▾`}</Text> : null}
     </SafeAreaView></View>
   </View></SafeAreaProvider></PanelModal>;
 }

@@ -115,11 +115,21 @@ export interface QuizIdentitySetting {
   identity: QuizIdentityView; groupOptions: string[]; /** The saved group is no longer on the list: 「請重選」. */ stale: boolean;
   /** 改名字 (2026-12-14): the day the name may be changed again (once in six months); null: now. An older server sends none. */
   nameChangeFrom?: string | null;
+  /** 真實姓名 (2026-12-25): false when this member has not said yet that the name is their own; an older server sends none. */
+  nameConfirmed?: boolean;
 }
 /**
  * A saved group a day's form does not list, and what the administrator answered (null: 先不改). `applied`: the
  * answer took effect on the form's day and cannot be changed (nobody holds the old name any more).
  */
+/** 改過名字的人, for an administrator: `days` LINE still had the earlier name after the change; `decided`: is it them. */
+export interface OldNameRow { id: string; from: string; to: string; group: string; days: number; decided: boolean | null }
+export function readOldNames(value: unknown): OldNameRow[] {
+  const names = object(value)?.names;
+  return (Array.isArray(names) ? names : []).map(object).flatMap((item) => item && typeof item.id === 'string' && typeof item.from === 'string' && typeof item.to === 'string'
+    ? [{ id: item.id, from: item.from, to: item.to, group: typeof item.group === 'string' ? item.group : '', days: numberOrNull(item.days) ?? 0, decided: typeof item.decided === 'boolean' ? item.decided : null }] : []);
+}
+
 export interface QuizGroupMismatch { name: string; members: number; renameTo: string | null; applied: boolean; }
 
 /** 答題 on the 積分 page's chart: `points[i]` is the running 答題積分 on the same day as the reading line's `points[i]`. */
@@ -183,7 +193,7 @@ export function readQuizDay(value: unknown): QuizDayView | null {
 export function readQuizIdentitySetting(value: unknown): QuizIdentitySetting | null {
   const item = object(value); const identity = object(item?.identity);
   if (!item || !identity) return null;
-  return { identity: { name: typeof identity.name === 'string' ? identity.name : '', group: typeof identity.group === 'string' ? identity.group : null }, groupOptions: strings(item.groupOptions), stale: item.stale === true, nameChangeFrom: typeof item.nameChangeFrom === 'string' ? item.nameChangeFrom : null };
+  return { identity: { name: typeof identity.name === 'string' ? identity.name : '', group: typeof identity.group === 'string' ? identity.group : null }, groupOptions: strings(item.groupOptions), stale: item.stale === true, nameChangeFrom: typeof item.nameChangeFrom === 'string' ? item.nameChangeFrom : null, ...(typeof item.nameConfirmed === 'boolean' ? { nameConfirmed: item.nameConfirmed } : {}) };
 }
 
 export function readQuizGroupMismatches(value: unknown): QuizGroupMismatch[] {

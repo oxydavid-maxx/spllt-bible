@@ -13,7 +13,7 @@ import { createSessionToken } from './session';
 import { parseCapabilityQuery } from './contentCapabilities';
 import { createChapterAudioResolver, prewarmChapterAudio } from './genericChapterAudio';
 import { getMemberGroupProfile } from './groups';
-import { applyQuizForm, createQuizRefresh, ensureQuizResponsesSchema, markPosted, memberSince, quizDays, quizFriends, quizLinkView, ownLeaves, quizPointsMonth, retakeDay, readFormFacts, readQuizFormPush } from './quizResponses';
+import { applyQuizForm, createQuizRefresh, decideOldName, oldNames, ensureQuizResponsesSchema, markPosted, memberSince, quizDays, quizFriends, quizLinkView, ownLeaves, quizPointsMonth, retakeDay, readFormFacts, readQuizFormPush } from './quizResponses';
 import { ensureEventRegistrationSchema, formRegistrationKeyMatches, formSyncIdentityMatches, getEventRegistrationView, readFormRegistrationPush, replaceEventRegistrations, type FormSyncIdentity } from './eventRegistrations';
 import { getCommunityProgress } from './communityProgress';
 import { readReminderPreferences, saveReminderPreferences, registerDeviceDeliveryToken, revokeDeviceDeliveryToken } from './reminderPreferences';
@@ -37,7 +37,7 @@ import { createBulletinPhoneCopies } from './bulletinsResize';
 import { issueBulletinCookie, readBulletinCookie } from './bulletinAccess';
 import { readAdminLinks } from './adminLinks';
 import { JOIN_SCREEN_HEADER, LEGACY_ACCESS, QUIZ_2027_HEADER } from '../src/domain/quiz';
-import { acceptInvite, answeringAs, applyDueGroupRenames, changeQuizName, clearOwnAnswer, dropPracticeAfterLaunch, ensureQuizSchema, fillPracticeForm, groupAnswering, inviteCodeMatches, isQuizDate, letReadersIn, isQuizSide, joinGroupOptions, joinMember, listQuizForms, memberAccess, quiz2027Members, sawQuiz2027, nameChangeFrom, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, retakeAllowed, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
+import { acceptInvite, answeringAs, applyDueGroupRenames, changeQuizName, clearOwnAnswer, dropPracticeAfterLaunch, ensureQuizSchema, fillPracticeForm, groupAnswering, inviteCodeMatches, isQuizDate, letReadersIn, isQuizSide, joinGroupOptions, joinMember, nameTaken, listQuizForms, memberAccess, quiz2027Members, sawQuiz2027, nameChangeFrom, quizAnswerersByDate, quizDay, quizGroupOptions, quizIdentityView, quizMonthSummary, quizScoreHistory, quizWaiting, readPendingScores, removeQuizForm, replayJoin, retakeAllowed, setGroupRenames, validGroup, saveQuizIdentity, setQuizForm, startNewMember, submitQuiz, validIdentity, type QuizSettings } from './quiz';
 import type { FormFetch } from './quizForm';
 import { createDeviceSession, isLegacySessionRevoked, isMemberEnabled, resolveDeviceSession, revokeSession } from './mobileSessions';
 import {
@@ -714,7 +714,9 @@ export function createApiHandler(options: ApiHandlerOptions) {
         const code = !quizSettings.inviteNeeded ? 'ok' : offered ? inviteCodeMatches(quizSettings, auth.memberId, offered, now().getTime()) : null;
         if (code === 'later') return gamificationJson(429, { error: { code: 'INVITE_TRY_LATER', retryable: true } });
         if (code === 'wrong') return gamificationError({ status: 403, code: 'INVITE_CODE_WRONG' });
-        joinMember(options.db.db, auth.memberId, identity, code === 'ok', now().toISOString());
+        // ownName: an app that says 真實姓名 and can answer NAME_TAKEN.
+        if (body.ownName === true && nameTaken(options.db.db, auth.memberId, identity.name, identity.group)) return gamificationError({ status: 409, code: 'NAME_TAKEN' });
+        joinMember(options.db.db, auth.memberId, identity, code === 'ok', now().toISOString(), body.ownName === true);
         return accessJson();
       }
       // 加入畫面的小組 (光佑 2026-12-13): the list 我的帳戶 shows, the latest weekday form's or the spare one. A new
@@ -834,12 +836,14 @@ export function createApiHandler(options: ApiHandlerOptions) {
           const group = body.name === undefined ? validGroup(body.group, groups) : null;
           const identity = group ? { group } : validIdentity(body.name, body.group, groups);
           if (!identity) return gamificationError({ status: 400, code: 'INVALID_QUIZ_IDENTITY' });
+          if (body.ownName === true && nameTaken(options.db.db, auth.memberId, quizIdentityView(options.db.db, auth.memberId, today, now()).identity.name, identity.group)) return gamificationError({ status: 409, code: 'NAME_TAKEN' });
           saveQuizIdentity(options.db.db, auth.memberId, identity, now().toISOString());
           return gamificationJson(200, quizIdentityView(options.db.db, auth.memberId, today, now()) as unknown as Record<string, unknown>);
         }
         // 改名字 (光佑 2026-12-14): 我的帳戶 alone; once in six months (server/quiz.ts changeQuizName).
         if (url.pathname === '/api/me/quiz-name' && request.method === 'PUT') {
-          const changed = changeQuizName(options.db.db, auth.memberId, parseBody(request.body).name, today, now().toISOString());
+          const changed = changeQuizName(options.db.db, auth.memberId, parseBody(request.body).name, today, now().toISOString(), parseBody(request.body).ownName === true);
+          if (changed === 'taken') return gamificationError({ status: 409, code: 'NAME_TAKEN' });
           if (changed === 'invalid') return gamificationError({ status: 400, code: 'INVALID_QUIZ_NAME' });
           if (changed === 'too-soon') return gamificationJson(409, { error: { code: 'NAME_CHANGE_TOO_SOON', retryable: false }, nameChangeFrom: nameChangeFrom(options.db.db, auth.memberId, today, now()) });
           return gamificationJson(200, quizIdentityView(options.db.db, auth.memberId, today, now()) as unknown as Record<string, unknown>);
@@ -851,6 +855,13 @@ export function createApiHandler(options: ApiHandlerOptions) {
           return summary ? gamificationJson(200, summary as unknown as Record<string, unknown>) : gamificationError({ status: 400, code: 'INVALID_MONTH' });
         }
         return gamificationError({ status: 404, code: 'NOT_FOUND' });
+      }
+      // 改過名字的人 (光佑 2026-12-25): the name before and now; when LINE still has the one before, an administrator says whether it is them.
+      if (url.pathname === '/api/admin/old-names') {
+        if (!resolvedAdminMemberIds().includes(auth.memberId)) return gamificationError({ status: 403, code: 'ADMIN_REQUIRED' });
+        if (request.method === 'PUT') { const body = parseBody(request.body); if (!decideOldName(options.db.db, body.id, body.same)) return gamificationError({ status: 400, code: 'INVALID_OLD_NAME' }); }
+        else if (request.method !== 'GET') return gamificationError({ status: 404, code: 'NOT_FOUND' });
+        return gamificationJson(200, { names: oldNames(options.db.db, taipeiDate(now())) });
       }
       // 每天的表單網址 (光佑 2026-12-12): an administrator pastes it; the teachers make a new form every day.
       if (url.pathname.startsWith('/api/admin/quiz-forms')) {

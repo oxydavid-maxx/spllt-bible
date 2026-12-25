@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { createYouVersionAdapter } from '../services/youVersionAdapter';
 import type { YouVersionReaderUiModule } from '../services/youVersionAdapter';
 import { theme } from './Theme';
+import { putOn, waitingScripture } from './textSize';
 import { taipeiDate } from '../domain/gamificationV1';
 import { STARTED_MONTH } from './monthPalette';
 import { firstOpenOf, getLook, sceneMonth, STARTED_NIGHT, useLook } from './look';
@@ -275,6 +276,12 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
     openChapterPicker: () => { if (ready) setOverlay('chapter'); },
     openVersionPicker: () => { if (ready) setOverlay('version'); },
   }), [ready]);
+  // 字的大小 was chosen: the reader's own setting takes it, so 調整字體 shows the same one and may still change it.
+  useEffect(() => {
+    const points = waitingScripture();
+    if (!ready || !readerModule || points === null) return;
+    readerModule.setReaderSettings({ ...readerModule.getReaderSettings(), fontSize: points }); putOn();
+  }, [ready, readerModule]);
   const insetTop = canvasInsets?.top, insetBottom = canvasInsets?.bottom;
   // Settled when the reader opens: turning 動畫 off must not change the page's script, which would load the chapter again.
   const [falling] = useState(() => fullscreen && firstFall() && getLook().motion && firstOpenOf(taipeiDate()));

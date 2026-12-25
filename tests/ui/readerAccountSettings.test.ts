@@ -99,8 +99,8 @@ describe('account preferences through the real caller, SDK store and app persist
     expect(store.getSnapshot('A').preferences.settings).toEqual(a);
   });
   it('applies same-owner updates and normalization without remount or save feedback', async () => {
-    await store.update('A', { settings: { fontSize: 24, fontFamily: sdk.fonts.INTER_FONT, lineSpacing: 1.8 } }); await mount();
-    expect(shown()[0].props.settings).toEqual({ fontSize: 20, fontFamily: sdk.fonts.INTER_FONT, lineSpacing: 1.7 });
+    await store.update('A', { settings: { fontSize: 40, fontFamily: sdk.fonts.INTER_FONT, lineSpacing: 1.8 } }); await mount();
+    expect(shown()[0].props.settings).toEqual({ fontSize: 28, fontFamily: sdk.fonts.INTER_FONT, lineSpacing: 1.7 });
     expect(saves).toEqual([]);
     const originalReader = shown()[0];
     await act(async () => store.update('A', { settings: { fontSize: 14, fontFamily: sdk.fonts.UNTITLED_SERIF_FONT, lineSpacing: 2 } }));

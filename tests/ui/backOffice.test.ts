@@ -9,6 +9,7 @@ const primitive = vi.hoisted(() => (name: string) => (props: { children?: unknow
 vi.mock('../../src/services/appVisibility', () => ({ subscribeAppActive: (fn: (revision?: number) => void) => { state.foreground.add(fn); return () => state.foreground.delete(fn); } }));
 vi.mock('react-native', () => ({ Pressable: primitive('Pressable'), ScrollView: primitive('ScrollView'), StyleSheet: { create: (s: unknown) => s }, Text: primitive('Text'), View: primitive('View') }));
 vi.mock('expo-router', () => ({ router: { push: state.push }, useFocusEffect: (fn: () => void) => require('react').useEffect(() => state.focused ? fn() : undefined, [fn, state.focused]) }));
+vi.mock('../../src/ui/admin/OldNames', () => ({ OldNames: () => null }));
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: state.openBrowser }));
 vi.mock('../../src/services/authSession', () => ({ useAuthSnapshot: () => ({ status: 'signed-in', session: { memberId: 'admin', sessionToken: 'tok' } }) }));
 vi.mock('../../src/services/gamificationApiClient', () => ({ createGamificationApiClient: () => ({ getCapabilities: state.capabilities }) }));

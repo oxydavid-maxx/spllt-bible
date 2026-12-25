@@ -4,6 +4,7 @@ import type { ClientInstallSummary } from '../../domain/gamificationV1';
 import type { PersonListItem } from '../../services/gamificationApiClient';
 import { SIDE_NAME } from '../congregation/congregationCopy';
 import { theme } from '../Theme';
+import { roomFor } from '../textSize';
 import { shortNumber } from './pointsBoardModel';
 
 /**
@@ -60,7 +61,7 @@ export function PeopleList({ people, showRank = false, showCongregation = false,
 
 const styles = StyleSheet.create({
   friends: { paddingBottom: 16 }, friendCard: { backgroundColor: theme.colors.surface, borderRadius: 14, paddingHorizontal: 14 }, friend: { minHeight: 57, flexDirection: 'row', alignItems: 'center', gap: 12 }, friendLine: { borderTopWidth: 1, borderTopColor: theme.colors.border },
-  face: { width: 34, height: 34, borderRadius: 17, overflow: 'hidden', backgroundColor: theme.colors.primaryFill, color: theme.colors.white, fontSize: 16, lineHeight: 34, fontWeight: '700', textAlign: 'center' }, friendName: { flex: 1, color: theme.colors.ink, fontSize: 16, fontWeight: '700' }, friendScore: { color: theme.colors.primaryText, fontSize: 19, fontWeight: '800' }, friendUnit: { fontSize: 12 },
+  face: { width: roomFor(34), height: roomFor(34), borderRadius: roomFor(17), overflow: 'hidden', backgroundColor: theme.colors.primaryFill, color: theme.colors.white, fontSize: 16, lineHeight: 34, fontWeight: '700', textAlign: 'center' }, friendName: { flex: 1, color: theme.colors.ink, fontSize: 16, fontWeight: '700' }, friendScore: { color: theme.colors.primaryText, fontSize: 19, fontWeight: '800' }, friendUnit: { fontSize: 12 },
   list: { gap: theme.spacing.xs, paddingBottom: theme.spacing.md },
   row: { minHeight: theme.control.tap, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.md, paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: theme.control.hairline },
   stacked: { flexDirection: 'column', alignItems: 'stretch', justifyContent: 'center', gap: theme.spacing.xxs, paddingVertical: theme.spacing.xs },

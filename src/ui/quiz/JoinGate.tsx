@@ -13,6 +13,9 @@ import { QuizApiError } from '../../services/quizClient';
 import { groupLabel, SMALL_GROUPS } from '../../domain/quiz';
 import { GroupPicker } from './GroupPicker';
 import { useMemberAccess } from './accessStore';
+import { ChoiceSheet } from '../ChoiceSheet';
+import { clearAuthSession } from '../../services/authSession';
+import { takenChoice, tellApart } from './quizModel';
 
 /**
  * 加入竹科聖經 (光佑 2026-12-12, mock v1): the first screen of a new member: name, small group and where they gather.
@@ -38,6 +41,7 @@ export function JoinGate() {
   const [group, setGroup] = useState<string | null>(null);
   const [side, setSide] = useState<Congregation | null>(null);
   const congregation = useCongregation();
+  const [checking, setChecking] = useState<'own' | 'taken' | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The same list as 我的帳戶 (光佑 2026-12-13): the built-in one at once, the latest form's when the server sends it.
@@ -55,7 +59,7 @@ export function JoinGate() {
   const shownName = name ?? auth.profile?.displayName ?? '';
   const ready = shownName.trim().length > 0 && group !== null && side !== null;
   const start = async () => {
-    if (!ready || saving || !access.client || side === null) return;
+    if (!ready || saving || !access.client ) return;
     setSaving(true); setError(null);
     try {
       const next = await access.client.join(shownName.trim(), group, '');
@@ -64,7 +68,7 @@ export function JoinGate() {
       access.accept(next);
       // 開始讀經 means the reader, wherever the member was.
       try { if (router.canDismiss()) router.dismissAll(); router.replace('/reader'); } catch { /* the tabs open on the reader anyway */ }
-    } catch (reason) { setError(inviteErrorText(reason)); } finally { setSaving(false); }
+    } catch (reason) { if (reason instanceof QuizApiError && reason.code === 'NAME_TAKEN') setChecking('taken'); else setError(inviteErrorText(reason)); } finally { setSaving(false); }
   };
   return <PanelModal visible animationType="fade" onRequestClose={() => undefined}>
     <SafeAreaProvider><SafeAreaView style={styles.page}>
@@ -73,16 +77,17 @@ export function JoinGate() {
           <Text accessibilityRole="header" style={styles.title}>{JOIN_COPY.title}</Text>
           <Text style={styles.subtitle}>{JOIN_COPY.subtitle}</Text>
           <View style={styles.card}>
-            <Text style={styles.label}>名字或暱稱</Text>
+            <Text style={styles.label}>真實姓名</Text>
             <TextInput
               testID="join-name"
-              accessibilityLabel="名字或暱稱"
+              accessibilityLabel="真實姓名"
               value={shownName}
               onChangeText={setName}
               editable={!saving}
               maxLength={40}
               style={styles.input}
             />
+            <Text style={styles.why}>讀經登記、答題分數都用這個名字，請寫本名。</Text>
             <Text style={styles.label}>我的小組</Text>
             <GroupPicker value={group} options={groupOptions} onChange={setGroup} disabled={saving} />
             <Text style={styles.label}>我平常在哪裡聚會</Text>
@@ -96,13 +101,15 @@ export function JoinGate() {
             accessibilityHint={ready ? undefined : '先填名字，選小組和聚會的地方'}
             accessibilityState={{ disabled: !ready || saving, busy: saving }}
             disabled={!ready || saving}
-            onPress={() => { void start(); }}
+            onPress={() => { setChecking('own'); }}
             style={[styles.start, (!ready || saving) && styles.startOff]}
           >
             <Text style={[styles.startText, (!ready || saving) && styles.startTextOff]}>{saving ? '儲存中…' : JOIN_COPY.start}</Text>
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
+      {checking === 'own' ? <ChoiceSheet choice={{ title: `${shownName.trim()}・${group ? groupLabel(group) : ''}`, body: '這是你的真實姓名嗎？之後的讀經和分數都記在這個名字下面。', primary: '對，開始讀經', onPrimary: () => { void start(); }, secondary: '回去改' }} onClose={() => setChecking(null)} /> : null}
+      {checking === 'taken' ? <ChoiceSheet choice={takenChoice(shownName.trim(), group ? groupLabel(group) : null, () => { clearAuthSession(); }, () => setError(tellApart(shownName.trim())))} onClose={() => setChecking(null)} /> : null}
     </SafeAreaView></SafeAreaProvider>
   </PanelModal>;
 }
@@ -115,6 +122,7 @@ const styles = StyleSheet.create({
   subtitle: { marginTop: theme.spacing.xxs, color: theme.colors.muted, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
   card: { marginTop: theme.spacing.lg, paddingHorizontal: theme.spacing.lg, paddingTop: 11, paddingBottom: 18, gap: 5, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface },
   label: { marginTop: 5, color: theme.colors.ink, fontSize: theme.type.label.size, lineHeight: 19, fontWeight: '800' },
+  why: { color: theme.colors.muted, fontSize: 14, lineHeight: 20 },
   optional: { color: theme.colors.muted, fontWeight: '400' },
   input: { minHeight: theme.control.cta, paddingHorizontal: theme.spacing.lg, borderRadius: theme.radius.button, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surfaceMuted, color: theme.colors.ink, fontSize: theme.type.heading.size },
   sides: { flexDirection: 'row', padding: 3, borderRadius: 14, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface }, side: { flex: 1, minHeight: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, sideOn: { backgroundColor: theme.colors.primarySoft }, sideText: { color: theme.colors.muted, fontSize: 16, fontWeight: '700' }, sideTextOn: { color: theme.colors.primaryText, fontWeight: '800' },

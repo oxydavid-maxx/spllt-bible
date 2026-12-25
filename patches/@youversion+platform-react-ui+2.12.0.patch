@@ -94,6 +94,15 @@ index b5984e9..c0a91fc 100644
      }
      return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
        "div",
+@@ -21207,7 +21256,7 @@
+ }
+ var BIBLE_READER_FONT = {
+   MIN: 12,
+-  MAX: 20,
++  MAX: 28,
+   DEFAULT: 16,
+   STEP: 2
+ };
 @@ -21309,6 +21358,7 @@ function Root8({
    onHighlightRemove,
    verseActions = "popover",
@@ -271,6 +280,15 @@ index d7a4435..7f3cb4f 100644
      }
      return /* @__PURE__ */ jsx29(
        "div",
+@@ -21163,7 +21212,7 @@
+ }
+ var BIBLE_READER_FONT = {
+   MIN: 12,
+-  MAX: 20,
++  MAX: 28,
+   DEFAULT: 16,
+   STEP: 2
+ };
 @@ -21265,6 +21314,7 @@ function Root8({
    onHighlightRemove,
    verseActions = "popover",

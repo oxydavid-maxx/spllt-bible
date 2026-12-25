@@ -1,4 +1,4 @@
-import { createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { groupLabel, QUIZ_ANSWERS_MEAN_POSTED, YOUTH_GROUP, type DayPeople, type DayPoints, type QuizDayStatus, type QuizFriend, type QuizLinkView, type QuizPointsMonth } from '../src/domain/quiz';
 import { readReadingDays, totalEarned } from './gamification';
@@ -26,7 +26,7 @@ export interface QuizFormPush {
 }
 export const NAME_MARK = '__NAME__';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const nameKey = (name: string) => name.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+export const nameKey = (name: string) => name.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
 /** 「豐盛」 on last year's form and in the app is 「豐盛小組」 on this year's. */
 export const groupKey = (group: string) => { const plain = groupLabel(group.normalize('NFKC').replace(/\s+/g, '')); return plain.replace(/小組$/, '') || plain; };
 
@@ -298,6 +298,45 @@ export function quizDays(db: DatabaseSync, me: Me, from: string, to: string): Qu
 
 const sum = (days: DayPoints[]) => days.reduce((total, day) => total + day.points, 0);
 interface WholeYear { days: DayPeople[]; trend: DayPeople[]; months: Array<{ month: string; people: number }>; groups: Map<string, DayPoints[]> }
+/** Whose answer it is: a member's id, or the name and small group on the form when no member, or more than one, answers to them. */
+function ownersOf(db: DatabaseSync): { version: string; of(name: string, group: string, at: string): string } {
+  const now = db.prepare('SELECT q.member_id AS id, COALESCE(q.form_name, m.display_name) AS name, q.small_group AS grp FROM quiz_members q JOIN members m ON m.id = q.member_id WHERE q.small_group IS NOT NULL ORDER BY q.member_id').all() as Array<{ id: string; name: string; grp: string }>;
+  const former = db.prepare("SELECT member_id AS id, form_name AS name, small_group AS grp, held_from AS \"from\", CASE still_used WHEN 1 THEN '9999' ELSE held_until END AS until FROM quiz_former_identities ORDER BY member_id, held_until").all() as Array<{ id: string; name: string; grp: string; from: string; until: string }>;
+  const held = new Map<string, Array<{ id: string; from: string; until: string }>>();
+  for (const one of [...now.map((row) => ({ ...row, from: '', until: '9999' })), ...former]) {
+    const key = `${nameKey(one.name)}|${groupKey(one.grp)}`;
+    held.set(key, [...held.get(key) ?? [], one]);
+  }
+  return {
+    version: createHash('sha256').update(JSON.stringify([now, former])).digest('hex').slice(0, 16),
+    of(name, group, at) {
+      const key = `${name}|${group}`, ids = new Set((held.get(key) ?? []).filter((one) => at >= one.from && at <= one.until).map((one) => one.id));
+      return ids.size === 1 ? `=${[...ids][0]}` : key;
+    },
+  };
+}
+
+export interface OldName { id: string; from: string; to: string; group: string; days: number; decided: boolean | null }
+/** 改過名字的人, for an administrator: the name before and now, and how many days LINE still had the one before. */
+export function oldNames(db: DatabaseSync, today: string): OldName[] {
+  const rows = db.prepare(`SELECT f.rowid AS id, f.member_id AS member, f.form_name AS name, f.small_group AS grp, f.held_until AS until, f.still_used AS used, COALESCE(q.form_name, m.display_name) AS now, q.small_group AS nowGroup
+    FROM quiz_former_identities f JOIN quiz_members q ON q.member_id = f.member_id JOIN members m ON m.id = f.member_id WHERE m.disabled_at IS NULL OR m.disabled_at = 0 ORDER BY f.held_until DESC`).all() as Array<{ id: number; member: string; name: string; grp: string; until: string; used: number | null; now: string; nowGroup: string | null }>;
+  const current = db.prepare('SELECT q.member_id AS id, COALESCE(q.form_name, m.display_name) AS name, q.small_group AS grp FROM quiz_members q JOIN members m ON m.id = q.member_id WHERE q.small_group IS NOT NULL AND (m.disabled_at IS NULL OR m.disabled_at = 0)').all() as Array<{ id: string; name: string; grp: string }>;
+  const late = db.prepare(`SELECT COUNT(DISTINCT task_date) AS n FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ? AND a.answered_at > ?) WHERE turn = 1`);
+  return rows.flatMap((row) => {
+    const same = (other: { name: string; grp: string | null }) => nameKey(other.name) === nameKey(row.name) && groupKey(other.grp ?? '') === groupKey(row.grp);
+    // Changed back to it, or another member answers to it now: nothing to ask. What was answered stays, to be changed.
+    if (row.used === null && current.some(same)) return [];
+    const days = Number((late.get(`${today.slice(0, 4)}-01-01`, today, nameKey(row.name), groupKey(row.grp), row.until) as { n: number }).n);
+    if (nameKey(row.name) === nameKey(row.now) && days === 0) return [];
+    return [{ id: String(row.id), from: row.name, to: row.now, group: groupLabel(row.grp), days, decided: row.used === null ? null : row.used === 1 }];
+  });
+}
+export function decideOldName(db: DatabaseSync, id: unknown, same: unknown): boolean {
+  if (typeof id !== 'string' || !/^\d+$/.test(id) || typeof same !== 'boolean') return false;
+  return Number(db.prepare('UPDATE quiz_former_identities SET still_used = ? WHERE rowid = ?').run(same ? 1 : 0, Number(id)).changes) === 1;
+}
+
 const years = new WeakMap<DatabaseSync, { key: string; value: WholeYear }>();
 /**
  * What every member's page needs of the whole church, added up in one pass and kept until a form is read or posted again:
@@ -306,14 +345,16 @@ const years = new WeakMap<DatabaseSync, { key: string; value: WholeYear }>();
 function wholeYear(db: DatabaseSync, year: string, today: string): WholeYear {
   const seen = db.prepare('SELECT COUNT(*) AS n, MAX(synced_at) AS synced, MAX(posted_at) AS posted FROM church_forms').get() as { n: number; synced: string | null; posted: string | null };
   const answers = db.prepare("SELECT COUNT(*) || '/' || (SELECT COALESCE(MAX(after), '') FROM tester_retakes) AS n FROM church_answers").get() as { n: string };
-  const key = [year, today, seen.n, seen.synced, seen.posted, answers.n].join('|'), kept = years.get(db);
+  // One person under an earlier name or small group is one person (光佑 2026-12-25「人數不重複」).
+  const owner = ownersOf(db);
+  const key = [year, today, seen.n, seen.synced, seen.posted, answers.n, owner.version].join('|'), kept = years.get(db);
   if (kept?.key === key) return kept.value;
   const value: WholeYear = { days: [], trend: [], months: [], groups: new Map() };
-  const ever = new Set<string>(); let inMonth = new Set<string>();
-  for (const row of db.prepare(`SELECT task_date AS date, name_key AS name, group_key AS grp, score FROM (${ANSWERS}) WHERE turn = 1 ORDER BY task_date`).all(year, today) as unknown as Array<{ date: string; name: string; grp: string; score: number | null }>) {
-    const person = `${row.name}|${row.grp}`, month = row.date.slice(0, 7);
-    if (value.days.at(-1)?.date !== row.date) value.days.push({ date: row.date, people: 0 });
-    value.days.at(-1)!.people += 1;
+  const ever = new Set<string>(); let inMonth = new Set<string>(), inDay = new Set<string>();
+  for (const row of db.prepare(`SELECT task_date AS date, name_key AS name, group_key AS grp, score, answered_at AS at FROM (${ANSWERS}) WHERE turn = 1 ORDER BY task_date`).all(year, today) as unknown as Array<{ date: string; name: string; grp: string; score: number | null; at: string }>) {
+    const person = owner.of(row.name, row.grp, row.at), month = row.date.slice(0, 7);
+    if (value.days.at(-1)?.date !== row.date) { value.days.push({ date: row.date, people: 0 }); inDay = new Set(); }
+    if (!inDay.has(person)) { inDay.add(person); value.days.at(-1)!.people += 1; }
     if (value.months.at(-1)?.month !== month) { value.months.push({ month, people: 0 }); inMonth = new Set(); }
     if (!inMonth.has(person)) { inMonth.add(person); value.months.at(-1)!.people += 1; }
     if (!ever.has(person)) { ever.add(person); if (value.trend.at(-1)?.date !== row.date) value.trend.push({ date: row.date, people: 0 }); value.trend.at(-1)!.people = ever.size; }
