@@ -31,12 +31,12 @@ const scale = STARTED_SIZE.app;
 export const roomFor = (points: number): number => Math.round(points * Math.max(1, scale));
 /** Every StyleSheet.create after this module writes its words at the chosen size (Theme.ts imports it first). */
 if (scale !== 1) {
-  const { StyleSheet } = require('react-native') as typeof import('react-native'), plain = StyleSheet.create;
+  const StyleSheet = (require('react-native') as unknown as { StyleSheet: { create(styles: unknown): unknown } }).StyleSheet, plain = StyleSheet.create;
   const sized = (styles: Record<string, Record<string, unknown>>) => plain(Object.fromEntries(Object.entries(styles).map(([name, style]) => {
     if (!style || (typeof style.fontSize !== 'number' && typeof style.lineHeight !== 'number')) return [name, style];
     const next = { ...style };
     for (const key of ['fontSize', 'lineHeight'] as const) if (typeof style[key] === 'number') next[key] = Math.round((style[key] as number) * scale * 2) / 2;
     return [name, next];
   })) as never);
-  (StyleSheet as { create: unknown }).create = sized;
+  StyleSheet.create = sized as typeof plain;
 }
