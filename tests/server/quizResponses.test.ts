@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDatabase } from '../../server/db';
 import { createApiHandler } from '../../server/routes';
-import { createQuizRefresh, formLinksIn, markPosted, NAME_MARK, openFromLink, titleDate, optionFor, memberSince, readFormFacts } from '../../server/quizResponses';
+import { createQuizRefresh, formLinksIn, markPosted, NAME_MARK, openFromLink, titleDate, optionFor, memberSince, readFormFacts, renameGroupPlaces } from '../../server/quizResponses';
 
 /** 答題 2027 (光佑 2026-12-24): the church's form is the only system; answers from LINE and from the app are the same rows. */
 const databases: Array<{ close: () => void }> = [];
@@ -353,7 +353,7 @@ it('再答一次 clears nothing when another member has the same name in the sam
 
 it('gives each member of a group a place on its tree that never changes, whoever comes or goes (光佑 2026-12-25)', async () => {
   const { database, get } = setup();
-  const join = (id: string, group: string) => { database.db.prepare('INSERT OR IGNORE INTO members(id, display_name, group_id) VALUES(?, ?, 'g')').run(id, id); database.db.prepare("INSERT INTO quiz_members(member_id, join_state, small_group, updated_at) VALUES(?, 'invited', ?, 'x') ON CONFLICT(member_id) DO UPDATE SET small_group = excluded.small_group").run(id, group); };
+  const join = (id: string, group: string) => { database.db.prepare("INSERT OR IGNORE INTO members(id, display_name, group_id) VALUES(?, ?, 'g')").run(id, id); database.db.prepare("INSERT INTO quiz_members(member_id, join_state, small_group, updated_at) VALUES(?, 'invited', ?, 'x') ON CONFLICT(member_id) DO UPDATE SET small_group = excluded.small_group").run(id, group); };
   const tree = async () => ((await get('/api/quiz/points')) as { leaves: { places: number[]; place: number } }).leaves;
   join('early', '別組小組'); join('late', '應許小組');
   const before = await tree();
@@ -364,4 +364,9 @@ it('gives each member of a group a place on its tree that never changes, whoever
   expect((await tree()).place).toBe(before.place);
   join('late', '應許小組');
   expect([...(await tree()).places].sort()).toEqual([...after.places].sort());
+  // The group is given another name: everybody stays where they were.
+  const kept = await tree();
+  database.db.prepare("UPDATE quiz_members SET small_group = '新名小組' WHERE small_group = '應許小組'").run();
+  renameGroupPlaces(database.db, '應許小組', '新名小組');
+  expect(await tree()).toMatchObject({ places: kept.places, place: kept.place });
 });

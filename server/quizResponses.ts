@@ -384,6 +384,15 @@ function placesOf(db: DatabaseSync, key: string, together: readonly string[]): M
   return kept;
 }
 
+/** 小組改名: everybody keeps their place on the tree; where the new name has a tree already, they come after those on it. */
+export function renameGroupPlaces(db: DatabaseSync, from: string, to: string): void {
+  const [old, next] = [groupKey(from), groupKey(to)];
+  if (old === next) return;
+  const start = (db.prepare('SELECT COALESCE(MAX(place) + 1, 0) AS n FROM group_places WHERE group_key = ?').get(next) as { n: number }).n;
+  db.prepare('INSERT OR IGNORE INTO group_places(group_key, place, member_id) SELECT ?, place + ?, member_id FROM group_places WHERE group_key = ?').run(next, start, old);
+  db.prepare('DELETE FROM group_places WHERE group_key = ?').run(old);
+}
+
 /** Days read since 1 January: mine, and my small group's in the app added up. */
 function leavesSince(db: DatabaseSync, memberId: string, group: string | null, year: string, today: string): QuizPointsMonth['leaves'] {
   const read = (members: string[]) => members.length === 0 ? 0 : Number((db.prepare(`SELECT COUNT(*) AS n FROM completions WHERE status = 'COMPLETED' AND task_date >= ? AND task_date <= ? AND member_id IN (${members.map(() => '?').join(',')})`).get(year, today, ...members) as { n: number }).n);

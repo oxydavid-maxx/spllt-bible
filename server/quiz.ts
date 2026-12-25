@@ -1,7 +1,7 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { timingSafeEqual } from 'node:crypto';
 import { groupLabel, SMALL_GROUPS, type GroupAnsweringView, type JoinState, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting, type QuizMonthSummary, type QuizResultView, type QuizScoreHistory, type QuizWeekView } from '../src/domain/quiz';
-import { groupKey, optionFor } from './quizResponses';
+import { groupKey, optionFor, renameGroupPlaces } from './quizResponses';
 import { leftOutOf, type Congregation } from './congregation';
 import { loadForm, readScore, sendFormResponse, QuizFormError, type FormFetch, type QuizForm, type QuizScore } from './quizForm';
 
@@ -373,6 +373,7 @@ export function applyDueGroupRenames(db: DatabaseSync, today: string, nowIso: st
     }
     db.prepare('UPDATE quiz_members SET small_group = ?, updated_at = ? WHERE small_group = ?').run(row.new_name, nowIso, row.old_name);
     db.prepare('UPDATE quiz_submissions SET small_group = ? WHERE small_group = ?').run(row.new_name, row.old_name);
+    renameGroupPlaces(db, row.old_name, row.new_name);
     db.prepare('UPDATE quiz_group_renames SET applied_at = ? WHERE old_name = ? AND effective_date = ?').run(nowIso, row.old_name, row.effective_date);
   }
 }
