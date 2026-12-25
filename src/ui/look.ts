@@ -10,6 +10,7 @@ export type LookNight = 'auto' | 'system' | 'dark' | 'light';
 export interface Look { background: LookBackground; motion: boolean; night: LookNight }
 export const DEFAULT_LOOK: Look = { background: 'month', motion: true, night: 'auto' };
 export const LOOK_KEY = 'qingmu.look.v1';
+const MOVED_KEY = 'qingmu.look.moved.v1';
 /** 素色 wears one quiet colour all year: January's grey blue. */
 export const PLAIN_MONTH = 1;
 
@@ -45,6 +46,19 @@ const night = (look: Look, now: Date): boolean => storage() !== null && isNight(
 export const STARTED_LOOK: Look = read();
 export const STARTED_NIGHT: boolean = night(STARTED_LOOK, new Date());
 dressPhone(STARTED_NIGHT && STARTED_LOOK.night !== 'system');
+/** Loading a web page puts the phone's own light back on the app's window (PanelModal.tsx). */
+export const dressPhoneAgain = (): void => {
+  if (current.night === 'system') return; // the phone is dark by itself, and must stay free to say so
+  dressPhone(false); dressPhone(true);
+};
+/** True for the first opening of a day on this phone; kept here because the scripture's page keeps nothing of its own. */
+export function firstOpenOf(day: string): boolean {
+  try {
+    if (storage()?.getItem(MOVED_KEY) === day) return false;
+    void Promise.resolve(storage()?.setItemAsync(MOVED_KEY, day)).catch(() => undefined);
+  } catch { /* once each time the app starts */ }
+  return true;
+}
 /** Whether the app would start in the other light now: evening came, the phone turned dark, or somebody chose. */
 export const lightChanged = (now: Date = new Date()): boolean => night(current, now) !== STARTED_NIGHT;
 let current = STARTED_LOOK;

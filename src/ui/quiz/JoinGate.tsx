@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { PanelModal } from '../PanelModal';
 import { router } from 'expo-router';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { Congregation } from '../../services/devotionClient';
@@ -65,7 +66,7 @@ export function JoinGate() {
       try { if (router.canDismiss()) router.dismissAll(); router.replace('/reader'); } catch { /* the tabs open on the reader anyway */ }
     } catch (reason) { setError(inviteErrorText(reason)); } finally { setSaving(false); }
   };
-  return <Modal visible animationType="fade" onRequestClose={() => undefined}>
+  return <PanelModal visible animationType="fade" onRequestClose={() => undefined}>
     <SafeAreaProvider><SafeAreaView style={styles.page}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -103,7 +104,7 @@ export function JoinGate() {
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView></SafeAreaProvider>
-  </Modal>;
+  </PanelModal>;
 }
 
 const styles = StyleSheet.create({

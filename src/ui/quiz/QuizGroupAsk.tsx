@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PanelModal } from '../PanelModal';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { QuizIdentitySetting } from '../../domain/quiz';
 import { theme } from '../Theme';
@@ -33,7 +34,7 @@ export function QuizGroupAsk({ quiz }: { quiz: Pick<DayQuiz, 'ask' | 'answerAsk'
     try { await ask.client.saveGroup(group); answerAsk(true); } catch { setFailed(true); setSaving(false); }
   };
   const cancel = () => { if (!saving) answerAsk(false); }, rows = setting?.groupOptions ?? [], below = Math.max(0, rows.length - seen);
-  return <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={cancel}><SafeAreaProvider><View style={styles.dim}>
+  return <PanelModal visible transparent animationType="fade" statusBarTranslucent onRequestClose={cancel}><SafeAreaProvider><View style={styles.dim}>
     <Pressable accessible={false} importantForAccessibility="no" style={styles.outside} onPress={cancel} />
     <View accessibilityViewIsModal style={styles.sheet}><SafeAreaView edges={['bottom']} style={styles.inner}>
       <Text accessibilityRole="header" style={styles.title}>你的小組</Text>
@@ -43,7 +44,7 @@ export function QuizGroupAsk({ quiz }: { quiz: Pick<DayQuiz, 'ask' | 'answerAsk'
       </ScrollView>
       {failed ? <Text accessibilityRole="alert" style={styles.failed}>{setting ? GROUP_SAVE_FAILED : '沒有連上，請檢查網路再試一次。'}</Text> : below > 0 ? <Text accessible={false} style={styles.more}>{`往下還有 ${below} 個 ▾`}</Text> : null}
     </SafeAreaView></View>
-  </View></SafeAreaProvider></Modal>;
+  </View></SafeAreaProvider></PanelModal>;
 }
 const ROW = 43;
 

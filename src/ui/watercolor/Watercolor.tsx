@@ -1,5 +1,6 @@
 import { memo, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { PanelModal } from '../PanelModal';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { STARTED_NIGHT } from '../look';
@@ -28,14 +29,14 @@ function Frame({ kind, height, label, words, children }: { kind: Kind; height: n
 function Large({ kind, height, label, words, onClose, children }: { kind: Kind; height: number; label: string; words: readonly string[]; onClose: () => void; children: ReactNode }) {
   const screen = useWindowDimensions(), slide = useRef<ScrollView>(null);
   const tall = Math.min(screen.height * 0.62, screen.width * 1.5), wide = Math.max(screen.width, tall * 336 / height);
-  return <Modal visible animationType="fade" statusBarTranslucent onRequestClose={onClose}><SafeAreaProvider><SafeAreaView accessibilityViewIsModal style={styles.large}>
+  return <PanelModal visible animationType="fade" statusBarTranslucent onRequestClose={onClose}><SafeAreaProvider><SafeAreaView accessibilityViewIsModal style={styles.large}>
     <Pressable accessibilityRole="button" accessibilityLabel="關閉" hitSlop={8} onPress={onClose} style={styles.close}><Text style={styles.closeText}>關閉</Text></Pressable>
     <View style={styles.middle}><ScrollView ref={slide} horizontal showsHorizontalScrollIndicator onContentSizeChange={() => slide.current?.scrollTo({ x: (wide - screen.width) / 2, y: 0, animated: false })} style={{ height: wide * height / 336, flexGrow: 0 }}>
       <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: wide, height: wide * height / 336 }}><Painting kind={kind} height={height}>{children}</Painting></View>
     </ScrollView>
       {/* What the leaves and fruit stand for: here, so the page itself stays a picture (光佑 2026-12-24「說明放進放大的那一頁」). */}
       <View style={styles.words}>{words.map((line) => <Text key={line} style={styles.word}>{line}</Text>)}</View></View>
-  </SafeAreaView></SafeAreaProvider></Modal>;
+  </SafeAreaView></SafeAreaProvider></PanelModal>;
 }
 const BLOSSOM: ReadonlySet<string> = new Set(['flower', 'tiny', 'cup', 'raceme']);
 const bears = (kind?: number) => BLOSSOM.has(kindAt(kind).fruit) ? '一朵花' : '一顆果子';

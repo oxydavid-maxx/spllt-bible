@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { PanelModal } from './PanelModal';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthSnapshot } from '../services/authSession';
 import { theme } from './Theme';
@@ -33,7 +34,7 @@ export function ChoiceHost() {
   useEffect(() => () => set(null), [epoch]);
   useAutoUpdateHold(open, '問題開著');
   if (!choice) return null;
-  return <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => set(null)}><SafeAreaProvider><ChoiceSheet choice={choice} onClose={() => set(null)} /></SafeAreaProvider></Modal>;
+  return <PanelModal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => set(null)}><SafeAreaProvider><ChoiceSheet choice={choice} onClose={() => set(null)} /></SafeAreaProvider></PanelModal>;
 }
 
 const styles = StyleSheet.create({

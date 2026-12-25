@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, BackHandler, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PanelModal } from './PanelModal';
 import { SheetBackdrop } from './SheetBackdrop';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { createYouVersionAdapter } from '../services/youVersionAdapter';
@@ -7,7 +8,7 @@ import type { YouVersionReaderUiModule } from '../services/youVersionAdapter';
 import { theme } from './Theme';
 import { taipeiDate } from '../domain/gamificationV1';
 import { STARTED_MONTH } from './monthPalette';
-import { getLook, sceneMonth, STARTED_NIGHT, useLook } from './look';
+import { firstOpenOf, getLook, sceneMonth, STARTED_NIGHT, useLook } from './look';
 import { firstFall, monthSceneScript } from './watercolor/monthScene';
 import { formatReferenceListZhTw, formatReferenceZhTw } from '../domain/scriptureReference';
 import { buildYouVersionReaderConfig, resolveReaderContentApiHost } from './youVersionReaderConfig';
@@ -276,10 +277,10 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
   }), [ready]);
   const insetTop = canvasInsets?.top, insetBottom = canvasInsets?.bottom;
   // Settled when the reader opens: turning 動畫 off must not change the page's script, which would load the chapter again.
-  const [falling] = useState(() => fullscreen && firstFall() && getLook().motion), [today] = useState(() => taipeiDate());
-  const scene = sceneMonth(useLook(), STARTED_MONTH);
+  const [falling] = useState(() => fullscreen && firstFall() && getLook().motion && firstOpenOf(taipeiDate()));
+  const scene = sceneMonth(useLook(), STARTED_MONTH), [openedOn] = useState(scene);
   const readerDom = useMemo(() => ({
-    injectedJavaScript: buildReaderDomBridge(fullscreen, hasVersionMetadata, insetTop === undefined || insetBottom === undefined ? undefined : { top: insetTop, bottom: insetBottom }) + (fullscreen && scene ? monthSceneScript(scene, insetTop ?? 0, falling, today, STARTED_NIGHT) : ''),
+    injectedJavaScript: buildReaderDomBridge(fullscreen, hasVersionMetadata, insetTop === undefined || insetBottom === undefined ? undefined : { top: insetTop, bottom: insetBottom }) + (fullscreen && scene ? monthSceneScript(scene, insetTop ?? 0, falling && scene === openedOn, STARTED_NIGHT) : ''),
     onMessage: (event: { nativeEvent: { data: string } }) => {
       const data = event.nativeEvent.data;
       const readAlongMessage = readReadAlongMessage(data);
@@ -302,7 +303,7 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
         if (edge) onCanvasEdge?.(edge);
       }
     },
-  }), [fullscreen, scene, falling, today, hasVersionMetadata, insetTop, insetBottom, onCanvasReveal, onCanvasScroll, onCanvasEdge, onFollowRelease, onFollowPosition, overlayControls]);
+  }), [fullscreen, scene, falling, openedOn, hasVersionMetadata, insetTop, insetBottom, onCanvasReveal, onCanvasScroll, onCanvasEdge, onFollowRelease, onFollowPosition, overlayControls]);
   // Read-along: the verse narrated in the chapter on screen, reported so the screen knows whether there
   // is anything to return to (回到朗讀處), and the system's reduce-motion setting for the follow scroll.
   const narratedVerse = playingVerse && playingVerse.chapter === displayedChapter ? playingVerse.verse : null;
@@ -391,7 +392,7 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
     } catch { /* copying is best effort */ }
   };
 
-  const footnotePanel = footnote ? <Modal transparent animationType="fade" visible onRequestClose={closeFootnote}>
+  const footnotePanel = footnote ? <PanelModal transparent animationType="fade" visible onRequestClose={closeFootnote}>
     <SheetBackdrop label="關閉註腳" onPress={closeFootnote} style={styles.footnoteScrim}>
       <View style={styles.footnoteHost} accessibilityViewIsModal>
         {/* The bottom edge keeps the notes above a three-button navigation bar, which otherwise
@@ -402,7 +403,7 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
         </SafeAreaView>
       </View>
     </SheetBackdrop>
-  </Modal> : null;
+  </PanelModal> : null;
   return (
     <ChapterAudioAutoplayContext.Provider value={autoplayContext}>
       <View style={styles.host}>
