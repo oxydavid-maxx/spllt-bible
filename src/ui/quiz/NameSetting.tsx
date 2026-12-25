@@ -6,7 +6,7 @@ import { ActionSheet } from '../gamification/ActionSheet';
 import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
 import { useAccessSnapshot, useQuizClient } from './accessStore';
-import { NAME_CHANGE_NOTE, nameTooSoon, takenChoice, tellApart } from './quizModel';
+import { NAME_CHANGE_NOTE, nameTooSoon, takenLine } from './quizModel';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAuthSnapshot } from '../../services/authSession';
 import { ChoiceSheet } from '../ChoiceSheet';
@@ -36,7 +36,7 @@ export function NamePanel({ setting, first = false, onSaved, onClose }: { settin
         const fresh = await client.getIdentity().catch(() => null);
         if (fresh) onSaved(fresh);
         setError(nameTooSoon(fresh?.nameChangeFrom ?? null));
-      } else if (code === 'NAME_TAKEN') { const taken = takenChoice(wanted, group, () => undefined, () => undefined); setError(`${taken.title}。${taken.body}不是同一個人的話，${tellApart(wanted)}`); }
+      } else if (code === 'NAME_TAKEN') setError(takenLine(wanted, group));
       else setError('沒有存到，請再按一次');
       setConfirming(false);
     } finally { setSaving(false); }
@@ -91,7 +91,7 @@ export function OwnNameGate() {
   const client = useQuizClient();
   const auth = useAuthSnapshot(), memberId = auth.status === 'signed-in' ? auth.session?.memberId ?? null : null;
   const [setting, setSetting] = useState<QuizIdentitySetting | null>(null);
-  const [step, setStep] = useState<'ask' | 'change'>('ask');
+  const [step, setStep] = useState<'ask' | 'between' | 'change'>('ask');
   useEffect(() => {
     setSetting(null); setStep('ask');
     if (!access.quiz || !client || !memberId || askedHere.has(memberId)) return;
@@ -100,12 +100,12 @@ export function OwnNameGate() {
     return () => { current = false; };
   }, [access.quiz, client, memberId]);
   const done = () => { if (memberId) askedHere.add(memberId); setSetting(null); };
-  if (!setting) return null;
+  if (!setting || step === 'between') return null;
   if (step === 'change') return <NamePanel first setting={setting} onSaved={() => undefined} onClose={done} />;
   return <PanelModal visible transparent animationType="fade" onRequestClose={done}><SafeAreaProvider><ChoiceSheet onClose={() => undefined} choice={{
     title: `「${setting.identity.name}」是你的真實姓名嗎？`, body: '讀經登記和答題分數都用這個名字，請用本名。',
     primary: '對，是我的名字', onPrimary: () => { void client?.saveName(setting.identity.name).catch(() => undefined); done(); },
-    secondary: '改成真實姓名', onSecondary: () => setStep('change'),
+    secondary: '改成真實姓名', onSecondary: () => { setStep('between'); setTimeout(() => setStep('change'), 350); }, // an iPhone shows one panel after the other has gone
   }} /></SafeAreaProvider></PanelModal>;
 }
 

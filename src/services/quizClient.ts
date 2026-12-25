@@ -79,7 +79,7 @@ export function createQuizClient(options: QuizClientOptions) {
     /** 我的小組, as 我的帳戶 shows it: the saved group, the list to choose from, and whether to choose again. */
     async getIdentity(): Promise<QuizIdentitySetting> { return identity(await request('/api/me/quiz-identity', { timeoutMs: 10_000 })); },
     /** Saves the small group alone; the name written on the form stays. */
-    async saveGroup(group: string): Promise<QuizIdentitySetting> { return identity(await request('/api/me/quiz-identity', { method: 'PUT', body: { group } })); },
+    async saveGroup(group: string): Promise<QuizIdentitySetting> { return identity(await request('/api/me/quiz-identity', { method: 'PUT', body: { group, ownName: true } })); },
     /** 改名字 (2026-12-14): once in six months; too soon is QuizApiError NAME_CHANGE_TOO_SOON. */
     async saveName(name: string): Promise<QuizIdentitySetting> { return identity(await request('/api/me/quiz-name', { method: 'PUT', body: { name, ownName: true } })); },
     /** 改過名字的人 (an administrator): the list, and one answered. */

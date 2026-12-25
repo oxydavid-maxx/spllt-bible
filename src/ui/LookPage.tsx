@@ -17,7 +17,7 @@ const NIGHTS: ReadonlyArray<readonly [LookNight, name: string, words: string]> =
   ['dark', '一直深色', '一直是深色'], ['light', '一直白底', '一直是白底'],
 ];
 
-export function LookPage({ onBack, onClose, onScriptureSize }: { onBack: () => void; onClose: () => void; /** 字的大小 goes for the scripture as well: its own size, kept before the app starts again. */ onScriptureSize?: (points: number) => void | Promise<void> }) {
+export function LookPage({ onBack, onClose }: { onBack: () => void; onClose: () => void }) {
   const look = useLook();
   // From dark to 跟手機 the phone needs a moment to say its own light again, so the app simply starts again and asks then.
   const chooseNight = (night: LookNight) => { if (night !== look.night) void setLook({ night }).then(() => { if (lightChanged() || (night === 'system' && STARTED_NIGHT)) return restartInNewLight(); }); };
@@ -25,7 +25,6 @@ export function LookPage({ onBack, onClose, onScriptureSize }: { onBack: () => v
   const chooseSize = async (id: TextSizeId) => {
     if (sizing || id === STARTED_SIZE.id) return;
     setSizing(true);
-    try { await onScriptureSize?.(TEXT_SIZES.find((size) => size.id === id)!.scripture); } catch { /* the scripture keeps its size */ }
     await keepTextSize(id); await restartInNewLight(); setSizing(false);
   };
   return <>

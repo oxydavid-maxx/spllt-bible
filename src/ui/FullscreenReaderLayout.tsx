@@ -465,7 +465,7 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
       {sharing ? <ShareSheet onClose={() => setSharing(false)} /> : null}
       <PanelModal transparent animationType="fade" visible={chrome.moreOpen} onRequestClose={backInMore}>
         {chrome.moreOpen && <SheetBackdrop label="關閉更多閱讀工具" onPress={backInMore} style={styles.scrim}><View style={styles.sheetHost}><SafeAreaView style={styles.sheet} edges={['top', 'bottom', 'left', 'right']} accessibilityViewIsModal>
-          {versionPageOpen && curatedVersions ? <CuratedVersionChoices options={versionOptions} versionId={versionId} onSelect={onSelectVersion} onBack={() => setVersionPageOpen(false)} onClose={closeVersionPage} /> : lookPageOpen ? <LookPage onBack={() => setLookPageOpen(false)} onClose={chrome.closeMore} onScriptureSize={controls.setScriptureSize} /> : <>
+          {versionPageOpen && curatedVersions ? <CuratedVersionChoices options={versionOptions} versionId={versionId} onSelect={onSelectVersion} onBack={() => setVersionPageOpen(false)} onClose={closeVersionPage} /> : lookPageOpen ? <LookPage onBack={() => setLookPageOpen(false)} onClose={chrome.closeMore} /> : <>
           <View style={styles.sheetHeader}><Text accessibilityRole="header" style={styles.heading}>更多閱讀工具</Text><Pressable accessibilityRole="button" accessibilityLabel="關閉" onPress={chrome.closeMore} style={styles.iconButton}><Text style={styles.close}>關閉</Text></Pressable></View>
           <ScrollView style={styles.menuScroller} contentContainerStyle={styles.menuContent}>
             <MenuButton label="選擇譯本" disabled={!curatedVersions && !controls.ready} onPress={() => curatedVersions ? setVersionPageOpen(true) : openOfficial(controls.openVersionPicker)} />
@@ -473,7 +473,7 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
             <MenuButton label="字的大小" value={STARTED_SIZE.name} onPress={() => setLookPageOpen(true)} />
             <MenuButton label="外觀" value={lookName(look)} onPress={() => setLookPageOpen(true)} />
             <MenuButton label="選擇其他章節" disabled={!controls.ready} onPress={() => openOfficial(controls.openChapterPicker)} />
-            <MenuButton label="分享給朋友" onPress={() => { chrome.closeMore(); setSharing(true); }} />
+            <MenuButton label="分享給朋友" onPress={() => { chrome.closeMore(); setTimeout(() => setSharing(true), 350); /* an iPhone shows one sheet after the other has gone */ }} />
             <MenuButton label="在 YouVersion 開啟此章" disabled={!canOpenYouVersion || !onOpenYouVersion} onPress={openYouVersion} />
             <ChapterAudioAutoplayToggle active={chrome.focused} />
             {devotion ? <SettingSwitchRow

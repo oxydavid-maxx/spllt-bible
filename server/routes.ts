@@ -836,6 +836,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
           const group = body.name === undefined ? validGroup(body.group, groups) : null;
           const identity = group ? { group } : validIdentity(body.name, body.group, groups);
           if (!identity) return gamificationError({ status: 400, code: 'INVALID_QUIZ_IDENTITY' });
+          if (body.ownName === true && nameTaken(options.db.db, auth.memberId, quizIdentityView(options.db.db, auth.memberId, today, now()).identity.name, identity.group)) return gamificationError({ status: 409, code: 'NAME_TAKEN' });
           saveQuizIdentity(options.db.db, auth.memberId, identity, now().toISOString());
           return gamificationJson(200, quizIdentityView(options.db.db, auth.memberId, today, now()) as unknown as Record<string, unknown>);
         }

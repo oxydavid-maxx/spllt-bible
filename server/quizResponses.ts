@@ -325,8 +325,8 @@ export function oldNames(db: DatabaseSync, today: string): OldName[] {
   const late = db.prepare(`SELECT COUNT(DISTINCT task_date) AS n FROM (${ANSWERS} AND a.name_key = ? AND a.group_key = ? AND a.answered_at > ?) WHERE turn = 1`);
   return rows.flatMap((row) => {
     const same = (other: { name: string; grp: string | null }) => nameKey(other.name) === nameKey(row.name) && groupKey(other.grp ?? '') === groupKey(row.grp);
-    // Changed back to it, or another member answers to it now: the answers have their owner.
-    if (current.some(same)) return [];
+    // Changed back to it, or another member answers to it now: nothing to ask. What was answered stays, to be changed.
+    if (row.used === null && current.some(same)) return [];
     const days = Number((late.get(`${today.slice(0, 4)}-01-01`, today, nameKey(row.name), groupKey(row.grp), row.until) as { n: number }).n);
     if (nameKey(row.name) === nameKey(row.now) && days === 0) return [];
     return [{ id: String(row.id), from: row.name, to: row.now, group: groupLabel(row.grp), days, decided: row.used === null ? null : row.used === 1 }];

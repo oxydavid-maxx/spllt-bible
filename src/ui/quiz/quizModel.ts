@@ -15,6 +15,8 @@ export const takenChoice = (name: string, group: string | null, signIn: () => vo
   primary: '用原本的帳號登入', onPrimary: signIn, secondary: '不是同一個人', onSecondary: tellApart,
 });
 export const tellApart = (name: string) => `請在名字後面加幾個字，老師才分得出來，例如「${name} (竹北)」。`;
+/** The same, in one line under a field. */
+export const takenLine = (name: string, group: string | null): string => { const { title, body } = takenChoice(name, group, () => undefined, () => undefined); return `${title}。${body}不是同一個人的話，${tellApart(name)}`; };
 export const NAME_CHANGE_NOTE = '名字六個月只能改一次，改了要等六個月才能再改。';
 /** After a change: 「2027/6/15 以後才能再改」. */
 export function nameTooSoon(from: string | null): string {

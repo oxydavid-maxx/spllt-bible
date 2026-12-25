@@ -65,6 +65,29 @@ describe('一個人從頭到尾是同一個人', () => {
   });
 });
 
+describe('換小組和舊名字也比對', () => {
+  it('先選尚未加入小組，再換進有同名的小組：新版 App 會說，舊版照舊', async () => {
+    const db = createDatabase({ members: ['a', 'b'].map((id) => ({ id, displayName: `成員${id}`, groupId: 'g' })) }); databases.push(db);
+    const api = createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: [], now: () => new Date('2027-01-05T04:00:00Z'), quiz: { testerMemberIds: ['a', 'b'], launched: true } });
+    joinMember(db.db, 'a', { name: '林美玲', group: '應許' }, true, '2027-01-01T00:00:00.000Z');
+    joinMember(db.db, 'b', { name: '林美玲', group: '尚未加入小組' }, true, '2027-01-01T00:00:00.000Z');
+    const put = (body: unknown) => api({ method: 'PUT', url: '/api/me/quiz-identity', headers: { authorization: 'Bearer fixture', 'x-qingmu-member-id': 'b', 'x-qingmu-quiz-2027': '1' }, body: JSON.stringify(body) } as never);
+    const taken = await put({ group: '應許', ownName: true });
+    expect(taken.status).toBe(409); expect(taken.body).toMatchObject({ error: { code: 'NAME_TAKEN' } });
+    expect((await put({ group: '應許' })).status).toBe(200);
+  });
+  it('別人用過的名字也算有人；管理者答過的留在清單，可以改', () => {
+    const db = setup();
+    joinMember(db, 'a', { name: '小明', group: '豐盛' }, true, '2027-01-01T00:00:00.000Z');
+    changeQuizName(db, 'a', '王小明', '2027-01-02', '2027-01-02T00:00:00.000Z', true);
+    expect(nameTaken(db, 'b', '小明', '豐盛')).toBe(true);
+    expect(nameTaken(db, 'a', '小明', '豐盛')).toBe(false);
+    decideOldName(db, oldNames(db, '2027-01-20')[0].id, true);
+    joinMember(db, 'b', { name: '小明', group: '豐盛' }, true, '2027-01-03T00:00:00.000Z');
+    expect(oldNames(db, '2027-01-20')).toMatchObject([{ from: '小明', decided: true }]);
+  });
+});
+
 describe('真實姓名', () => {
   it('問的那一次改成真名，不算六個月一次；之後照舊', () => {
     const db = setup();

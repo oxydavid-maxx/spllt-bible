@@ -243,10 +243,13 @@ export function nameChangeFrom(db: DatabaseSync, memberId: string, today: string
 /** 真實姓名: asked once of everybody (光佑 2026-12-25). Null until they have answered. */
 const nameConfirmed = (db: DatabaseSync, memberId: string): boolean => (db.prepare('SELECT name_confirmed_at AS at FROM quiz_members WHERE member_id = ?').get(memberId) as { at: string | null } | undefined)?.at != null;
 function confirmName(db: DatabaseSync, memberId: string, nowIso: string): void { saveMember(db, memberId, {}, nowIso); db.prepare('UPDATE quiz_members SET name_confirmed_at = COALESCE(name_confirmed_at, ?) WHERE member_id = ?').run(nowIso, memberId); }
-/** Another member of the same name in the same small group: the form cannot tell them apart. */
+/** Another member has, or had, this name in this small group: the form cannot tell them apart. */
 export function nameTaken(db: DatabaseSync, memberId: string, name: string, group: string | null): boolean {
   if (group === null || groupKey(group).startsWith('尚未加入')) return false;
-  const others = db.prepare('SELECT COALESCE(q.form_name, m.display_name) AS name, q.small_group AS grp FROM quiz_members q JOIN members m ON m.id = q.member_id WHERE q.member_id <> ? AND q.small_group IS NOT NULL AND (m.disabled_at IS NULL OR m.disabled_at = 0)').all(memberId) as Array<{ name: string; grp: string }>;
+  // Their earlier names too: a name counts from the first day, so whoever took it over would take the scores with it.
+  const others = db.prepare(`SELECT COALESCE(q.form_name, m.display_name) AS name, q.small_group AS grp FROM quiz_members q JOIN members m ON m.id = q.member_id
+      WHERE q.member_id <> ? AND q.small_group IS NOT NULL AND (m.disabled_at IS NULL OR m.disabled_at = 0)
+    UNION ALL SELECT f.form_name, f.small_group FROM quiz_former_identities f JOIN members m ON m.id = f.member_id WHERE f.member_id <> ? AND (m.disabled_at IS NULL OR m.disabled_at = 0)`).all(memberId, memberId) as Array<{ name: string; grp: string }>;
   return others.some((other) => nameKey(other.name) === nameKey(name) && groupKey(other.grp) === groupKey(group));
 }
 /** 我的帳戶 → 「我的名字」「改」: the name on the form and in the app. Saving the same name again is no change. */

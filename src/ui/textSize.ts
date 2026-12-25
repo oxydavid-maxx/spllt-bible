@@ -17,8 +17,14 @@ const storage = (): { getItem(key: string): string | null; setItemAsync(key: str
 const read = (): TextSizeId => { try { const kept = storage()?.getItem(TEXT_SIZE_KEY); return TEXT_SIZES.find((size) => size.id === kept)?.id ?? 'normal'; } catch { return 'normal'; } };
 export const STARTED_SIZE = TEXT_SIZES.find((size) => size.id === read())!;
 
-/** Kept for the next start; the caller starts the app again (restartInNewLight). */
-export const keepTextSize = async (id: TextSizeId): Promise<void> => { try { await storage()?.setItemAsync(TEXT_SIZE_KEY, id); } catch { /* as before at the next start */ } };
+const SCRIPTURE_KEY = 'qingmu.textsize.scripture.v1';
+/** Kept for the next start; the caller starts the app again (restartInNewLight). The scripture's size waits until its reader is there. */
+export const keepTextSize = async (id: TextSizeId): Promise<void> => {
+  try { await storage()?.setItemAsync(SCRIPTURE_KEY, String(TEXT_SIZES.find((size) => size.id === id)!.scripture)); await storage()?.setItemAsync(TEXT_SIZE_KEY, id); } catch { /* as before at the next start */ }
+};
+/** The scripture's size chosen and not yet put on; `putOn` once it is. */
+export const waitingScripture = (): number | null => { try { const points = Number(storage()?.getItem(SCRIPTURE_KEY)); return points >= 12 && points <= 28 ? points : null; } catch { return null; } };
+export const putOn = (): void => { try { void storage()?.setItemAsync(SCRIPTURE_KEY, '').catch(() => undefined); } catch { /* put on once more next time */ } };
 
 const scale = STARTED_SIZE.app;
 /** A box that holds words grows with them, never smaller than drawn. */
