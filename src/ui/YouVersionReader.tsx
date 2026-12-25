@@ -25,6 +25,8 @@ import type { ResolutionStatus } from '../domain/chapterAudioContract';
 export interface ReaderOverlayControls {
   ready: boolean;
   openSettings(): void;
+  /** 字的大小 for the scripture: the reader's own setting, so 調整字體 shows the same one. */
+  setScriptureSize?(points: number): Promise<void>;
   openChapterPicker(): void;
   openVersionPicker(): void;
 }
@@ -274,7 +276,13 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
     openSettings: () => { if (ready) setOverlay('settings'); },
     openChapterPicker: () => { if (ready) setOverlay('chapter'); },
     openVersionPicker: () => { if (ready) setOverlay('version'); },
-  }), [ready]);
+    setScriptureSize: async (points) => {
+      if (!ready || !readerModule) return;
+      readerModule.setReaderSettings({ ...readerModule.getReaderSettings(), fontSize: points });
+      // The account's record is written behind this; the app starts again right after.
+      await new Promise((done) => { setTimeout(done, 500); });
+    },
+  }), [ready, readerModule]);
   const insetTop = canvasInsets?.top, insetBottom = canvasInsets?.bottom;
   // Settled when the reader opens: turning 動畫 off must not change the page's script, which would load the chapter again.
   const [falling] = useState(() => fullscreen && firstFall() && getLook().motion && firstOpenOf(taipeiDate()));

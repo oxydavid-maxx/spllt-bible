@@ -1,6 +1,6 @@
 import { notifyAuthExpired } from './authState';
 import { withClientHeaders } from './clientInfo';
-import { QUIZ_2027_HEADER, readGroupAnswering, readMemberAccess, readQuizDay, readQuizDays, readQuizFriends, readQuizLinkView, type QuizFriend, readQuizPointsMonth, type QuizYear, type QuizLinkView, type QuizPointsMonth, readQuizGroupMismatches, readQuizIdentitySetting, type GroupAnsweringView, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting } from '../domain/quiz';
+import { QUIZ_2027_HEADER, readOldNames, type OldNameRow, readGroupAnswering, readMemberAccess, readQuizDay, readQuizDays, readQuizFriends, readQuizLinkView, type QuizFriend, readQuizPointsMonth, type QuizYear, type QuizLinkView, type QuizPointsMonth, readQuizGroupMismatches, readQuizIdentitySetting, type GroupAnsweringView, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting } from '../domain/quiz';
 
 /**
  * 答題, the 加入 screen and the invitation code (光佑 2026-12-12): the app's side of server/quiz.ts. The app never
@@ -62,7 +62,7 @@ export function createQuizClient(options: QuizClientOptions) {
       const groups = Array.isArray(body?.groupOptions) ? body.groupOptions.filter((group): group is string => typeof group === 'string' && group.length > 0) : [];
       return groups.length > 0 ? groups : null;
     },
-    async join(name: string, group: string, inviteCode: string): Promise<MemberAccess> { return accessOf(await request('/api/me/join', { method: 'PUT', body: { name, group, inviteCode } })); },
+    async join(name: string, group: string, inviteCode: string): Promise<MemberAccess> { return accessOf(await request('/api/me/join', { method: 'PUT', body: { name, group, inviteCode, ownName: true } })); },
     async enterInviteCode(inviteCode: string): Promise<MemberAccess> { return accessOf(await request('/api/me/invite', { method: 'POST', body: { inviteCode } })); },
     /** 答題 2027: the day's form with my name and small group filled in, and my score once the form has it. */
     async getLink(date: string): Promise<QuizLinkView> { const view = readQuizLinkView(await request(`/api/quiz/link?date=${date}`, { timeoutMs: 10_000 })); if (!view) throw invalid(); return view; },
@@ -81,7 +81,10 @@ export function createQuizClient(options: QuizClientOptions) {
     /** Saves the small group alone; the name written on the form stays. */
     async saveGroup(group: string): Promise<QuizIdentitySetting> { return identity(await request('/api/me/quiz-identity', { method: 'PUT', body: { group } })); },
     /** 改名字 (2026-12-14): once in six months; too soon is QuizApiError NAME_CHANGE_TOO_SOON. */
-    async saveName(name: string): Promise<QuizIdentitySetting> { return identity(await request('/api/me/quiz-name', { method: 'PUT', body: { name } })); },
+    async saveName(name: string): Promise<QuizIdentitySetting> { return identity(await request('/api/me/quiz-name', { method: 'PUT', body: { name, ownName: true } })); },
+    /** 改過名字的人 (an administrator): the list, and one answered. */
+    async getOldNames(): Promise<OldNameRow[]> { return readOldNames(await request('/api/admin/old-names')); },
+    async decideOldName(id: string, same: boolean): Promise<OldNameRow[]> { return readOldNames(await request('/api/admin/old-names', { method: 'PUT', body: { id, same } })); },
   };
 }
 export type QuizClient = ReturnType<typeof createQuizClient>;

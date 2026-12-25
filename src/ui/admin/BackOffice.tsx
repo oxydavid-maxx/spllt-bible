@@ -9,6 +9,7 @@ import { createAdminUnlockGuard, createNativeAdminAuthenticator } from '../../se
 import { withClientHeaders } from '../../services/clientInfo';
 import { theme } from '../Theme';
 import { SettingRow } from '../SettingRows';
+import { OldNames } from './OldNames';
 
 /**
  * 後台規則與文件 (維護者 2026-10-17, mock 9): every back-office rule and document on one page, so nothing has to be
@@ -65,6 +66,8 @@ export function BackOfficePage() {
     <View style={styles.list}>
       {BACK_OFFICE_RULES.map(([key, value]) => <View key={key} style={styles.row}><Text style={styles.key}>{key}</Text><Text style={styles.value}>{value}</Text></View>)}
     </View>
+    <Text accessibilityRole="header" style={styles.section}>改過名字的人</Text>
+    <OldNames />
     <Text accessibilityRole="header" style={styles.section}>文件</Text>
     <View style={styles.list}>
       {state.status === 'loading' ? <Text style={styles.note}>載入中…</Text> : null}

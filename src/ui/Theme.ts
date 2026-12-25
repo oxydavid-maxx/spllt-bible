@@ -2,6 +2,7 @@
 // The app chrome behaves like the ruled margin of a printed reading-plan sheet:
 // quiet, dense, ruled. Scripture (official YouVersion renderer) is the page.
 // Contrast evidence: uiux-lane/analysis/contrast-report.txt (WCAG 2.2 AA).
+import './textSize';
 import { STARTED_NIGHT } from './look';
 import { MONTH_PALETTE, PAINTED_PALETTE, type MonthPalette } from './monthPalette';
 

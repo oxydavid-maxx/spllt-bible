@@ -4,6 +4,7 @@ import type { Congregation, GroupReading } from '../../services/devotionClient';
 import { monthCells } from './readingCalendarModel';
 import { monthName, monthSummary, myPrizeLine, prizeProgress, prizeRule, readersLevel } from './groupReadingModel';
 import { theme } from '../Theme';
+import { roomFor } from '../textSize';
 import { GROUP_NAME, whereSentence } from '../congregation/congregationCopy';
 import { SideSwitch } from '../congregation/SideSwitch';
 
@@ -164,7 +165,7 @@ const groupCardStyles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   slot: { width: '14.2857%', padding: 2 },
   weekday: { color: theme.colors.muted, fontSize: theme.type.micro.size, lineHeight: theme.type.micro.line, textAlign: 'center', paddingBottom: 2 },
-  cell: { height: 46, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  cell: { height: roomFor(46), borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   cellFuture: { backgroundColor: theme.colors.surfaceMuted },
   futureText: { color: theme.colors.muted, fontSize: theme.type.micro.size, fontWeight: '600' },
   cellToday: { borderWidth: 2, borderColor: theme.colors.accent },

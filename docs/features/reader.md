@@ -82,6 +82,13 @@
 - 舊裝置上如果存的是已下架版本（1392、312、110、3034），讀取時會自動換成目前的預設版本並補寫回一次（`readerPreferences.ts` 的 `normalize(..., migrateRemovedVersion=true)`、`RETIRED_BIBLE_VERSION_IDS`）。
 - 讀取或儲存偏好失敗時，畫面用 Alert 提示「暫時無法載入閱讀設定，已先使用預設值」或「閱讀設定尚未保存，請重試」，並提供「重試載入/重試儲存」（`app/(tabs)/reader.tsx`）。
 
+### 字的大小 (光佑 2026-12-25，`src/ui/textSize.ts`、`LookPage.tsx`)
+
+- 入口：更多閱讀工具 → 字的大小，在「外觀」那一頁最上面。五級：小、標準、大、特大、最大。沒改過是標準，跟以前一樣。
+- 整個 App 和經文一起變：App 的字是標準的 0.94、1、1.12、1.25、1.4 倍，經文是 14、16、20、24、28。選好 App 重新打開一下。只存在這支手機。
+- 做法：App 一打開就讀這個選擇 (Theme.ts 最先載入 textSize.ts)，之後每一份 `StyleSheet.create` 的字級和行高都乘上去；裝字的格子用 `roomFor()` 跟著長高。樣式直接寫在畫面裡的字不會變，所以新的字級一律寫在 `StyleSheet.create`。
+- 經文的字另存在讀經設定，所以「調整字體」還是可以單獨微調；它的上限從 20 改成 28 (SDK patch)。
+
 ### 字體與行距設定（`src/ui/useReaderPreferencesBinding.ts`、SDK patch）
 
 - 入口：更多閱讀工具 → 調整字體，開啟 YouVersion 官方的字體大小/字型/行距設定面板（`BibleReaderSettingsSheet`）。

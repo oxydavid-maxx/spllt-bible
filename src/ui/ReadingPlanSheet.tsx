@@ -15,6 +15,7 @@ import { formatReadingDateLabel, formatReadingDateWithWeekday } from './ReadingD
 import { SheetBackdrop } from './SheetBackdrop';
 import { createSheetDrag, SHEET_CLOSE_MS } from './sheet/sheetDrag';
 import { theme } from './Theme';
+import { roomFor } from './textSize';
 
 interface Props {
   visible: boolean;
@@ -213,7 +214,7 @@ const styles = StyleSheet.create({
   subtitle: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, paddingHorizontal: theme.spacing.md, paddingBottom: 13 },
   tabs: { flexDirection: 'row', marginHorizontal: theme.spacing.md, marginBottom: theme.spacing.sm, padding: 3, borderRadius: 12, borderWidth: 1, borderColor: theme.colors.border }, tab: { flex: 1, minHeight: 29, borderRadius: 9, alignItems: 'center', justifyContent: 'center' }, tabOn: { backgroundColor: theme.colors.primarySoft }, tabText: { color: theme.colors.muted, fontSize: 15, fontWeight: '700' }, tabTextOn: { color: theme.colors.primaryText, fontWeight: '800' },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingVertical: 9 }, legendText: { color: theme.colors.muted, fontSize: 14, marginRight: 9 }, swatch: { width: 14, height: 14, borderRadius: 4, backgroundColor: theme.colors.primarySoft }, allDone: { color: theme.colors.muted, fontSize: 16, textAlign: 'center', padding: theme.spacing.xl }, read: { color: theme.colors.primaryText, fontWeight: '800' }, missing: { color: theme.colors.muted, fontSize: 15, fontWeight: '600' },
-  score: { width: 34, height: 30, borderRadius: 8, borderWidth: 1.6, borderColor: theme.colors.borderStrong, alignItems: 'center', justifyContent: 'center' }, scoreDone: { backgroundColor: theme.colors.primarySoft, borderColor: theme.colors.primarySoft }, scoreText: { color: theme.colors.ink, fontSize: 16, fontWeight: '800' }, noScore: { width: 34 },
+  score: { width: roomFor(34), height: roomFor(30), borderRadius: 8, borderWidth: 1.6, borderColor: theme.colors.borderStrong, alignItems: 'center', justifyContent: 'center' }, scoreDone: { backgroundColor: theme.colors.primarySoft, borderColor: theme.colors.primarySoft }, scoreText: { color: theme.colors.ink, fontSize: 16, fontWeight: '800' }, noScore: { width: 34 },
   notice: { color: theme.colors.muted, fontSize: theme.type.caption.size, paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.xs },
   list: { minHeight: 0 },
   // A heading that sticks gives its own style to a wrapper (ScrollViewStickyHeader.js), so the words keep theirs inside.

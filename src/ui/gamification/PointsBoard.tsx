@@ -6,6 +6,7 @@ import type { QuizClient } from '../../services/quizClient';
 import { subscribeAppActive } from '../../services/appVisibility';
 import { Segments } from '../Segments';
 import { theme } from '../Theme';
+import { roomFor } from '../textSize';
 import { BranchArt, ForestArt, TreeArt } from '../watercolor/Watercolor';
 import { boardCells, boardNumbers, fruitSizes, shiftBoardMonth, shortNumber, type BoardWho } from './pointsBoardModel';
 import { ClimbChart, MonthChart } from './ScoreCharts';
@@ -138,9 +139,9 @@ const styles = StyleSheet.create({
   title: { flexShrink: 1, color: theme.colors.primaryText, fontSize: 18, fontWeight: '800' }, link: { minHeight: 32, justifyContent: 'center' }, linkText: { color: theme.colors.primaryText, fontSize: 15, fontWeight: '800' },
   steps: { flexDirection: 'row', gap: theme.spacing.sm }, step: { width: 38, height: 34, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }, arrow: { marginTop: 9 }, stepOff: { opacity: 0.35 },
   weeks: { gap: 4, marginTop: 3 }, week: { flexDirection: 'row', gap: 4 }, weekday: { flex: 1, textAlign: 'center', color: theme.colors.muted, fontSize: 12 }, blank: { flex: 1 },
-  cell: { flex: 1, height: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 1.6, borderColor: 'transparent' },
+  cell: { flex: 1, height: roomFor(38), borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 1.6, borderColor: 'transparent' },
   done: { backgroundColor: theme.colors.primarySoft }, open: { backgroundColor: theme.colors.surface, borderColor: theme.colors.borderStrong }, idle: { backgroundColor: theme.colors.surfaceMuted }, today: { position: 'absolute', top: -4, right: -4, bottom: -4, left: -4, borderRadius: 12, borderColor: theme.colors.ink, borderWidth: 2.5 },
-  day: { color: theme.colors.muted, fontSize: 10, lineHeight: 12 }, mark: { color: theme.colors.ink, fontSize: 15, lineHeight: 19, fontWeight: '800' }, noMark: { height: 19 },
+  day: { color: theme.colors.muted, fontSize: 10, lineHeight: 12 }, mark: { color: theme.colors.ink, fontSize: 15, lineHeight: 19, fontWeight: '800' }, noMark: { height: roomFor(19) },
   legend: { color: theme.colors.muted, fontSize: 13, lineHeight: 21, paddingTop: 3, paddingBottom: 2 }, keyText: { paddingTop: 0, paddingBottom: 0 },
   art: { marginTop: 4 },
   keys: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 3 }, keyDone: { width: 13, height: 13, borderRadius: 4, backgroundColor: theme.colors.primarySoft }, keyOpen: { width: 13, height: 13, borderRadius: 4, marginLeft: 9, borderWidth: 1.4, borderColor: theme.colors.borderStrong },

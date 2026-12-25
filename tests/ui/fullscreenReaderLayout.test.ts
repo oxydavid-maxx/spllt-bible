@@ -632,7 +632,7 @@ describe('fullscreen reader layout and chrome', () => {
     act(() => { chrome.showTools(); chrome.openMore(); });
     act(() => { button('外觀，跟著月份').props.onPress(); });
     expect(button('跟著月份').props.accessibilityState).toEqual({ checked: true });
-    expect(all('Pressable').filter(node => node.props.accessibilityRole === 'radio')).toHaveLength(18);
+    expect(all('Pressable').filter(node => node.props.accessibilityRole === 'radio')).toHaveLength(23);
     act(() => { button('梅花').props.onPress(); });
     expect(getLook()).toEqual({ background: 2, motion: true, night: 'auto' });
     expect(button('梅花').props.accessibilityState).toEqual({ checked: true });

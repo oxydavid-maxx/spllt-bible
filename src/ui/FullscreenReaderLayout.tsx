@@ -16,6 +16,8 @@ import { formatChapterTitleZhTw, formatReferenceZhTw } from '../domain/scripture
 import { theme } from './Theme';
 import { STARTED_MONTH } from './monthPalette';
 import { sceneMonth, STARTED_NIGHT, useLook } from './look';
+import { ShareSheet } from './ShareApp';
+import { roomFor, STARTED_SIZE } from './textSize';
 import { LookPage, lookName } from './LookPage';
 import { nightSky, sceneOf } from './watercolor/monthScene';
 import { formatReadingDateHeader, formatReadingDateLabel } from './ReadingDateNavigator';
@@ -233,6 +235,7 @@ export interface FullscreenReaderLayoutProps {
 export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerActive = chrome.focused, selectionSource = 'ASSIGNED', activeReferenceIndex = 0, restDay, chapterUsfm, versionId, references, onSelectReference, selectedDate, previousDate, nextDate, onSelectDate, onOpenReadingPlan, completed = false, completionDisabled = false, completionPending = false, completionFailed = false, completionLabel, completionFeedback, onComplete, onUndo, noPlanMessage, statusMessage, canOpenYouVersion = false, onOpenYouVersion, versionOptions, onSelectVersion, metadata, accountEntry, loginGate, updateBanner, topNotice, narrationSpeed = 1, onSelectNarrationSpeed, devotion, quiz, readReferences }: FullscreenReaderLayoutProps) {
   const insets = chrome.settledInsets;
   const { width: windowWidth, fontScale } = useWindowDimensions();
+  const [sharing, setSharing] = useState(false);
   const [versionPageOpen, setVersionPageOpen] = useState(false), [lookPageOpen, setLookPageOpen] = useState(false);
   const look = useLook(), scene = sceneMonth(look, STARTED_MONTH);
   const audioControlRef = useRef<ChapterAudioControlsHandle | null>(null);
@@ -459,15 +462,18 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
         </Pressable>
       </View> : null}
       {feedback}
+      {sharing ? <ShareSheet onClose={() => setSharing(false)} /> : null}
       <PanelModal transparent animationType="fade" visible={chrome.moreOpen} onRequestClose={backInMore}>
         {chrome.moreOpen && <SheetBackdrop label="關閉更多閱讀工具" onPress={backInMore} style={styles.scrim}><View style={styles.sheetHost}><SafeAreaView style={styles.sheet} edges={['top', 'bottom', 'left', 'right']} accessibilityViewIsModal>
-          {versionPageOpen && curatedVersions ? <CuratedVersionChoices options={versionOptions} versionId={versionId} onSelect={onSelectVersion} onBack={() => setVersionPageOpen(false)} onClose={closeVersionPage} /> : lookPageOpen ? <LookPage onBack={() => setLookPageOpen(false)} onClose={chrome.closeMore} /> : <>
+          {versionPageOpen && curatedVersions ? <CuratedVersionChoices options={versionOptions} versionId={versionId} onSelect={onSelectVersion} onBack={() => setVersionPageOpen(false)} onClose={closeVersionPage} /> : lookPageOpen ? <LookPage onBack={() => setLookPageOpen(false)} onClose={chrome.closeMore} onScriptureSize={controls.setScriptureSize} /> : <>
           <View style={styles.sheetHeader}><Text accessibilityRole="header" style={styles.heading}>更多閱讀工具</Text><Pressable accessibilityRole="button" accessibilityLabel="關閉" onPress={chrome.closeMore} style={styles.iconButton}><Text style={styles.close}>關閉</Text></Pressable></View>
           <ScrollView style={styles.menuScroller} contentContainerStyle={styles.menuContent}>
             <MenuButton label="選擇譯本" disabled={!curatedVersions && !controls.ready} onPress={() => curatedVersions ? setVersionPageOpen(true) : openOfficial(controls.openVersionPicker)} />
             <MenuButton label="調整字體" disabled={!controls.ready} onPress={() => openOfficial(controls.openSettings)} />
+            <MenuButton label="字的大小" value={STARTED_SIZE.name} onPress={() => setLookPageOpen(true)} />
             <MenuButton label="外觀" value={lookName(look)} onPress={() => setLookPageOpen(true)} />
             <MenuButton label="選擇其他章節" disabled={!controls.ready} onPress={() => openOfficial(controls.openChapterPicker)} />
+            <MenuButton label="分享給朋友" onPress={() => { chrome.closeMore(); setSharing(true); }} />
             <MenuButton label="在 YouVersion 開啟此章" disabled={!canOpenYouVersion || !onOpenYouVersion} onPress={openYouVersion} />
             <ChapterAudioAutoplayToggle active={chrome.focused} />
             {devotion ? <SettingSwitchRow
@@ -608,7 +614,7 @@ const styles = StyleSheet.create({
   chipsScroller: { flexGrow: 0, flexShrink: 1, minWidth: 0 }, chipsGap: { flex: 1 },
   chipsContent: { alignItems: 'center', gap: 4 },
   chipTouch: { minHeight: CHIPS_ROW - 6, justifyContent: 'center' },
-  chip: { height: 33, justifyContent: 'center', paddingHorizontal: 7, borderRadius: 17, borderWidth: theme.control.hairline, borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
+  chip: { height: roomFor(33), justifyContent: 'center', paddingHorizontal: 7, borderRadius: 17, borderWidth: theme.control.hairline, borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
   chipSelected: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primarySoft },
   quizChip: {},
   chipDone: { borderColor: 'transparent', backgroundColor: `${theme.colors.primarySoft}70` }, chipCalls: { borderColor: theme.colors.primary, borderWidth: 1.8 },

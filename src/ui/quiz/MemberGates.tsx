@@ -2,6 +2,7 @@ import { CongregationGate } from '../congregation/CongregationGate';
 import { readingOnly } from '../../domain/quiz';
 import { InviteSheet } from './InviteSheet';
 import { JoinGate } from './JoinGate';
+import { OwnNameGate } from './NameSetting';
 import { useMemberAccess } from './accessStore';
 
 /**
@@ -17,5 +18,5 @@ export function MemberGates() {
   if (status === 'idle' || status === 'loading' || status === 'unreadable') return null;
   if (access.joinState === 'pending') return <JoinGate />;
   if (readingOnly(access)) return <InviteSheet />;
-  return <CongregationGate />;
+  return <><CongregationGate /><OwnNameGate /></>;
 }
