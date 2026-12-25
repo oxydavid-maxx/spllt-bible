@@ -7,7 +7,7 @@ import type { YouVersionReaderUiModule } from '../services/youVersionAdapter';
 import { theme } from './Theme';
 import { taipeiDate } from '../domain/gamificationV1';
 import { STARTED_MONTH } from './monthPalette';
-import { sceneMonth, useLook } from './look';
+import { getLook, sceneMonth, useLook } from './look';
 import { firstFall, monthSceneScript } from './watercolor/monthScene';
 import { formatReferenceListZhTw, formatReferenceZhTw } from '../domain/scriptureReference';
 import { buildYouVersionReaderConfig, resolveReaderContentApiHost } from './youVersionReaderConfig';
@@ -275,8 +275,9 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
     openVersionPicker: () => { if (ready) setOverlay('version'); },
   }), [ready]);
   const insetTop = canvasInsets?.top, insetBottom = canvasInsets?.bottom;
-  const [first] = useState(() => fullscreen && firstFall()), [today] = useState(() => taipeiDate());
-  const look = useLook(), scene = sceneMonth(look, STARTED_MONTH), falling = first && look.motion;
+  // Settled when the reader opens: turning 動畫 off must not change the page's script, which would load the chapter again.
+  const [falling] = useState(() => fullscreen && firstFall() && getLook().motion), [today] = useState(() => taipeiDate());
+  const scene = sceneMonth(useLook(), STARTED_MONTH);
   const readerDom = useMemo(() => ({
     injectedJavaScript: buildReaderDomBridge(fullscreen, hasVersionMetadata, insetTop === undefined || insetBottom === undefined ? undefined : { top: insetTop, bottom: insetBottom }) + (fullscreen && scene ? monthSceneScript(scene, insetTop ?? 0, falling, today) : ''),
     onMessage: (event: { nativeEvent: { data: string } }) => {
@@ -362,7 +363,8 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
         {safeIndex < references.length - 1 && <Pressable accessibilityRole="button" accessibilityLabel="下一段指定經文" onPress={() => setActiveReferenceIndex(safeIndex + 1)} style={styles.nextButton}><Text style={styles.nextButtonText}>下一段 ›</Text></Pressable>}
       </View>}
         <View style={fullscreen ? styles.fullscreen : styles.passage}>
-          <BibleReader key={book === undefined && chapter === undefined ? `${date}-${references[safeIndex]}-${versionId}` : 'controlled-reader'} dom={readerDom} book={book} chapter={chapter} defaultBook={selectedConfig.book} defaultChapter={selectedConfig.chapter} versionId={versionId ?? undefined} defaultVersionId={versionId ?? undefined} onBookChange={onBookChange ? async (nextBook) => { cancelAutoplay(); onBookChange(nextBook); } : undefined} onChapterChange={onChapterChange ? async (nextChapter) => { cancelAutoplay(); onChapterChange(nextChapter); } : undefined} onVersionChange={onVersionChange ? async (nextVersionId) => { cancelAutoplay(); onVersionChange(nextVersionId); } : undefined} onVersionPickerPress={onVersionPickerPress ? async () => { cancelAutoplay(); onVersionPickerPress(); } : undefined} onFootnotePress={async (data) => { setFootnote({ verseNum: data.verseNum, notes: data.notes, reference: data.reference }); }} onVerseSelect={onVerseSelectionChange ? async (selection) => { onVerseSelectionChange(selection.verses.length > 0); } : undefined} clearSelectionSignal={clearVerseSelectionSignal} retrySignal={retrySignal} onCopy={(data) => { void copyVerses(data); }} showToolbar={!fullscreen} theme="light" passageRange={sdkPassageRange} passageAudioNotice={passageAudioNotice} playingVerse={narratedVerse} followNarration={fullscreen && followNarration} followRequest={followRequest} reduceMotion={reduceMotion} />
+          {/* A new picture is a new page script, and a page that loads again starts from the props it was first given: mounted anew, it opens on today's chapter as it is now. */}
+          <BibleReader key={book === undefined && chapter === undefined ? `${date}-${references[safeIndex]}-${versionId}` : `controlled-reader-${scene ?? 'plain'}`} dom={readerDom} book={book} chapter={chapter} defaultBook={selectedConfig.book} defaultChapter={selectedConfig.chapter} versionId={versionId ?? undefined} defaultVersionId={versionId ?? undefined} onBookChange={onBookChange ? async (nextBook) => { cancelAutoplay(); onBookChange(nextBook); } : undefined} onChapterChange={onChapterChange ? async (nextChapter) => { cancelAutoplay(); onChapterChange(nextChapter); } : undefined} onVersionChange={onVersionChange ? async (nextVersionId) => { cancelAutoplay(); onVersionChange(nextVersionId); } : undefined} onVersionPickerPress={onVersionPickerPress ? async () => { cancelAutoplay(); onVersionPickerPress(); } : undefined} onFootnotePress={async (data) => { setFootnote({ verseNum: data.verseNum, notes: data.notes, reference: data.reference }); }} onVerseSelect={onVerseSelectionChange ? async (selection) => { onVerseSelectionChange(selection.verses.length > 0); } : undefined} clearSelectionSignal={clearVerseSelectionSignal} retrySignal={retrySignal} onCopy={(data) => { void copyVerses(data); }} showToolbar={!fullscreen} theme="light" passageRange={sdkPassageRange} passageAudioNotice={passageAudioNotice} playingVerse={narratedVerse} followNarration={fullscreen && followNarration} followRequest={followRequest} reduceMotion={reduceMotion} />
         </View>
       {!fullscreen && <Text style={styles.attribution} numberOfLines={2}>{attributionMode === 'compact'
         ? `${contentMetadata?.translationName ?? `YouVersion ${versionId}`}／${contentMetadata?.publisher ?? '官方內容'}`

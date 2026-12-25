@@ -246,12 +246,14 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
   }, [chrome.focused]);
   // A new chapter starts away from its end (the reader reports the end again once its text is laid
   // out), and a verse selected in the old chapter no longer applies, so its sheet closes.
-  // A new chapter is read from its start, following the narration again.
+  // A new chapter is read from its start, following the narration again. So is this one after its picture changed.
   useEffect(() => {
     handleCanvasEdge({ atEnd: false });
     handleReadAlongChapter();
     if (verseSelected.current) clearVerseSelection();
-  }, [chapterUsfm, handleCanvasEdge, clearVerseSelection, handleReadAlongChapter]);
+  }, [chapterUsfm, scene, handleCanvasEdge, clearVerseSelection, handleReadAlongChapter]);
+  // The system's back and a tap outside: out of a page of the ⋯ sheet first, then out of the sheet.
+  const backInMore = versionPageOpen ? () => setVersionPageOpen(false) : lookPageOpen ? () => setLookPageOpen(false) : chrome.closeMore;
   const closeVersionPage = () => { setVersionPageOpen(false); chrome.closeMore(); };
   const openOfficial = (open: () => void) => { chrome.closeMore(); open(); };
   const openYouVersion = () => {
@@ -456,8 +458,8 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
         </Pressable>
       </View> : null}
       {feedback}
-      <Modal transparent animationType="fade" visible={chrome.moreOpen} onRequestClose={versionPageOpen ? () => setVersionPageOpen(false) : chrome.closeMore}>
-        {chrome.moreOpen && <SheetBackdrop label="關閉更多閱讀工具" onPress={versionPageOpen ? () => setVersionPageOpen(false) : lookPageOpen ? () => setLookPageOpen(false) : chrome.closeMore} style={styles.scrim}><View style={styles.sheetHost}><SafeAreaView style={styles.sheet} edges={['top', 'bottom', 'left', 'right']} accessibilityViewIsModal>
+      <Modal transparent animationType="fade" visible={chrome.moreOpen} onRequestClose={backInMore}>
+        {chrome.moreOpen && <SheetBackdrop label="關閉更多閱讀工具" onPress={backInMore} style={styles.scrim}><View style={styles.sheetHost}><SafeAreaView style={styles.sheet} edges={['top', 'bottom', 'left', 'right']} accessibilityViewIsModal>
           {versionPageOpen && curatedVersions ? <CuratedVersionChoices options={versionOptions} versionId={versionId} onSelect={onSelectVersion} onBack={() => setVersionPageOpen(false)} onClose={closeVersionPage} /> : lookPageOpen ? <LookPage onBack={() => setLookPageOpen(false)} onClose={chrome.closeMore} /> : <>
           <View style={styles.sheetHeader}><Text accessibilityRole="header" style={styles.heading}>更多閱讀工具</Text><Pressable accessibilityRole="button" accessibilityLabel="關閉" onPress={chrome.closeMore} style={styles.iconButton}><Text style={styles.close}>關閉</Text></Pressable></View>
           <ScrollView style={styles.menuScroller} contentContainerStyle={styles.menuContent}>

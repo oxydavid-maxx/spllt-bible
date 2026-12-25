@@ -640,6 +640,11 @@ describe('fullscreen reader layout and chrome', () => {
     expect(getLook().motion).toBe(false);
     act(() => { button('返回更多閱讀工具').props.onPress(); });
     expect(button('外觀，梅花')).toBeDefined();
+    act(() => { button('外觀，梅花').props.onPress(); });
+    act(() => { all('Modal')[0].props.onRequestClose(); });
+    expect([chrome.moreOpen, button('外觀，梅花') !== undefined]).toEqual([true, true]);
+    act(() => { all('Modal')[0].props.onRequestClose(); });
+    expect(chrome.moreOpen).toBe(false);
     act(() => { setLook(DEFAULT_LOOK); });
   });
   it('keeps YouVersion, account, versions, reading settings, and speed in More', async () => {
