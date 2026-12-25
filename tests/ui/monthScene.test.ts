@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { FALL_MS, MONTH_SCENES, MOTES, monthSceneScript } from '../../src/ui/watercolor/monthScene';
+import { contrast, FALL_MS, MONTH_SCENES, MOTES, monthSceneScript, sceneStrokes, TOP } from '../../src/ui/watercolor/monthScene';
 
 it('has a scene of its own for each of the twelve months, small enough to hand to the page', () => {
   const scripts = MONTH_SCENES.map((_, index) => monthSceneScript(index + 1, 99, true));
@@ -16,4 +16,8 @@ it('costs the processor little: place and opacity only, once, never while narrat
   expect(script).toContain('@media (prefers-reduced-motion:reduce){#qingmu-scene>b{display:none}}');
   expect([MOTES <= 16, (MOTES - 1) * 330 + 7000 <= FALL_MS]).toEqual([true, true]);
   expect(monthSceneScript(2, 99, false)).toContain('if (!false) return;');
+});
+it('keeps the verse numbers readable over every stroke of every month', () => {
+  const worst = MONTH_SCENES.map((scene) => Math.min(...sceneStrokes(TOP, scene, 1).map((stroke) => contrast(stroke.fill, stroke.opacity, scene.sky))));
+  expect(worst.filter((value) => value < 5.3)).toEqual([]);
 });
