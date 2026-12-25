@@ -28,7 +28,6 @@ function taipeiDay(offset) { return Utilities.formatDate(new Date(Date.now() + o
 function syncQuizRecent() {
   const now = new Date(), minute = now.getMinutes();
   if (Number(Utilities.formatDate(now, 'Asia/Taipei', 'H')) < 6) return;
-  if (minute === 30) syncQuizStats();
   const from = minute === 0 ? taipeiDay(-7) : minute % 5 === 0 ? taipeiDay(-1) : taipeiDay(0);
   // 新的表單每 10 分鐘找一次；中間用上次找到的清單。
   const cache = CacheService.getScriptCache(), kept = minute % 10 === 0 ? null : cache.get('quizForms');
@@ -131,40 +130,4 @@ function sendQuizForm(entry, complete) {
     if (result.getResponseCode() === 200) store.setProperty(key, String(latest ? latest + 1 : 1));
     console.log(`${entry.date} ${rows.length} answers ${result.getResponseCode()} ${result.getContentText().slice(0, 120)}`);
   } catch (error) { console.log(`FAILED ${entry.date} ${entry.title}: ${error}`); }
-}
-
-/**
- * 「答題統計」試算表 (光佑 2026-12-24)：給小組長看，每人一列，照小組排。只用 LINE 答的人也在裡面。
- * 第一次執行 setupQuizStats()：建一份只有光佑看得到的試算表；要給誰看由光佑自己分享「檢視者」。
- * 之後早上 6 點到半夜每小時的 30 分整頁重寫一次。沒有設定過就什麼都不做。
- */
-const QUIZ_STATS_KEY = 'QUIZ_STATS_SHEET';
-const QUIZ_STATS_ENDPOINT = 'https://api.luminexhealthbiohack.com/api/integrations/quiz-stats';
-const QUIZ_STATS_HEADERS = ['小組', '名字', '答了幾天', '答題積分'];
-
-function setupQuizStats() {
-  const store = PropertiesService.getScriptProperties();
-  if (!store.getProperty(QUIZ_STATS_KEY)) store.setProperty(QUIZ_STATS_KEY, SpreadsheetApp.create('答題統計').getId());
-  syncQuizStats();
-}
-/** 表單上的「青少」和三個 [青年] 小組，App 裡都是青年部；跟 src/domain/quiz.ts 的 groupLabel 一樣。 */
-function quizGroupLabel(group) { return /^(\[青年\]|青少|青年部)/.test(String(group).replace(/\s+/g, '')) ? '青年部' : group; }
-function syncQuizStats() {
-  try {
-    const id = PropertiesService.getScriptProperties().getProperty(QUIZ_STATS_KEY);
-    if (!id) return;
-    const result = UrlFetchApp.fetch(QUIZ_STATS_ENDPOINT, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: `Bearer ${identityToken()}` }, payload: '{}' });
-    // 後端沒回好就留著上一次的內容，不清空。
-    if (result.getResponseCode() !== 200) { console.log(`STATS ${result.getResponseCode()}`); return; }
-    const { today, rows } = JSON.parse(result.getContentText());
-    const sheet = SpreadsheetApp.openById(id).getSheets()[0], values = rows.map((row) => [quizGroupLabel(row.group), row.name, row.days, row.points]);
-    if (sheet.getMaxRows() < values.length + 2) sheet.insertRowsAfter(sheet.getMaxRows(), values.length + 2 - sheet.getMaxRows());
-    sheet.clearContents();
-    sheet.getRange(1, 1).setValue(`${today.slice(0, 4)} 年，更新到 ${today}。這一頁每小時自動重寫，在這裡改的內容會被蓋掉。`);
-    sheet.getRange(2, 1, 1, 4).setValues([QUIZ_STATS_HEADERS]).setFontWeight('bold');
-    sheet.setFrozenRows(2);
-    // 名字是別人在表單上打的字：當文字放，開頭是「=」也不會變成公式。
-    if (values.length) { sheet.getRange(3, 1, values.length, 2).setNumberFormat('@'); sheet.getRange(3, 1, values.length, 4).setValues(values); }
-    console.log(`STATS ${values.length} rows`);
-  } catch (error) { console.log(`STATS FAILED: ${error}`); }
 }

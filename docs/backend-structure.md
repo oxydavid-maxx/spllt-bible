@@ -176,7 +176,7 @@
 |---|---|---|
 | `tools/rewards/reward-sheet.gs` → `POST /api/integrations/reward-sheet` | `routes.ts` → 同步專用 key 或指定 Google 身分/audience 檢查 → `rewardSheet.ts` 交易套用獎品/兌換、分配標籤、`sheetAdmins.ts` 處理管理勾選 | 回傳各邊姓名標籤、拒絕列、舊獎品與 `rewardSheetStats.ts` 統計；腳本寫回試算表。App 從獎品/目標/領取紀錄/個人積分 API 讀 SQLite 投影 |
 | 表單同步腳本 → `POST /api/integrations/form-registrations` | 相同整合授權邊界 → `eventRegistrations.ts` 姓名/日期匹配、替換昨天起的資料 | 寫會員報名與日期總數；`GET /api/me/event-registrations?date=...` 只回本人狀態、總數、好友姓名 |
-| 答題同步腳本 → `POST /api/integrations/quiz-form`、`quiz-stats` | 相同整合授權邊界 → `quizResponses.ts` | 寫表單和回覆；會員讀 `GET /api/quiz/link`、`/api/quiz/points`，回到 App 時 `POST /api/quiz/link` 叫腳本重讀那一天 |
+| 答題同步腳本 → `POST /api/integrations/quiz-form` | 相同整合授權邊界 → `quizResponses.ts` | 寫表單和回覆；會員讀 `GET /api/quiz/link`、`/api/quiz/points`，回到 App 時 `POST /api/quiz/link` 叫腳本重讀那一天 |
 
 一般管理者 session 不能替代整合授權。`form_sync_audience` 只釘選腳本 audience；不是會員管理名單。缺少一邊的獎品同步不覆寫那邊；未傳 admins 的舊腳本也不改管理權限。
 

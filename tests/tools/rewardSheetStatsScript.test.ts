@@ -6,12 +6,12 @@ import { createApiHandler } from '../../server/routes';
 
 const SCRIPT = readFileSync(new URL('../../tools/rewards/reward-sheet.gs', import.meta.url), 'utf8');
 const NOTE = '這一頁由程式每 15 分鐘自動更新，在這裡改的內容會被蓋掉。只有「管理者」的勾會留著：打勾的人在 App 裡就是管理者，取消就撤銷。';
-const HEADERS = ['名字', '每月讀經天數', '總積分', '可以換的分數', '最後一次讀經', '管理者', '手機', '版本', '最後打開'];
+const HEADERS = ['名字', '每月讀經天數', '總積分', '可以換的分數', '最後一次讀經', '管理者', '手機', '版本', '最後打開', '小組', '今年答題天數', '今年答題積分'];
 const OWNER_NOTE = '這位管理者由 App 後端的私人設定指定，在這裡取消不會撤銷。';
 const ADMIN = 6;
 const row = (name: string, extra: Record<string, unknown> = {}) => ({
   name, monthlyReadingDays: '9月20, 10月9', earnedTotal: 23, redeemableBalance: 15, lastReadingDate: '20261017 (六)',
-  admin: false, adminFromSettings: false, phone: 'Android', version: '0.5.35 · 更新 bff271', lastOpened: '20261021 (三)', ...extra,
+  admin: false, adminFromSettings: false, phone: 'Android', version: '0.5.35 · 更新 bff271', lastOpened: '20261021 (三)', group: '應許小組', quizDays: 2, quizPoints: 17, ...extra,
 });
 const stats = { youth: [row('測試青少')], main: [] };
 
@@ -101,19 +101,19 @@ describe('reward-sheet Apps Script reading statistics', () => {
     write(book, stats);
     const youth = sheets.get('青少讀經統計')!;
     const main = sheets.get('主堂讀經統計')!;
-    expect(youth.cells.slice(0, 3)).toEqual([[NOTE], HEADERS, ['測試青少', '9月20, 10月9', 23, 15, '20261017 (六)', false, 'Android', '0.5.35 · 更新 bff271', '20261021 (三)']]);
+    expect(youth.cells.slice(0, 3)).toEqual([[NOTE], HEADERS, ['測試青少', '9月20, 10月9', 23, 15, '20261017 (六)', false, 'Android', '0.5.35 · 更新 bff271', '20261021 (三)', '應許小組', 2, 17]]);
     expect(main.cells.slice(0, 2)).toEqual([[NOTE], HEADERS]);
     expect(youth.frozen).toBe(2);
     expect([...youth.checkboxes]).toEqual(['3,6']);
     write(book, { youth: Array(5).fill(stats.youth[0]), main: stats.youth });
     expect(youth.getLastRow()).toBe(7);
     expect(youth.getMaxRows()).toBeGreaterThanOrEqual(7);
-    // Include a stale cell outside the nine data columns.
-    youth.getRange(7, 10).setValue('過期資料');
+    // Include a stale cell outside the twelve data columns.
+    youth.getRange(7, 13).setValue('過期資料');
     write(book, { youth: [], main: [] });
     expect(youth.getLastRow()).toBe(2);
     expect(main.getLastRow()).toBe(2);
-    expect(youth.getRange(3, 1, 5, 10).getValues().flat().every((cell) => cell === '')).toBe(true);
+    expect(youth.getRange(3, 1, 5, 13).getValues().flat().every((cell) => cell === '')).toBe(true);
     // No empty checkbox is left on a row that no longer has a person.
     expect(youth.checkboxes.size).toBe(0);
   });
@@ -184,7 +184,7 @@ describe('the 管理者 checkbox survives the rewrite', () => {
     const old = (name: string) => ({ name, monthlyReadingDays: '10月1', earnedTotal: 1, redeemableBalance: 1, lastReadingDate: '' });
     write(book, { youth: [old('甲'), old('乙')], main: [] });
     const youth = sheets.get('青少讀經統計')!;
-    expect(youth.cells[2]).toEqual(['甲', '10月1', 1, 1, '', false, '', '', '']);
+    expect(youth.cells[2]).toEqual(['甲', '10月1', 1, 1, '', false, '', '', '', '', '', '']);
     youth.getRange(3, ADMIN).setValue(true);
     write(book, { youth: [old('甲'), old('乙')], main: [] });
     expect(column(youth, ADMIN)).toEqual([['甲', true], ['乙', false]]);
@@ -205,6 +205,16 @@ describe('the 管理者 checkbox survives the rewrite', () => {
     f.sync();
     expect(f.pushed[1].admins).toEqual([{ name: '甲', admin: false }, { name: '乙', admin: true }, { name: '丙', admin: true }]);
     expect(f.releases()).toBe(2);
+  });
+
+  it('lists who answers without the app last, with no box, and never sends them as an unchecked 管理者', () => {
+    const f = harness();
+    write(f.book, { youth: [], main: [row('王媽媽', { admin: true }), { name: '王媽媽', group: '應許小組', quizDays: 3, quizPoints: 27, formOnly: true }] });
+    const main = f.sheets.get('主堂讀經統計')!;
+    expect(main.cells[3]).toEqual(['王媽媽', '', '', '', '', '', '', '', '', '應許小組', 3, 27]);
+    expect([...main.checkboxes]).toEqual(['3,6']);
+    f.sync();
+    expect(f.pushed.at(-1)!.admins).toEqual([{ name: '王媽媽', admin: true }]);
   });
 
   it('keeps the sheet as it was when the backend refuses the push', () => {
@@ -231,7 +241,7 @@ describe('the script against a real isolated backend', () => {
       expect(response.status).toBe(200);
       f.state.reply = response.body;
       f.sync();
-      expect(f.sheets.get('青少讀經統計')?.cells[2]).toEqual(['測試會員', '9月0, 10月0', 0, 0, '', false, '', '', '']);
+      expect(f.sheets.get('青少讀經統計')?.cells[2]).toEqual(['測試會員', '9月0, 10月0', 0, 0, '', false, '', '', '', '', 0, 0]);
       expect(f.sheets.get('主堂讀經統計')?.getLastRow()).toBe(2);
       expect(f.releases()).toBe(2);
     } finally { database.close(); }
@@ -264,7 +274,7 @@ describe('the script against a real isolated backend', () => {
       const youth = f.sheets.get('青少讀經統計')!;
       const line = (name: string) => youth.cells.findIndex((cells) => cells?.[0] === name) + 1;
       const checked = (name: string) => youth.cells[line(name) - 1][ADMIN - 1];
-      expect(youth.cells[line('長輩') - 1]).toEqual(['長輩', '9月0, 10月0', 0, 0, '', false, 'Android', '0.5.35 · 更新 bff271', '20261021 (三)']);
+      expect(youth.cells[line('長輩') - 1]).toEqual(['長輩', '9月0, 10月0', 0, 0, '', false, 'Android', '0.5.35 · 更新 bff271', '20261021 (三)', '', 0, 0]);
       expect(checked('光佑')).toBe(true);
       expect(await isAdmin('fixture:a')).toBe(false);
 

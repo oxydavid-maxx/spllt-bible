@@ -422,12 +422,25 @@ function readingMonth(db: DatabaseSync, memberId: string, group: string | null, 
 }
 
 export interface QuizStatsRow { group: string; name: string; days: number; points: number }
-/** 答題統計 for the small-group leaders' sheet: everyone on the forms, with the app or without it, by small group. */
-export function quizStats(db: DatabaseSync, year: string, today: string): QuizStatsRow[] {
+/**
+ * 小組、答了幾天、答題積分 for the 讀經統計 pages (光佑 2026-12-25「加幾個欄位就可以是 superset」): one's own year, the same
+ * numbers as 積分 in the app, and everyone who answers on the forms without the app. Year to date.
+ */
+export function quizStats(db: DatabaseSync, today: string, members: ReadonlyArray<Me>): { members: QuizStatsRow[]; others: QuizStatsRow[] } {
+  const from = `${today.slice(0, 4)}-01-01`, held = new Set<string>();
+  const key = (name: string, group: string) => `${nameKey(name)}\n${groupKey(group)}`;
+  const own = members.map((me) => {
+    if (me.group) held.add(key(me.name, me.group));
+    for (const before of me.former ?? []) if (before.until >= from) held.add(key(before.name, before.group));
+    const days = answersOf(db, me, from, today);
+    return { group: me.group ? groupLabel(me.group) : '', name: me.name, days: days.length, points: days.reduce((all, day) => all + (day.score ?? 0), 0) };
+  });
   // Names and groups as last written; SQLite takes the bare columns from the row that holds MAX(answered_at).
-  return (db.prepare(`SELECT small_group AS grp, name, MAX(answered_at), COUNT(*) AS days, COALESCE(SUM(score), 0) AS points
-    FROM (${ANSWERS}) WHERE turn = 1 GROUP BY group_key, name_key ORDER BY group_key, points DESC, name`).all(`${year}-01-01`, today) as Array<{ grp: string; name: string; days: number; points: number }>)
-    .map((row) => ({ group: row.grp, name: row.name, days: Number(row.days), points: Number(row.points) }));
+  const others = (db.prepare(`SELECT small_group AS grp, name, MAX(answered_at), COUNT(*) AS days, COALESCE(SUM(score), 0) AS points
+    FROM (${ANSWERS}) WHERE turn = 1 GROUP BY group_key, name_key ORDER BY group_key, points DESC, name`).all(from, today) as Array<{ grp: string; name: string; days: number; points: number }>)
+    .filter((row) => !held.has(key(row.name, row.grp)))
+    .map((row) => ({ group: groupLabel(row.grp), name: row.name, days: Number(row.days), points: Number(row.points) }));
+  return { members: own, others };
 }
 
 /** Asks the owner's script to read one day's form now. One ask at a time per day, and at most one every ten seconds. */
