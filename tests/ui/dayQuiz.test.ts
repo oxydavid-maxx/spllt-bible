@@ -69,6 +69,16 @@ describe('the form inside the app (光佑 2026-12-24)', () => {
       expect([quiz.view?.status, quiz.view?.score]).toEqual(['open', null]);
     } finally { vi.useRealTimers(); }
   });
+  it('asks the server when those minutes are over, so an answer read late never opens an empty form', async () => {
+    vi.useFakeTimers();
+    try {
+      shared.client.getLink.mockResolvedValue(inside());
+      await show(); await act(async () => keepFreshScore('self', DAY, { score: 3, maxScore: 10 }));
+      shared.client.getLink.mockResolvedValue({ ...inside('answered'), score: 3 });
+      await act(async () => { await vi.advanceTimersByTimeAsync(FRESH_SCORE_MS + 1); });
+      expect([quiz.view?.status, quiz.view?.score]).toEqual(['answered', 3]);
+    } finally { vi.useRealTimers(); }
+  });
   it('finished by listening with the screen off: waits, and opens once the member is looking', async () => {
     shared.client.getLink.mockResolvedValue(inside()); shared.hidden = true;
     await show(); await act(async () => quiz.openAfterReading());

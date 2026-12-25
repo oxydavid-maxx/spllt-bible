@@ -74,7 +74,11 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
   const keep = useCallback((asked: QuizClient, link: QuizLinkView) => { if (mine(asked) && live.current.date === link.date) setKept({ client: asked, link }); }, [mine]);
   // `kept` holds what the server said; a score just read off Google's page, here or on another page of the app, is laid over it for `view`.
   const [, drawAgain] = useState(0);
-  useEffect(() => subscribeFreshScore(() => drawAgain((count) => count + 1)), []);
+  useEffect(() => subscribeFreshScore((overOn) => {
+    const draw = () => drawAgain((count) => count + 1), asked = live.current.client;
+    // Its time is up while the page is still open: the server has had minutes to read the answer, so ask before showing 答題 again.
+    if (asked && overOn === live.current.date) void asked.getLink(overOn).then((link) => keep(asked, link)).catch(() => undefined).finally(draw); else draw();
+  }), [keep]);
 
   // The form that is open over the app, and the next time to look for its answer.
   const away = useRef<{ client: QuizClient; date: string } | null>(null);
