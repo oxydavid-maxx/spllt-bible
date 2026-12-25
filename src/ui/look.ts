@@ -47,7 +47,10 @@ export const STARTED_LOOK: Look = read();
 export const STARTED_NIGHT: boolean = night(STARTED_LOOK, new Date());
 dressPhone(STARTED_NIGHT && STARTED_LOOK.night !== 'system');
 /** Loading a web page puts the phone's own light back on the app's window (PanelModal.tsx). */
-export const dressPhoneAgain = (): void => { dressPhone(false); dressPhone(true); };
+export const dressPhoneAgain = (): void => {
+  if (current.night === 'system') return; // the phone is dark by itself, and must stay free to say so
+  dressPhone(false); dressPhone(true);
+};
 /** True for the first opening of a day on this phone; kept here because the scripture's page keeps nothing of its own. */
 export function firstOpenOf(day: string): boolean {
   try {

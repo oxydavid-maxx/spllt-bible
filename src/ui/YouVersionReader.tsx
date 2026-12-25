@@ -278,9 +278,9 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
   const insetTop = canvasInsets?.top, insetBottom = canvasInsets?.bottom;
   // Settled when the reader opens: turning 動畫 off must not change the page's script, which would load the chapter again.
   const [falling] = useState(() => fullscreen && firstFall() && getLook().motion && firstOpenOf(taipeiDate()));
-  const scene = sceneMonth(useLook(), STARTED_MONTH);
+  const scene = sceneMonth(useLook(), STARTED_MONTH), [openedOn] = useState(scene);
   const readerDom = useMemo(() => ({
-    injectedJavaScript: buildReaderDomBridge(fullscreen, hasVersionMetadata, insetTop === undefined || insetBottom === undefined ? undefined : { top: insetTop, bottom: insetBottom }) + (fullscreen && scene ? monthSceneScript(scene, insetTop ?? 0, falling, STARTED_NIGHT) : ''),
+    injectedJavaScript: buildReaderDomBridge(fullscreen, hasVersionMetadata, insetTop === undefined || insetBottom === undefined ? undefined : { top: insetTop, bottom: insetBottom }) + (fullscreen && scene ? monthSceneScript(scene, insetTop ?? 0, falling && scene === openedOn, STARTED_NIGHT) : ''),
     onMessage: (event: { nativeEvent: { data: string } }) => {
       const data = event.nativeEvent.data;
       const readAlongMessage = readReadAlongMessage(data);
@@ -303,7 +303,7 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
         if (edge) onCanvasEdge?.(edge);
       }
     },
-  }), [fullscreen, scene, falling, hasVersionMetadata, insetTop, insetBottom, onCanvasReveal, onCanvasScroll, onCanvasEdge, onFollowRelease, onFollowPosition, overlayControls]);
+  }), [fullscreen, scene, falling, openedOn, hasVersionMetadata, insetTop, insetBottom, onCanvasReveal, onCanvasScroll, onCanvasEdge, onFollowRelease, onFollowPosition, overlayControls]);
   // Read-along: the verse narrated in the chapter on screen, reported so the screen knows whether there
   // is anything to return to (回到朗讀處), and the system's reduce-motion setting for the follow scroll.
   const narratedVerse = playingVerse && playingVerse.chapter === displayedChapter ? playingVerse.verse : null;
