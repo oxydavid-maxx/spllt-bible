@@ -8,6 +8,8 @@ import { createGamificationApiClient } from '../../services/gamificationApiClien
 import { isAppHidden, subscribeAppHidden } from '../../services/appVisibility';
 import { autoUpdateBlockers } from '../../services/autoUpdateGuard';
 import { readViewerCapabilities, useViewerCapabilities } from '../../services/viewerCapabilities';
+import { lightChanged } from '../look';
+import { RELOAD_SCREEN } from '../restartInNewLight';
 import { theme } from '../Theme';
 
 /**
@@ -16,8 +18,7 @@ import { theme } from '../Theme';
  * unless something is in use (src/services/autoUpdateGuard.ts). Replaces 2026-10-19's "never reload".
  */
 export const AUTO_APPLY_AWAY_MS = 30 * 60_000;
-// The app's own background behind the official reload screen, so the second of reloading looks like the app.
-const RELOAD_SCREEN = { backgroundColor: theme.colors.background, fade: true, spinner: { color: theme.colors.primaryText } };
+const REPAINT_AWAY_MS = 10 * 60_000;
 
 // A downloaded update (or a roll-back to the store build) is waiting for the next launch or a quiet return.
 let downloaded = false;
@@ -55,10 +56,13 @@ let deciding = false;
  * polling: it runs on the return itself.
  */
 async function applyOnReturn(awayMs: number): Promise<void> {
-  if (awayMs < AUTO_APPLY_AWAY_MS || !startupCheckStarted || deciding) return;
+  // Evening came while the app was away: it starts again in the dark (外觀, look.ts), under the same rules as an update.
+  // Not after a glance at another app: the scripture would go back to the top of its chapter.
+  const repaint = awayMs >= REPAINT_AWAY_MS && lightChanged();
+  if (deciding || (!repaint && (awayMs < AUTO_APPLY_AWAY_MS || !startupCheckStarted))) return;
   deciding = true;
   try {
-    if (!downloaded) { await checkOtaUpdateInBackground(); return; }
+    if (!downloaded && !repaint) { await checkOtaUpdateInBackground(); return; }
     // Narration playing, an unsaved input or an open panel: leave it for a later quiet return or the next launch.
     if ((await autoUpdateBlockers()).length > 0 || isAppHidden()) return;
     await Updates.reloadAsync({ reloadScreenOptions: RELOAD_SCREEN });

@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   choiceDetail: { color: theme.colors.muted, fontSize: 17, lineHeight: 24 },
   hint: { color: theme.colors.muted, fontSize: 15, lineHeight: 22 },
   error: { color: theme.colors.danger, fontSize: 16, lineHeight: 24 },
-  confirm: { minHeight: theme.control.cta, alignItems: 'center', justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
+  confirm: { minHeight: theme.control.cta, alignItems: 'center', justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.button, backgroundColor: theme.colors.primaryFill },
   confirmOff: { backgroundColor: theme.colors.border },
   confirmText: { color: theme.colors.white, fontSize: 18, lineHeight: 24, fontWeight: '800', textAlign: 'center' },
   confirmTextOff: { color: theme.colors.muted },

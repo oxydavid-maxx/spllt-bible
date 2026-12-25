@@ -2,6 +2,7 @@ import { memo, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { STARTED_NIGHT } from '../look';
 import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
 import { backgroundFor } from './backgrounds';
@@ -12,7 +13,7 @@ const Strokes = ({ strokes }: { strokes: Stroke[] }) => <>{strokes.map((stroke, 
 type Kind = 'branch' | 'tree' | 'forest';
 /** One small picture behind, one drawing over it. Still: nothing moves, so nothing is drawn again until a number changes. */
 const Painting = ({ kind, height, children }: { kind: Kind; height: number; children: ReactNode }) => <>
-  <Image source={backgroundFor(kind)} fadeDuration={0} resizeMode="cover" style={styles.sky} />
+  <Image source={backgroundFor(kind)} fadeDuration={0} resizeMode="cover" style={[styles.sky, STARTED_NIGHT && styles.skyAtNight]} />
   <View style={styles.sky}><Svg width="100%" height="100%" viewBox={`0 0 336 ${height}`}>{children}</Svg></View>
 </>;
 /** Tapped: the same drawing about twice as large, to slide sideways (光佑 2026-12-24「圖要可以點下去然後放大」). Drawn only while it is open. */
@@ -69,4 +70,4 @@ const styles = StyleSheet.create({
   large: { flex: 1, backgroundColor: theme.colors.background }, middle: { flex: 1, justifyContent: 'center' },
   words: { paddingHorizontal: 20, paddingTop: 16 }, word: { color: theme.colors.ink, fontSize: 17, lineHeight: 28 },
   close: { alignSelf: 'flex-end', minHeight: 48, minWidth: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }, closeText: { color: theme.colors.primaryText, fontSize: 17, fontWeight: '800' },
-  frame: { width: '100%', borderRadius: 12, overflow: 'hidden' }, sky: { position: 'absolute', width: '100%', height: '100%' } });
+  frame: { width: '100%', borderRadius: 12, overflow: 'hidden', ...(STARTED_NIGHT ? { backgroundColor: theme.colors.background } : null) }, sky: { position: 'absolute', width: '100%', height: '100%' }, skyAtNight: { opacity: 0.3 } });

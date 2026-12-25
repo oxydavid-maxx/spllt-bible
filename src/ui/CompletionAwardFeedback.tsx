@@ -62,5 +62,5 @@ const styles = StyleSheet.create({
   container: { position: 'absolute', top: 82, left: theme.spacing.lg, right: theme.spacing.lg, alignItems: 'center', zIndex: 20 },
   aboveAction: { top: 'auto', right: theme.spacing.sm, alignItems: 'flex-start' },
   note: { fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, fontWeight: '600' },
-  label: { color: theme.colors.white, backgroundColor: theme.colors.ink, borderRadius: theme.radius.chip, overflow: 'hidden', paddingHorizontal: theme.spacing.lg, paddingVertical: 11, fontSize: 16, lineHeight: 22, fontWeight: '800' },
+  label: { color: theme.colors.white, backgroundColor: theme.colors.inkFill, borderRadius: theme.radius.chip, overflow: 'hidden', paddingHorizontal: theme.spacing.lg, paddingVertical: 11, fontSize: 16, lineHeight: 22, fontWeight: '800' },
 });

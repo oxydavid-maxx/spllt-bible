@@ -26,6 +26,6 @@ const styles = StyleSheet.create({
   copy: { flex: 1, minWidth: 0, gap: theme.spacing.xxs },
   title: { color: theme.colors.ink, fontSize: theme.type.body.size, fontWeight: '800' },
   note: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
-  action: { minHeight: theme.control.tap, justifyContent: 'center', paddingHorizontal: theme.spacing.lg, borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
+  action: { minHeight: theme.control.tap, justifyContent: 'center', paddingHorizontal: theme.spacing.lg, borderRadius: theme.radius.button, backgroundColor: theme.colors.primaryFill },
   actionText: { color: theme.colors.white, fontSize: theme.type.label.size, fontWeight: '800' },
 });

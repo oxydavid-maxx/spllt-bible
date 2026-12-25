@@ -21,6 +21,6 @@ export function AccountEntryButton() {
 
 const styles = StyleSheet.create({
   button: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center' },
-  label: { width: 34, height: 34, borderRadius: 17, backgroundColor: theme.colors.primary, color: theme.colors.white, fontSize: theme.type.heading.size, fontWeight: '800', textAlign: 'center', textAlignVertical: 'center' },
+  label: { width: 34, height: 34, borderRadius: 17, backgroundColor: theme.colors.primaryFill, color: theme.colors.white, fontSize: theme.type.heading.size, fontWeight: '800', textAlign: 'center', textAlignVertical: 'center' },
   image: { width: 34, height: 34, borderRadius: 17, borderColor: theme.colors.borderStrong, borderWidth: theme.control.hairline },
 });

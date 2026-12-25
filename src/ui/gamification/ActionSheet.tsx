@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
   closeText: { color: theme.colors.ink, fontSize: 28 },
   body: { flexShrink: 1, minHeight: 0 },
   bodyContent: { paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.lg, gap: theme.spacing.sm },
-  action: { minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
+  action: { minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, backgroundColor: theme.colors.primaryFill },
   actionText: { color: theme.colors.white, fontSize: theme.type.body.size, fontWeight: '800' },
   destructive: { backgroundColor: theme.colors.accentSoft },
   destructiveText: { color: theme.colors.accent },

@@ -4,12 +4,13 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import QRCode from 'react-native-qrcode-svg';
 import { buildFriendQrPayload, parseFriendQrPayload } from '../../services/gamificationQr';
 import { GamificationApiError, type FriendQr } from '../../services/gamificationApiClient';
+import { STARTED_NIGHT } from '../look';
 import { theme } from '../Theme';
 
 type Client = { createFriendQr: () => Promise<FriendQr>; claimFriendQr: (token: string, operationId?: string) => Promise<{ memberId: string }> };
 
 export function QrCode({ value }: { value: string }) {
-  return <QRCode value={value} size={210} backgroundColor={theme.colors.surface} color={theme.colors.ink} />;
+  return <QRCode value={value} size={210} quietZone={STARTED_NIGHT ? 8 : 0} backgroundColor="#FFFFFF" color="#1E1D1B" />;
 }
 
 export function FriendQrPanel({ client, mode, onClaimed, onActivityStart, plain = false }: { /** The 2027 page: the code alone, and the camera at once. */ plain?: boolean; client: Client; mode: 'show' | 'scan'; onClaimed?: (memberId: string) => void; onActivityStart?: () => (() => boolean) }) {
@@ -110,4 +111,4 @@ function FriendScanner({ atOnce = false, onScan, scanning, setScanning, error, o
   return <View style={[styles.camera, atOnce && styles.cameraFills]}><CameraView style={{ flex: 1 }} barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={(event) => { if (event.data) { setScanning(false); onScan(event.data); } }} onMountError={() => { onError('相機無法開啟，請再試一次。'); setScanning(false); }} /></View>;
 }
 
-const styles = StyleSheet.create({ card: { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: theme.control.hairline, borderRadius: theme.radius.card, padding: theme.spacing.lg, alignItems: 'center', gap: theme.spacing.sm }, title: { color: theme.colors.ink, fontSize: theme.type.heading.size, fontWeight: '800' }, payload: { color: theme.colors.muted, fontSize: theme.type.micro.size, textAlign: 'center', maxWidth: 240 }, expiry: { color: theme.colors.muted, fontSize: theme.type.caption.size }, error: { color: theme.colors.accent, fontSize: theme.type.caption.size, textAlign: 'center' }, button: { minHeight: theme.control.tap, minWidth: 160, paddingHorizontal: theme.spacing.lg, borderRadius: theme.radius.button, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' }, buttonText: { color: theme.colors.white, fontSize: theme.type.body.size, fontWeight: '800' }, cameraFills: { height: '100%' }, camera: { height: 320, overflow: 'hidden', borderRadius: theme.radius.card, backgroundColor: theme.colors.ink } });
+const styles = StyleSheet.create({ card: { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: theme.control.hairline, borderRadius: theme.radius.card, padding: theme.spacing.lg, alignItems: 'center', gap: theme.spacing.sm }, title: { color: theme.colors.ink, fontSize: theme.type.heading.size, fontWeight: '800' }, payload: { color: theme.colors.muted, fontSize: theme.type.micro.size, textAlign: 'center', maxWidth: 240 }, expiry: { color: theme.colors.muted, fontSize: theme.type.caption.size }, error: { color: theme.colors.accent, fontSize: theme.type.caption.size, textAlign: 'center' }, button: { minHeight: theme.control.tap, minWidth: 160, paddingHorizontal: theme.spacing.lg, borderRadius: theme.radius.button, backgroundColor: theme.colors.primaryFill, alignItems: 'center', justifyContent: 'center' }, buttonText: { color: theme.colors.white, fontSize: theme.type.body.size, fontWeight: '800' }, cameraFills: { height: '100%' }, camera: { height: 320, overflow: 'hidden', borderRadius: theme.radius.card, backgroundColor: theme.colors.inkFill } });

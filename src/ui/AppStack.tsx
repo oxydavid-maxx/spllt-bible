@@ -1,6 +1,8 @@
+import { theme } from './Theme';
 import { Image, View } from 'react-native';
 import { BRAND_ICON } from './brandIcon';
-import { Stack } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { STARTED_NIGHT } from './look';
 import type { AuthStatus } from '../services/authSession';
 
 /** Only a restored local session opens the app; returning members never see sign-in flash. */
@@ -15,10 +17,10 @@ export function canUseApp(status: AuthStatus): boolean {
  */
 export function AppStack({ signedIn, hydrating = false }: { signedIn: boolean; hydrating?: boolean }) {
   // Match the native launch screen's white background and app icon, with no routes or text yet.
-  if (hydrating) return <View testID="auth-startup" style={{ flex: 1, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+  if (hydrating) return <View testID="auth-startup" style={{ flex: 1, backgroundColor: theme.colors.surface, alignItems: 'center', justifyContent: 'center' }}>
     <Image source={BRAND_ICON} style={{ width: 200, height: 200 }} accessibilityIgnoresInvertColors />
   </View>;
-  return <Stack screenOptions={{ headerShown: false }}>
+  const stack = <Stack screenOptions={{ headerShown: false }}>
     <Stack.Protected guard={signedIn}>
       <Stack.Screen name="index" />
       <Stack.Screen name="(tabs)" />
@@ -30,4 +32,6 @@ export function AppStack({ signedIn, hydrating = false }: { signedIn: boolean; h
       <Stack.Screen name="sign-in" />
     </Stack.Protected>
   </Stack>;
+  // The navigator draws the tab bar and 積分's header itself.
+  return STARTED_NIGHT ? <ThemeProvider value={{ ...DarkTheme, colors: { ...DarkTheme.colors, primary: theme.colors.primaryText, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.ink, border: theme.colors.border } }}>{stack}</ThemeProvider> : stack;
 }

@@ -15,7 +15,7 @@ export function DayActionButton({ kind, label, completed, disabled, busy, onPres
   </Pressable>;
 }
 const styles = StyleSheet.create({
-  button: { flex: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8, borderRadius: theme.radius.button, borderWidth: 1.5, borderColor: theme.colors.primary, backgroundColor: theme.colors.white },
-  completed: { backgroundColor: theme.colors.primary }, disabled: { opacity: 0.68 },
+  button: { flex: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8, borderRadius: theme.radius.button, borderWidth: 1.5, borderColor: theme.colors.primary, backgroundColor: theme.colors.surface },
+  completed: { backgroundColor: theme.colors.primaryFill }, disabled: { opacity: 0.68 },
   label: { flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: '800' },
 });

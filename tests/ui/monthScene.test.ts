@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { FALL_MS, fallScript, MOTES } from '../../src/ui/watercolor/fall';
-import { contrast, MONTH_SCENES, monthSceneScript, sceneStrokes, TOP } from '../../src/ui/watercolor/monthScene';
+import { contrast, MONTH_SCENES, monthSceneScript, NIGHT_VERSE_NUMBER, nightSky, sceneStrokes, TOP } from '../../src/ui/watercolor/monthScene';
 
 it('has a scene of its own for each of the twelve months, small enough to hand to the page', () => {
   const scripts = MONTH_SCENES.map((_, index) => monthSceneScript(index + 1, 99, true));
@@ -41,4 +41,10 @@ it('is over within five seconds, and no two pieces go the same way (光佑 2026-
 it('keeps the verse numbers readable over every stroke of every month', () => {
   const worst = MONTH_SCENES.map((scene) => Math.min(...sceneStrokes(TOP, scene, 1).map((stroke) => contrast(stroke.fill, stroke.opacity, scene.sky))));
   expect(worst.filter((value) => value < 5.3)).toEqual([]);
+});
+it('keeps the words readable by night too, over every stroke of every month, on a page that is really dark', () => {
+  const worst = MONTH_SCENES.map((scene, index) => Math.min(...sceneStrokes(TOP, scene, 1, nightSky(index + 1)).map((stroke) => contrast(stroke.fill, stroke.opacity, nightSky(index + 1), NIGHT_VERSE_NUMBER))));
+  expect(worst.filter((value) => value < 5.3)).toEqual([]);
+  expect(monthSceneScript(2, 99, false, '', true)).toContain('#121212 38%,#121212 72%');
+  expect(monthSceneScript(2, 99, false, '', true)).not.toContain('#fff 38%');
 });

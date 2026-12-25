@@ -1,4 +1,4 @@
-import { colourMonth, STARTED_LOOK } from './look';
+import { colourMonth, STARTED_LOOK, STARTED_NIGHT } from './look';
 
 /**
  * The app's colours follow the month's watercolour (光佑 2026-12-24: 「淺綠色的底色，可以跟整個水彩的背景搭配，也是每個月一起變」).
@@ -27,3 +27,11 @@ export function taipeiMonth(now: Date = new Date()): number { return new Date(no
 export const STARTED_MONTH = taipeiMonth();
 export const PAINTED_MONTH = colourMonth(STARTED_LOOK, STARTED_MONTH);
 export const MONTH_PALETTE = MONTH_PALETTES[PAINTED_MONTH - 1];
+
+/** One colour laid over another: `part` of the first. */
+export const mixed = (over: string, under: string, part: number): string => `#${[1, 3, 5].map((at) => Math.round(parseInt(over.slice(at, at + 2), 16) * part + parseInt(under.slice(at, at + 2), 16) * (1 - part)).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+export const NIGHT_PAGE = '#121212';
+/** The same month by night: the page dark grey, words near white, the month's hue in its pale form for words and lines, in its own for fills. */
+export const nightPalette = (day: MonthPalette): MonthPalette => ({ name: day.name, primary: mixed(day.primarySoft, day.bar, 0.35), primaryText: mixed(day.primarySoft, '#FFFFFF', 0.7), primarySoft: mixed(day.primary, NIGHT_PAGE, 0.42), bar: mixed(day.primary, NIGHT_PAGE, 0.7), background: NIGHT_PAGE, surfaceMuted: '#19191B', border: '#36363A', borderStrong: '#85838A' });
+/** What the app wears now. */
+export const PAINTED_PALETTE: MonthPalette = STARTED_NIGHT ? nightPalette(MONTH_PALETTE) : MONTH_PALETTE;

@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   timeRow: { borderTopColor: theme.colors.border, borderTopWidth: theme.control.hairline, gap: theme.spacing.xs, paddingTop: theme.spacing.sm },
   chips: { flexDirection: 'row', gap: theme.spacing.sm, flexWrap: 'wrap' },
   chip: { minWidth: theme.control.tap, minHeight: theme.control.tapCompact, alignItems: 'center', justifyContent: 'center', borderColor: theme.colors.borderStrong, borderWidth: theme.control.hairline, borderRadius: theme.radius.button, paddingHorizontal: theme.spacing.sm },
-  chipActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
+  chipActive: { backgroundColor: theme.colors.primaryFill, borderColor: theme.colors.primary },
   chipText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '700' },
   chipTextActive: { color: theme.colors.white },
 });

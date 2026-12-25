@@ -30,7 +30,7 @@ export function SideSwitch<Side extends string = Congregation>({ labels, selecte
 const styles = StyleSheet.create({
   track: { flexDirection: 'row', alignSelf: 'flex-start', gap: 3, padding: 3, borderRadius: theme.radius.chip, backgroundColor: theme.colors.surfaceMuted, borderWidth: theme.control.hairline, borderColor: theme.colors.border },
   item: { minHeight: 36, minWidth: 52, justifyContent: 'center', alignItems: 'center', paddingHorizontal: theme.spacing.md, borderRadius: 8 },
-  itemOn: { backgroundColor: theme.colors.primary },
+  itemOn: { backgroundColor: theme.colors.primaryFill },
   text: { color: theme.colors.muted, fontSize: theme.type.label.size, fontWeight: '800' },
   textOn: { color: theme.colors.white },
 });

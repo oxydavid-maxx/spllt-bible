@@ -82,5 +82,5 @@ const styles = StyleSheet.create({
   page: { flex: 1 }, web: { flex: 1 },
   wait: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.surface, alignItems: 'center', justifyContent: 'center', gap: theme.spacing.md, padding: theme.spacing.xl }, waitText: { color: theme.colors.muted, fontSize: 16 },
   foot: { paddingHorizontal: 26, paddingVertical: 12, borderTopWidth: 1, borderTopColor: theme.colors.border },
-  done: { minHeight: 52, borderRadius: 26, paddingHorizontal: theme.spacing.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary }, doneText: { color: theme.colors.white, fontSize: 18, fontWeight: '800' },
+  done: { minHeight: 52, borderRadius: 26, paddingHorizontal: theme.spacing.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primaryFill }, doneText: { color: theme.colors.white, fontSize: 18, fontWeight: '800' },
 });

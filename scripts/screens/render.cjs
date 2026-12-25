@@ -36,6 +36,9 @@ const plugin = { name: 'qingmu', setup(build) {
   build.onResolve({ filter: /^@app\// }, (a) => build.resolve(`./${a.path.slice(5)}`, { resolveDir: app, kind: a.kind }));
   build.onResolve({ filter: /vector-icons\/MaterialCommunityIcons$/ }, () => ({ path: 'icons', namespace: 'icons' }));
   build.onLoad({ filter: /.*/, namespace: 'icons' }, () => ({ loader: 'tsx', resolveDir: root, contents: `import React from 'react';import { Text } from 'react-native';const g = ${fs.readFileSync(path.join(glyphs, 'glyphmaps/MaterialCommunityIcons.json'), 'utf8').trim()} as Record<string, number>;export default ({ name, size, color }: any) => <Text style={{ fontFamily: 'mci', fontSize: size, lineHeight: size, color }}>{String.fromCodePoint(g[name])}</Text>;` }));
+  // 外觀 is read from the phone's storage as the app starts: by day here, whatever the clock says, or --night.
+  build.onResolve({ filter: /^expo-secure-store$/ }, () => ({ path: 'storage', namespace: 'storage' }));
+  build.onLoad({ filter: /.*/, namespace: 'storage' }, () => ({ loader: 'js', contents: `const kept = { 'qingmu.look.v1': JSON.stringify({ night: '${process.argv.includes('--night') ? 'dark' : 'light'}' }) }; export const getItem = (key) => kept[key] ?? null, setItem = () => {}, getItemAsync = async () => null, setItemAsync = async () => {}, deleteItemAsync = async () => {};` }));
   build.onResolve({ filter: NATIVE }, () => ({ path: 'nothing', namespace: 'nothing' }));
   build.onLoad({ filter: /.*/, namespace: 'nothing' }, () => ({ loader: 'js', contents: 'const n = new Proxy(function () { return null; }, { get: (t, k) => (k === "__esModule" ? true : k === "then" ? undefined : k === Symbol.toPrimitive ? () => "" : n) }); module.exports = n;' }));
 } };

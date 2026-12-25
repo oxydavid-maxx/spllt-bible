@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   sides: { flexDirection: 'row', padding: 3, borderRadius: 14, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface }, side: { flex: 1, minHeight: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, sideOn: { backgroundColor: theme.colors.primarySoft }, sideText: { color: theme.colors.muted, fontSize: 16, fontWeight: '700' }, sideTextOn: { color: theme.colors.primaryText, fontWeight: '800' },
   withoutCode: { marginTop: 2, color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   error: { marginTop: theme.spacing.md, color: theme.colors.danger, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
-  start: { marginTop: 20, minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 27, backgroundColor: theme.colors.primary },
+  start: { marginTop: 20, minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 27, backgroundColor: theme.colors.primaryFill },
   startOff: { backgroundColor: theme.colors.border },
   startText: { color: theme.colors.white, fontSize: 18, fontWeight: '800' },
   startTextOff: { color: theme.colors.muted },

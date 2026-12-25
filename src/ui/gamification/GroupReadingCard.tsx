@@ -14,7 +14,7 @@ import { SideSwitch } from '../congregation/SideSwitch';
  */
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
-const LEVEL_STYLE = [{ backgroundColor: theme.colors.surfaceMuted }, { backgroundColor: theme.colors.primarySoft }, { backgroundColor: theme.colors.bar }, { backgroundColor: theme.colors.primary }] as const;
+const LEVEL_STYLE = [{ backgroundColor: theme.colors.surfaceMuted }, { backgroundColor: theme.colors.primarySoft }, { backgroundColor: theme.colors.bar }, { backgroundColor: theme.colors.primaryFill }] as const;
 
 export interface GroupReadingCardProps {
   view: GroupReading;
@@ -191,7 +191,7 @@ const groupCardStyles = StyleSheet.create({
   prizeMonthsActive: { color: theme.colors.primaryText },
   prizeRule: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   bar: { height: 8, borderRadius: 4, backgroundColor: theme.colors.primarySoft, overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: 4, backgroundColor: theme.colors.primary },
+  barFill: { height: '100%', borderRadius: 4, backgroundColor: theme.colors.primaryFill },
   barFillQuiet: { backgroundColor: theme.colors.borderStrong },
   prizeLine: { color: theme.colors.ink, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   prizeMine: { color: theme.colors.accent, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line, fontWeight: '700' },

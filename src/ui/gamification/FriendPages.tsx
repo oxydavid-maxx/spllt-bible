@@ -47,6 +47,6 @@ const styles = StyleSheet.create({
   error: { color: theme.colors.danger, fontSize: 15, lineHeight: 21 },
   added: { alignSelf: 'stretch', color: theme.colors.primaryText, backgroundColor: `${theme.colors.primarySoft}70`, borderRadius: 12, overflow: 'hidden', fontSize: 16, lineHeight: 24, fontWeight: '700', padding: 12, textAlign: 'center' }, left: { textAlign: 'left' },
   card: { alignItems: 'center', gap: 6, paddingVertical: 22, paddingHorizontal: 16, borderRadius: 14, backgroundColor: theme.colors.surface }, cardTitle: { color: theme.colors.ink, fontSize: 19, fontWeight: '800' }, hint: { color: theme.colors.muted, fontSize: 15 },
-  big: { height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary }, bigText: { color: theme.colors.white, fontSize: 18, fontWeight: '800' },
+  big: { height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primaryFill }, bigText: { color: theme.colors.white, fontSize: 18, fontWeight: '800' },
   dark: { flex: 1, backgroundColor: '#1D1D1D' }, darkBar: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 5 }, darkBack: { width: 32, minHeight: 48, alignItems: 'center', justifyContent: 'center' }, darkTitle: { color: theme.colors.white, fontSize: 19, fontWeight: '700' }, scan: { width: 246, height: 246, marginTop: 97, alignSelf: 'center' }, scanHint: { color: theme.colors.white, fontSize: 17, textAlign: 'center', marginTop: 30 },
 });

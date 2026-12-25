@@ -48,6 +48,6 @@ const styles = StyleSheet.create({
   icon: { width: 24, alignItems: 'center' }, text: { flex: 1 },
   title: { color: theme.colors.ink, fontSize: 16, lineHeight: 23, fontWeight: '700' }, detail: { color: theme.colors.muted, fontSize: 14, lineHeight: 19 },
   value: { color: theme.colors.muted, fontSize: 16 }, note: { color: theme.colors.muted, fontSize: 13, lineHeight: 19, paddingHorizontal: 6, paddingTop: 8 },
-  track: { width: 48, height: 28, borderRadius: 14, backgroundColor: theme.colors.primary }, trackOff: { backgroundColor: theme.colors.borderStrong },
+  track: { width: 48, height: 28, borderRadius: 14, backgroundColor: theme.colors.primaryFill }, trackOff: { backgroundColor: theme.colors.borderStrong },
   knob: { position: 'absolute', top: 3, width: 22, height: 22, borderRadius: 11, backgroundColor: theme.colors.white }, knobOn: { right: 3 }, knobOff: { left: 3 },
 });
