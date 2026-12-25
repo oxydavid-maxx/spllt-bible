@@ -38,6 +38,20 @@ describe('the form inside the app (光佑 2026-12-24)', () => {
     await act(async () => quiz.open()); await act(async () => quiz.closeForm(true));
     expect(quiz.view).toMatchObject({ status: 'answered', score: 9 });
   });
+  it('shows the score at once from Google\u2019s own page, keeps it while the server has not read it, then takes the server\u2019s', async () => {
+    vi.useFakeTimers();
+    try {
+      shared.client.getLink.mockResolvedValue(inside()); shared.client.checkLink.mockResolvedValue(inside());
+      await show(); await act(async () => quiz.open());
+      await act(async () => quiz.keepPoints(DAY, { score: 3, maxScore: 10 })); await act(async () => quiz.closeForm(true));
+      expect([quiz.view?.status, quiz.view?.score, quiz.looking]).toEqual(['answered', 3, false]);
+      await comeBack(); await act(async () => quiz.openDate(DAY));
+      expect([quiz.view?.score, quiz.form, shared.alert.mock.calls.at(-1)![0].title]).toEqual([3, null, '1/6 3 分']);
+      shared.client.checkLink.mockResolvedValue({ ...inside('answered'), score: 4 });
+      const before = quiz.checked; await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+      expect([quiz.view?.score, quiz.checked]).toEqual([4, before + 1]);
+    } finally { vi.useRealTimers(); }
+  });
   it('finished by listening with the screen off: waits, and opens once the member is looking', async () => {
     shared.client.getLink.mockResolvedValue(inside()); shared.hidden = true;
     await show(); await act(async () => quiz.openAfterReading());

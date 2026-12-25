@@ -6,26 +6,26 @@ import { shortDateLabel } from '../../domain/quiz';
 import { ChoiceSheet } from '../ChoiceSheet';
 import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
-import { FORM_PAGE_SCRIPT, readFormDraft, readFormPageEvent, readScorePage } from './formPageScript';
+import { FORM_PAGE_SCRIPT, readFormDraft, readFormPageEvent, readFormPoints, readScorePage } from './formPageScript';
 import type { DayQuiz } from './useDayQuiz';
 
 /** Waits this long for a first sign of the page before offering the browser. */
 export const FORM_PAGE_WAIT_MS = 15_000;
 
 /** The church's form inside the app: its own page, a bar above it, and 回到讀經 once it is sent (光佑 2026-12-24). */
-export function QuizFormSheet({ quiz }: { quiz: Pick<DayQuiz, 'form' | 'closeForm' | 'openInBrowser' | 'keepScore' | 'keepDraft'> }) {
-  const { form, closeForm, openInBrowser, keepScore, keepDraft } = quiz;
+export function QuizFormSheet({ quiz }: { quiz: Pick<DayQuiz, 'form' | 'closeForm' | 'openInBrowser' | 'keepScore' | 'keepPoints' | 'keepDraft'> }) {
+  const { form, closeForm, openInBrowser, keepScore, keepPoints, keepDraft } = quiz;
   // Android's back button and gesture reach a Modal only through onRequestClose.
   const back = useRef<() => void>(() => undefined);
   useAutoUpdateHold(form !== null, '正在答題');
   if (!form) return null;
-  return <Modal visible animationType="slide" onRequestClose={() => back.current()} statusBarTranslucent><SafeAreaProvider><OpenForm key={`${form.date}:${form.url}`} form={form} close={closeForm} openInBrowser={openInBrowser} keepScore={keepScore} keepDraft={keepDraft} back={back} /></SafeAreaProvider></Modal>;
+  return <Modal visible animationType="slide" onRequestClose={() => back.current()} statusBarTranslucent><SafeAreaProvider><OpenForm key={`${form.date}:${form.url}`} form={form} close={closeForm} openInBrowser={openInBrowser} keepScore={keepScore} keepPoints={keepPoints} keepDraft={keepDraft} back={back} /></SafeAreaProvider></Modal>;
 }
 
 /** Loaded with the first form, not with the app. */
 const webView = () => (require('@expo/dom-webview') as typeof import('@expo/dom-webview')).DomWebView;
 
-function OpenForm({ form, close, openInBrowser, keepScore, keepDraft, back }: { form: NonNullable<DayQuiz['form']>; close: DayQuiz['closeForm']; openInBrowser: () => void; keepScore: DayQuiz['keepScore']; keepDraft: DayQuiz['keepDraft']; back: { current: () => void } }) {
+function OpenForm({ form, close, openInBrowser, keepScore, keepPoints, keepDraft, back }: { form: NonNullable<DayQuiz['form']>; close: DayQuiz['closeForm']; openInBrowser: () => void; keepScore: DayQuiz['keepScore']; keepPoints: DayQuiz['keepPoints']; keepDraft: DayQuiz['keepDraft']; back: { current: () => void } }) {
   const [DomWebView] = useState(() => webView());
   const [shown, setShown] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -49,6 +49,8 @@ function OpenForm({ form, close, openInBrowser, keepScore, keepDraft, back }: { 
     if (draft && !form.answered && !sentRef.current) keepDraft(form.date, draft);
     const page = readScorePage(event.nativeEvent.data);
     if (page && !form.answered) keepScore(form.date, page);
+    const points = readFormPoints(event.nativeEvent.data);
+    if (points && !form.answered) keepPoints(form.date, points);
     if (!form.answered && (what === 'submitted' || what === 'score')) { sentRef.current = true; setSent(true); }
     if (what) { setShown(true); setSlow(false); }
   };

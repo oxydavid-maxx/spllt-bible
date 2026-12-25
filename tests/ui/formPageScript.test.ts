@@ -1,6 +1,6 @@
 import { Script } from 'node:vm';
 import { expect, it } from 'vitest';
-import { FORM_PAGE_SCRIPT, readFormDraft, readFormPageEvent, readScorePage } from '../../src/ui/quiz/formPageScript';
+import { FORM_PAGE_SCRIPT, readFormDraft, readFormPageEvent, readFormPoints, readScorePage } from '../../src/ui/quiz/formPageScript';
 import { keepDraft, withDraft } from '../../src/ui/quiz/formDraft';
 
 it('is a program on its own: iPhone runs it as it is, only Android wraps it in a function', () => {
@@ -12,6 +12,14 @@ it('tells the app five things and nothing else', () => {
 it('keeps only Google’s own score page', () => {
   const page = 'https://docs.google.com/forms/d/e/1FAIpQLSd_x-y/viewscore?viewscore=AE0zAgB';
   expect([page, 'https://evil.example/forms/d/e/x/viewscore?a', `${page.replace('viewscore?', 'viewform?')}`].map((url) => readScorePage(`qingmu:score ${url}`))).toEqual([page, null, null]);
+});
+it('reads the total off the score page, not one question\u2019s points', () => {
+  const said: string[] = []; const window: Record<string, unknown> = { ReactNativeWebView: { postMessage: (text: string) => said.push(text) } }; window.top = window;
+  const part = (textContent: string, inQuestion = false, children = 0) => ({ textContent, children: { length: children }, closest: () => inQuestion ? {} : null });
+  const run = (parts: unknown[]) => { said.length = 0; window.__qingmuForm = undefined; new Script(FORM_PAGE_SCRIPT).runInNewContext({ window, location: new URL('https://docs.google.com/forms/d/e/x/viewscore?viewscore=a'), document: { addEventListener() {}, querySelectorAll: () => parts } }); return [...said]; };
+  expect(run([part('總分9/10', false, 1), part('1/1', true), part(' 9 / 10 ')])).toEqual(['qingmu:points 9/10', 'qingmu:score https://docs.google.com/forms/d/e/x/viewscore?viewscore=a']);
+  expect(run([part('2025 1/2 讀經'), part('1/1', true)])).toEqual(['qingmu:score https://docs.google.com/forms/d/e/x/viewscore?viewscore=a']);
+  expect(['qingmu:points 9/10', 'qingmu:points 7.5/10', 'qingmu:points 12/10', 'qingmu:points x', 7].map(readFormPoints)).toEqual([{ score: 9, maxScore: 10 }, { score: 7.5, maxScore: 10 }, null, null, null]);
 });
 it('looks at the page itself, never at a frame inside it, and never calls an error page ready', () => {
   const run = (href: string, framed: boolean) => { const said: string[] = []; const window: Record<string, unknown> = { ReactNativeWebView: { postMessage: (text: string) => said.push(text) }, scrollBy() {} }; window.top = framed ? {} : window;
