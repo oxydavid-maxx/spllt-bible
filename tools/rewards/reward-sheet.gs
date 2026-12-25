@@ -1,7 +1,7 @@
 /**
  * 竹科聖經：獎品與兌換（Google 試算表）→ App 的獎品清單、可兌換積分、我的領取紀錄
  *
- * 一份試算表四個分頁：青少獎品、青少兌換、主堂獎品、主堂兌換。獎品分頁三欄：獎品、分數、上架；兌換分頁五欄：
+ * 一份試算表四個分頁：青年部獎品、青年部兌換、主堂獎品、主堂兌換。獎品分頁三欄：獎品、分數、上架；兌換分頁五欄：
  * 日期、名字、獎品、分數、照片連結。可兌換積分＝讀經積分減掉兌換分頁每一列的分數；刪掉那一列，分數就回來。
  * 「名單」分頁是名字下拉選單的來源，由 App 自動更新，所以藏起來。兌換分頁第 1 列是說明，第 2 列是欄名。
  * 名字和獎品用下拉選單選；分數照填，不自動帶入，看到什麼就是什麼 (維護者 2026-10-17 核准的 mock)。
@@ -12,7 +12,7 @@
  * 第一次：在雲端硬碟「青少處」資料夾建一份空白試算表，名稱「竹科聖經 獎品與兌換」；執行 setupRewardSheet()
  * 並按「允許」。之後有人改試算表就會送出，另外每 15 分鐘也送一次。
  *
- * 「青少讀經統計」「主堂讀經統計」由 App 每次送出後整頁重寫，只有「管理者」那一欄是人填的 (光佑 2026-10-21)：
+ * 「青年部讀經統計」「主堂讀經統計」由 App 每次送出後整頁重寫，只有「管理者」那一欄是人填的 (光佑 2026-10-21)：
  * 打勾的人在 App 裡就是管理者，取消就撤銷。重寫時用名字把每個勾放回去 (列會照積分重排)，寫之前再讀一次，
  * 所以剛剛才打的勾也不會被蓋掉，下一次送出就生效。App 後端私人設定的管理者一直打勾，在這裡取消不會撤銷。
  * 最後三欄是答題 (光佑 2026-12-25「加幾個欄位就可以是 superset」)：小組、今年答題天數、今年答題積分。沒有用 App、只在教會表單答題的人
@@ -23,7 +23,7 @@ const REWARD_SHEET_TITLE = '竹科聖經 獎品與兌換';
 const REWARD_SHEET_ID_KEY = 'REWARD_SHEET_ID';
 const REWARD_MARKS_KEY = 'REWARD_SHEET_MARKS';
 const REWARD_SIDES = [
-  { key: 'youth', name: '青少', rewards: '青少獎品', redemptions: '青少兌換', roster: 'A' },
+  { key: 'youth', name: '青年部', rewards: '青年部獎品', redemptions: '青年部兌換', roster: 'A' },
   { key: 'main', name: '主堂', rewards: '主堂獎品', redemptions: '主堂兌換', roster: 'B' },
 ];
 const REWARD_ROSTER = '名單';
@@ -47,7 +47,7 @@ const REWARD_REJECTION_NOTES = {
 // The column a rejected field is noted on.
 const REWARD_REJECTION_COLUMN = { rewards: { name: 1, points: 2, duplicate: 1 }, redemptions: { date: 1, name: 2, reward: 3, points: 4 } };
 
-/** 第一次執行：整理分頁和下拉選單、把 App 裡原本的獎品抄進「青少獎品」、裝好自動送出。可以重複執行。 */
+/** 第一次執行：整理分頁和下拉選單、把 App 裡原本的獎品抄進「青年部獎品」、裝好自動送出。可以重複執行。 */
 function setupRewardSheet() {
   const files = DriveApp.searchFiles(`title = '${REWARD_SHEET_TITLE}' and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false`);
   const found = [];
@@ -55,9 +55,10 @@ function setupRewardSheet() {
   if (found.length !== 1) throw new Error(`雲端硬碟裡要剛好有一份「${REWARD_SHEET_TITLE}」，現在有 ${found.length} 份`);
   const book = SpreadsheetApp.openById(found[0].getId());
   PropertiesService.getScriptProperties().setProperty(REWARD_SHEET_ID_KEY, book.getId());
+  renameOldRewardTabs(book);
 
   const roster = book.getSheetByName(REWARD_ROSTER) || book.insertSheet(REWARD_ROSTER);
-  roster.getRange(1, 1, 1, 2).setValues([['青少', '主堂']]).setFontWeight('bold');
+  roster.getRange(1, 1, 1, 2).setValues([['青年部', '主堂']]).setFontWeight('bold');
   for (const side of REWARD_SIDES) {
     const rewards = rewardTab(book, side.rewards, REWARD_TAB_HEADERS);
     rewards.getRange('B2:B').setDataValidation(SpreadsheetApp.newDataValidation().requireNumberGreaterThan(0).setAllowInvalid(false).setHelpText('分數要大於 0').build());
@@ -78,7 +79,7 @@ function setupRewardSheet() {
   }
   roster.hideSheet();
 
-  // Ask first, change nothing: the prizes set up in the app go into 青少獎品 only if it is still empty.
+  // Ask first, change nothing: the prizes set up in the app go into 青年部獎品 only if it is still empty.
   const first = postRewardSheet({});
   writeRewardRoster(book, first.labels);
   const youthRewards = book.getSheetByName(REWARD_SIDES[0].rewards);
@@ -117,6 +118,16 @@ function onRewardSheetChange(e) {
   syncRewardSheet();
 }
 
+/** 2026-12-25 以前分頁叫「青少…」(光佑：「tab title 寫青少，要改成青年部」)。改名留著裡面的內容、下拉選單和勾。 */
+function renameOldRewardTabs(book) {
+  for (const tail of ['獎品', '兌換', '讀經統計']) {
+    const old = book.getSheetByName(`青少${tail}`);
+    if (old && !book.getSheetByName(`青年部${tail}`)) old.setName(`青年部${tail}`);
+  }
+  const roster = book.getSheetByName(REWARD_ROSTER);
+  if (roster && roster.getRange(1, 1).getValues()[0][0] === '青少') roster.getRange(1, 1).setValue('青年部');
+}
+
 function syncRewardSheet() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return;
@@ -124,6 +135,7 @@ function syncRewardSheet() {
     const id = PropertiesService.getScriptProperties().getProperty(REWARD_SHEET_ID_KEY);
     if (!id) throw new Error('還沒執行 setupRewardSheet()');
     const book = SpreadsheetApp.openById(id);
+    renameOldRewardTabs(book);
     // formOnly：這一版看得懂「沒用 App 的人」那幾列；舊版不送，後端就不給。
     const push = { formOnly: true };
     for (const side of REWARD_SIDES) push[side.key] = { rewards: readRewardRows(book.getSheetByName(side.rewards)), redemptions: readRedemptionRows(book.getSheetByName(side.redemptions)) };

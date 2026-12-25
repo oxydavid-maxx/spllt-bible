@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 
 /**
  * 管理者 checked in the prize sheet (光佑 2026-10-21: 「截圖所示，看能不能就標註在這裏面？」「全部一樣」). The 管理者
- * column on 青少讀經統計 and 主堂讀經統計 (tools/rewards/reward-sheet.gs) sends every name on those pages with its
+ * column on 青年部讀經統計 and 主堂讀經統計 (tools/rewards/reward-sheet.gs) sends every name on those pages with its
  * check. A checked person is an administrator with exactly the rights of the ones in the private settings
  * (QINGMU_ADMIN_GOOGLE_SUBJECTS, QINGMU_ADMIN_MEMBER_IDS): 全體 (管理), 後台規則與文件 and the OTA preview switch;
  * unchecking revokes it. The person is found by their sheet label, so a Google or an Apple sign-in is the same.

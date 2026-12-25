@@ -8,8 +8,8 @@ import { RewardControls } from './RewardControls';
 
 /** The switch: 「主堂獎品｜青年獎品」 (青年牧區, 光佑 2026-12-13). */
 const PRIZE_SWITCH: Record<Congregation, string> = { youth: '青年堂獎品', main: '主堂獎品' };
-/** The tabs of the Google Sheet the 同工 edit, by their own names: the sheet was not renamed, so 青少獎品 stays. */
-const SHEET_PRIZE_TAB: Record<Congregation, string> = { youth: '青少獎品', main: '主堂獎品' };
+/** The tabs of the Google Sheet the 同工 edit, by their own names: renamed on 2026-12-25 (光佑). */
+const SHEET_PRIZE_TAB: Record<Congregation, string> = { youth: '青年部獎品', main: '主堂獎品' };
 
 /** 「主堂的獎品還沒上架。同工在試算表「主堂獎品」分頁加上後，這裡就會出現。」 */
 export function noPrizesYet(side: Congregation): string {

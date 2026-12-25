@@ -4,7 +4,7 @@ import { congregationOf, type Congregation } from './congregation';
 import { applySheetAdminMarks, ensureSheetAdminSchema, readSheetAdminMarks, type SheetAdminMark } from './sheetAdmins';
 
 /**
- * 獎品與兌換 live in one Google Sheet (維護者 2026-10-17), tabs 青少獎品, 青少兌換, 主堂獎品, 主堂兌換. An Apps Script
+ * 獎品與兌換 live in one Google Sheet (維護者 2026-10-17), tabs 青年部獎品, 青年部兌換, 主堂獎品, 主堂兌換. An Apps Script
  * there (tools/rewards/reward-sheet.gs) sends the tabs whenever someone edits them and every 15 minutes. The sheet
  * is the record: each push replaces what that side sent before. Redeemable points are the reading points minus
  * every redemption row, so deleting a row gives the points back; there is no other rule hidden in the sheet.
@@ -28,7 +28,7 @@ export interface RewardSheetRejection { side: Congregation; tab: 'rewards' | 're
 export interface RewardSheetResult {
   labels: Record<Congregation, string[]>;
   rejected: RewardSheetRejection[];
-  /** The prizes set up in the app before the sheet, for the script to copy into 青少獎品 when it creates the sheet. */
+  /** The prizes set up in the app before the sheet, for the script to copy into 青年部獎品 when it creates the sheet. */
   legacyRewards: Array<{ name: string; points: number }>;
 }
 export interface ListedReward { rewardId: string; name: string; costPoints: number; active: true; revision: number }

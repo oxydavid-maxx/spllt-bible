@@ -16,7 +16,6 @@ import { CHOICES, GROUP_NAME, SIDE_NAME } from '../../src/ui/congregation/congre
 const OUTSIDE_NAMES: Record<string, string> = {
   青少契: 'a small group on the church form (所屬小組); a group is named by the form',
   青少牧區公告: 'how the LINE group is named; the server recognises it by that name (server/lineGroups.ts)',
-  青少獎品: 'the tab in the 獎品與兌換 Google Sheet that the 同工 edit (tools/rewards/reward-sheet.gs)',
 };
 
 const root = join(__dirname, '..', '..');
