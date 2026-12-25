@@ -71,7 +71,7 @@ it('the largest group in its fullest year is still a few shapes, built in a mome
   expect([picture.strokes.length <= 24, picture.strokes.reduce((sum, stroke) => sum + stroke.d.length, 0) < 400_000, JSON.stringify(picture).includes('NaN')]).toEqual([true, true, false]);
 });
 it('the tree goes on growing all year, one’s own bough and the others', () => {
-  const size = (days: number) => { const { strokes } = treePicture(500, days * 5, Array(days).fill(1), days, 5, [0, 1, 2, 3, 4], 0, Array(days).fill(1)).picture; return [strokes.find((stroke) => stroke.opacity === 0.2)!.d.length, strokes.filter((stroke) => stroke.opacity === 0.85).reduce((sum, stroke) => sum + stroke.d.length, 0)]; };
+  const size = (days: number) => { const { strokes } = treePicture(500, days * 5, Array(days).fill(1), days, 5, [0, 1, 2, 3, 4], 0, Array(days).fill(1)).picture; return [strokes.find((stroke) => stroke.opacity === 0.11)!.d.length, strokes.filter((stroke) => stroke.opacity === 0.62).reduce((sum, stroke) => sum + stroke.d.length, 0)]; };
   const [half, whole] = [size(150), size(300)];
   expect([whole[0] > half[0], whole[1] > half[1]]).toEqual([true, true]);
 });

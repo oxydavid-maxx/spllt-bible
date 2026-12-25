@@ -86,6 +86,17 @@ function ownSlot(place: number): Slot {
   const size = Math.min(300 / (right - left), 184 / (low - top));
   return { x: 168 - (left + right) / 2 * size, y: 108 - (top + low) / 2 * size, angle, size };
 }
+/** One's own bough on the tree: clear among the pale ones, and simpler than on one's own page, a few brush marks and a few fruit (光佑 2026-12-25). */
+function ownOnTree(slot: Slot, days: number, answered: number, kind: number): Stroke[] {
+  const tree = kindAt(kind), { limbs, leaves, fruits } = data.branch, at = placer(slot), shown = leaves.slice(0, Math.max(0, days)), limb = new Set<number>([0, 1]);
+  for (const leaf of shown) for (let n = leaf[5]; n >= 0 && !limb.has(n); n = limbs[n][0]) limb.add(n);
+  // Every one at first, then now and then: it only adds, and never crowds.
+  return [
+    { d: [...limb].map((n) => limbs[n][1].replace(/(-?\d*\.?\d+) (-?\d*\.?\d+)/g, (_, x: string, y: string) => at(Number(x), Number(y)).map(n1).join(' '))).join(''), fill: data.bark, opacity: 0.95 },
+    ...joined(shown.filter((_, n) => n < 30 || n % 6 === 0), tree.leaves, (leaf) => leaf[4], ([x, y]) => { const [px, py] = at(x, y); return disc(px, py, 4.5 + Math.abs(px * 3) % 2.5); }, 0.62),
+    ...fruit(tree, fruits.slice(0, Math.max(0, answered)).filter((_, n) => n < 8 || n % 20 === 0).map(([x, y, colour]) => { const [px, py] = at(x, y); return { x: px, y: py, colour, r: 2.7 }; })),
+  ];
+}
 /**
  * A small group: a little taller for its points, and a bough for each member. One's own is drawn clearly, as on one's own
  * page; the others' run together like wet paint, with a leaf or a fruit here and there for what they read and answered.
@@ -105,11 +116,11 @@ export function treePicture(points: number, daysRead: number, scores: readonly n
   return { scale, x: 152, y: 202, picture: { width: 336, height: 214, strokes: [
     // Its shade on the ground.
     { d: `M-72 0a72 ${n1(7 / scale)} 0 1 0 144 0a72 ${n1(7 / scale)} 0 1 0 -144 0Z`, fill: '#4A4030', opacity: 0.14 },
-    { d: data.bigs[0].wood, fill: data.bark, opacity: 0.66 },
-    { d: wood.join(''), fill: data.bark, opacity: 0.55 },
-    ...washes.flatMap(([wide, near], n) => [{ d: wide.join(''), fill: tree.leaves[n], opacity: 0.2 }, { d: near.join(''), fill: tree.leaves[n], opacity: 0.22 }]),
-    { d: dots.join(''), fill: tree.fruits[0], opacity: 0.45 },
-    ...bough(boughSlot(place), myDays, myScores, kind),
+    { d: data.bigs[0].wood, fill: data.bark, opacity: 0.5 },
+    { d: wood.join(''), fill: data.bark, opacity: 0.26 },
+    ...washes.flatMap(([wide, near], n) => [{ d: wide.join(''), fill: tree.leaves[n], opacity: 0.11 }, { d: near.join(''), fill: tree.leaves[n], opacity: 0.12 }]),
+    { d: dots.join(''), fill: tree.fruits[0], opacity: 0.22 },
+    ...ownOnTree(boughSlot(place), myDays, myScores.length, kind),
   ].filter((stroke) => stroke.d) } };
 }
 
