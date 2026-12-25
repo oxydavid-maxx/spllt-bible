@@ -23,6 +23,7 @@ class Sheet {
   notes = new Map<string, string>();
   maxRows = 4;
   frozen = 0;
+  setName: (name: string) => void = () => undefined;
   getLastRow() { return this.cells.reduce((last, cells, index) => (cells ?? []).some((cell) => cell !== '' && cell !== undefined) ? index + 1 : last, 0); }
   getLastColumn() { return this.cells.reduce<number>((last, cells) => Math.max(last, (cells ?? []).reduce<number>((end, cell, index) => (cell !== '' && cell !== undefined ? index + 1 : end), 0)), 0); }
   getMaxRows() { return this.maxRows; }
@@ -69,7 +70,7 @@ class Sheet {
 
 function workbook() {
   const sheets = new Map<string, Sheet>();
-  const book = { getSheetByName: (name: string) => sheets.get(name), insertSheet: (name: string) => { const sheet = new Sheet(); sheets.set(name, sheet); return sheet; } };
+  const book = { getSheetByName: (name: string) => sheets.get(name), insertSheet: (name: string) => { const sheet = new Sheet(); sheets.set(name, sheet); sheet.setName = (next) => { sheets.delete([...sheets].find(([, one]) => one === sheet)![0]); sheets.set(next, sheet); }; return sheet; } };
   return { sheets, book };
 }
 
@@ -77,9 +78,9 @@ const write = (book: unknown, value: unknown) => runInNewContext(`${SCRIPT}\nwri
 const column = (sheet: Sheet, index: number) => sheet.cells.slice(2).map((cells) => [cells[0], cells[index - 1]]);
 
 /** The Apps Script environment around syncRewardSheet(); every POST body is kept and answered with `reply`. */
-function harness() {
+function harness(tabs = ['青年部獎品', '青年部兌換', '主堂獎品', '主堂兌換', '名單']) {
   const { sheets, book } = workbook();
-  for (const name of ['青少獎品', '青少兌換', '主堂獎品', '主堂兌換', '名單']) book.insertSheet(name);
+  for (const name of tabs) book.insertSheet(name);
   const pushed: Array<Record<string, unknown>> = [];
   const properties = new Map([['REWARD_SHEET_ID', 'fake-book']]);
   let releases = 0;
@@ -99,7 +100,7 @@ describe('reward-sheet Apps Script reading statistics', () => {
   it('writes the exact note, headers and separate pages, grows sheets and clears all old rows on every rewrite', () => {
     const { sheets, book } = workbook();
     write(book, stats);
-    const youth = sheets.get('青少讀經統計')!;
+    const youth = sheets.get('青年部讀經統計')!;
     const main = sheets.get('主堂讀經統計')!;
     expect(youth.cells.slice(0, 3)).toEqual([[NOTE], HEADERS, ['測試青少', '9月20, 10月9', 23, 15, '20261017 (六)', false, 'Android', '0.5.35 · 更新 bff271', '20261021 (三)', '應許小組', 2, 17]]);
     expect(main.cells.slice(0, 2)).toEqual([[NOTE], HEADERS]);
@@ -120,10 +121,10 @@ describe('reward-sheet Apps Script reading statistics', () => {
 
   it('leaves sheets untouched and creates no tabs when an older backend omits statistics', () => {
     const { sheets, book } = workbook();
-    const youth = book.insertSheet('青少讀經統計');
+    const youth = book.insertSheet('青年部讀經統計');
     youth.getRange(1, 1).setValue('舊資料');
     write(book, undefined);
-    expect([...sheets.keys()]).toEqual(['青少讀經統計']);
+    expect([...sheets.keys()]).toEqual(['青年部讀經統計']);
     expect(youth.cells).toEqual([['舊資料']]);
   });
 });
@@ -134,7 +135,7 @@ describe('the 管理者 checkbox survives the rewrite', () => {
   it('keeps a check the backend has not seen yet, and it follows the name when the rows are re-sorted', () => {
     const { sheets, book } = workbook();
     write(book, { youth: [row('甲'), row('乙')], main: [] });
-    const youth = sheets.get('青少讀經統計')!;
+    const youth = sheets.get('青年部讀經統計')!;
     expect(column(youth, ADMIN)).toEqual([['甲', false], ['乙', false]]);
     youth.getRange(4, ADMIN).setValue(true);
     write(book, { youth: [row('乙', { earnedTotal: 99 }), row('甲')], main: [] });
@@ -149,7 +150,7 @@ describe('the 管理者 checkbox survives the rewrite', () => {
     const { sheets, book } = workbook();
     const value = { youth: [row('光佑', { admin: true, adminFromSettings: true }), row('長輩', { admin: true }), row('小明')], main: [] };
     write(book, value);
-    const youth = sheets.get('青少讀經統計')!;
+    const youth = sheets.get('青年部讀經統計')!;
     expect(column(youth, ADMIN)).toEqual([['光佑', true], ['長輩', true], ['小明', false]]);
     expect([...youth.notes]).toEqual([['3,6', OWNER_NOTE]]);
     youth.getRange(3, ADMIN).setValue(false);
@@ -164,7 +165,7 @@ describe('the 管理者 checkbox survives the rewrite', () => {
   it('does not put a check left under a name onto a different person the backend just gave that name', () => {
     const { sheets, book } = workbook();
     write(book, { youth: [row('甲', { admin: true })], main: [] });
-    const youth = sheets.get('青少讀經統計')!;
+    const youth = sheets.get('青年部讀經統計')!;
     expect(column(youth, ADMIN)).toEqual([['甲', true]]);
     // 甲 deleted their account; a newcomer named 甲 got the freed name in this very push.
     write(book, { youth: [row('甲', { newLabel: true })], main: [] });
@@ -174,7 +175,7 @@ describe('the 管理者 checkbox survives the rewrite', () => {
   it('keeps the check of a person who moves to the other page', () => {
     const { sheets, book } = workbook();
     write(book, { youth: [row('甲')], main: [] });
-    sheets.get('青少讀經統計')!.getRange(3, ADMIN).setValue(true);
+    sheets.get('青年部讀經統計')!.getRange(3, ADMIN).setValue(true);
     write(book, { youth: [], main: [row('甲')] });
     expect(column(sheets.get('主堂讀經統計')!, ADMIN)).toEqual([['甲', true]]);
   });
@@ -183,7 +184,7 @@ describe('the 管理者 checkbox survives the rewrite', () => {
     const { sheets, book } = workbook();
     const old = (name: string) => ({ name, monthlyReadingDays: '10月1', earnedTotal: 1, redeemableBalance: 1, lastReadingDate: '' });
     write(book, { youth: [old('甲'), old('乙')], main: [] });
-    const youth = sheets.get('青少讀經統計')!;
+    const youth = sheets.get('青年部讀經統計')!;
     expect(youth.cells[2]).toEqual(['甲', '10月1', 1, 1, '', false, '', '', '', '', '', '']);
     youth.getRange(3, ADMIN).setValue(true);
     write(book, { youth: [old('甲'), old('乙')], main: [] });
@@ -193,18 +194,30 @@ describe('the 管理者 checkbox survives the rewrite', () => {
   it('sends each name with its check from both pages, and says nothing about 管理者 while a page has no such column', () => {
     const f = harness();
     // The page as the previous script left it: five columns, no 管理者.
-    const before = f.book.insertSheet('青少讀經統計');
+    const before = f.book.insertSheet('青年部讀經統計');
     before.getRange(1, 1).setValue('舊說明');
     before.getRange(2, 1, 1, 5).setValues([['名字', '每月讀經天數', '總積分', '可以換的分數', '最後一次讀經']]);
     before.getRange(3, 1, 1, 5).setValues([['甲', '10月1', 1, 1, '']]);
     f.sync();
     expect(f.pushed[0]).not.toHaveProperty('admins');
     write(f.book, { youth: [row('甲'), row('乙')], main: [row('丙')] });
-    f.sheets.get('青少讀經統計')!.getRange(4, ADMIN).setValue(true);
+    f.sheets.get('青年部讀經統計')!.getRange(4, ADMIN).setValue(true);
     f.sheets.get('主堂讀經統計')!.getRange(3, ADMIN).setValue(true);
     f.sync();
     expect(f.pushed[1].admins).toEqual([{ name: '甲', admin: false }, { name: '乙', admin: true }, { name: '丙', admin: true }]);
     expect(f.releases()).toBe(2);
+  });
+
+  it('renames the old 青少 tabs in place at the next sync, with the checks and rows they hold', () => {
+    const f = harness(['青少獎品', '青少兌換', '主堂獎品', '主堂兌換', '名單']);
+    f.sheets.get('青少獎品')!.getRange(2, 1, 1, 3).setValues([['電影票', 120, true]]);
+    f.sheets.get('名單')!.getRange(1, 1, 1, 2).setValues([['青少', '主堂']]);
+    write(f.book, { youth: [row('甲', { admin: true })], main: [] });
+    f.sheets.get('青年部讀經統計')!.setName('青少讀經統計');
+    f.sync(); f.sync();
+    expect([...f.sheets.keys()].filter((name) => name.includes('青')).sort()).toEqual(['青年部兌換', '青年部獎品', '青年部讀經統計']);
+    expect(f.pushed[0]).toMatchObject({ youth: { rewards: [{ name: '電影票', points: 120, listed: true }] }, admins: [{ name: '甲', admin: true }] });
+    expect(f.sheets.get('名單')!.cells[0]).toEqual(['青年部', '主堂']);
   });
 
   it('lists who answers without the app last, with no box, and never sends them as an unchecked 管理者', () => {
@@ -220,7 +233,7 @@ describe('the 管理者 checkbox survives the rewrite', () => {
   it('keeps the sheet as it was when the backend refuses the push', () => {
     const f = harness();
     write(f.book, { youth: [row('甲')], main: [] });
-    const youth = f.sheets.get('青少讀經統計')!;
+    const youth = f.sheets.get('青年部讀經統計')!;
     youth.getRange(3, ADMIN).setValue(true);
     f.state.status = 503;
     expect(() => f.sync()).toThrow(/App 後端沒有收下：503/);
@@ -236,12 +249,12 @@ describe('the script against a real isolated backend', () => {
       const api = createApiHandler({ db: database, formRegistrationKey: 'sheet-key', now: () => new Date('2026-10-18T04:00:00Z') });
       const f = harness();
       f.sync();
-      expect(f.sheets.has('青少讀經統計')).toBe(false);
+      expect(f.sheets.has('青年部讀經統計')).toBe(false);
       const response = await api({ method: 'POST', url: '/api/integrations/reward-sheet', headers: { 'x-qingmu-registration-key': 'sheet-key' }, body: JSON.stringify(f.pushed[0]) });
       expect(response.status).toBe(200);
       f.state.reply = response.body;
       f.sync();
-      expect(f.sheets.get('青少讀經統計')?.cells[2]).toEqual(['測試會員', '9月0, 10月0', 0, 0, '', false, '', '', '', '', 0, 0]);
+      expect(f.sheets.get('青年部讀經統計')?.cells[2]).toEqual(['測試會員', '9月0, 10月0', 0, 0, '', false, '', '', '', '', 0, 0]);
       expect(f.sheets.get('主堂讀經統計')?.getLastRow()).toBe(2);
       expect(f.releases()).toBe(2);
     } finally { database.close(); }
@@ -271,7 +284,7 @@ describe('the script against a real isolated backend', () => {
         return f.pushed[sent];
       };
       await sync();
-      const youth = f.sheets.get('青少讀經統計')!;
+      const youth = f.sheets.get('青年部讀經統計')!;
       const line = (name: string) => youth.cells.findIndex((cells) => cells?.[0] === name) + 1;
       const checked = (name: string) => youth.cells[line(name) - 1][ADMIN - 1];
       expect(youth.cells[line('長輩') - 1]).toEqual(['長輩', '9月0, 10月0', 0, 0, '', false, 'Android', '0.5.35 · 更新 bff271', '20261021 (三)', '', 0, 0]);
