@@ -8,6 +8,7 @@ import type { QuizClient } from '../../services/quizClient';
 import { getAuthSnapshot } from '../../services/authSession';
 import { forgetScorePage, keepScorePage, scorePageOf } from '../../services/scorePages';
 import { keepDraft, withDraft } from './formDraft';
+import { forgetFreshScore, keepFreshScore, subscribeFreshScore, withFreshScore } from './freshScore';
 import { askChoice } from '../ChoiceSheet';
 import { useAccessSnapshot, useQuizClient } from './accessStore';
 
@@ -17,6 +18,8 @@ import { useAccessSnapshot, useQuizClient } from './accessStore';
  * browser. The app never answers it. Finishing the reading opens it by itself, once, unless it is answered already or
  * the day has none. The owner's script reads the day's form every minute, so coming back asks at once and a few more
  * times; until the answer is there nothing says it is, so an answer that was not sent never looks sent.
+ * An answer sent inside the app has its score at once: Google's own score page is on screen with the total on it (光佑
+ * 2026-12-25「那個查分數太久了」). The server still counts it a minute later, for the small group and the points page.
  *
  * Everything belongs to one signed-in member (`client`): an answer that arrives after signing out, or for whoever signed
  * in next, is dropped and opens nothing.
@@ -34,6 +37,8 @@ export interface DayQuiz {
   form: { client: QuizClient; date: string; url: string; browserUrl: string; who: string; answered: boolean } | null;
   /** The page with the points and the right answers, kept on this phone to look at again. */
   keepScore(date: string, url: string): void;
+  /** The total on that page, shown on the pencil at once. */
+  keepPoints(date: string, points: { score: number; maxScore: number }): void;
   /** What is chosen on a form left half way: filled in again the next time it is opened. */
   keepDraft(date: string, draft: string | null): void;
   closeForm(sent: boolean): void;
@@ -67,6 +72,13 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
   live.current = { client, date, focused };
   const mine = useCallback((asked: QuizClient) => live.current.client === asked, []);
   const keep = useCallback((asked: QuizClient, link: QuizLinkView) => { if (mine(asked) && live.current.date === link.date) setKept({ client: asked, link }); }, [mine]);
+  // `kept` holds what the server said; a score just read off Google's page, here or on another page of the app, is laid over it for `view`.
+  const [, drawAgain] = useState(0);
+  useEffect(() => subscribeFreshScore((overOn) => {
+    const draw = () => drawAgain((count) => count + 1), asked = live.current.client;
+    // Its time is up while the page is still open: the server has had minutes to read the answer, so ask before showing 答題 again.
+    if (asked && overOn === live.current.date) void asked.getLink(overOn).then((link) => keep(asked, link)).catch(() => undefined).finally(draw); else draw();
+  }), [keep]);
 
   // The form that is open over the app, and the next time to look for its answer.
   const away = useRef<{ client: QuizClient; date: string } | null>(null);
@@ -118,8 +130,9 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
   }, [check]);
   const tester = useRef(false); tester.current = access.tester;
   const again = useRef<(asked: QuizClient, day: string) => void>(() => undefined);
-  const show = useCallback((asked: QuizClient, link: QuizLinkView) => {
+  const show = useCallback((asked: QuizClient, from: QuizLinkView) => {
     if (!mine(asked)) return;
+    const link = withFreshScore(memberOf(), from);
     if (!link.url) {
       const today = link.date === taipeiDate();
       void asked.getAnswerReminder().catch(() => false).then((on) => { if (mine(asked)) askChoice({ title: `${dayName(link.date)}的題目還沒開放`, body: today && on ? '開放時會通知你。' : '晚一點再來看看。', primary: '好' }); });
@@ -151,10 +164,11 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
   }, [keep, mine, show]);
   retry.current = openDate;
   // The kept score page goes before and after: the server may have opened the day although its answer never arrived.
-  again.current = (asked, day) => { void forgetScorePage(memberOf(), day).then(() => asked.retakeToday()).then(async (link) => { await forgetScorePage(memberOf(), link.date); keep(asked, link); setChecked((count) => count + 1); show(asked, link); })
+  again.current = (asked, day) => { void forgetScorePage(memberOf(), day).then(() => asked.retakeToday()).then(async (link) => { forgetFreshScore(memberOf(), link.date); await forgetScorePage(memberOf(), link.date); keep(asked, link); setChecked((count) => count + 1); show(asked, link); })
     .catch(() => { if (mine(asked)) askChoice({ title: '沒有清掉', body: '請選好小組、連上網路再按一次。', primary: '好' }); }); };
 
-  const view = kept && kept.client === client && kept.link.date === date ? kept.link : null;
+  const said = kept && kept.client === client && kept.link.date === date ? kept.link : null;
+  const view = said && withFreshScore(memberOf(), said);
   return {
     view, checked, openDate,
     looking: looking !== null && looking.client === client && looking.date === date && view?.status !== 'answered',
@@ -170,19 +184,20 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
     },
     keepDraft: (day, draft) => keepDraft(memberOf(), day, draft),
     keepScore: (day, url) => { void keepScorePage(memberOf(), day, url); },
+    keepPoints: (day, points) => { if (client) keepFreshScore(memberOf(), day, points); },
     answerAsk: (chosen) => { setAsk(null); if (chosen && ask) openDate(ask.date); },
-    open: () => { if (client && view?.url) show(client, view); else openDate(date); },
+    open: () => { if (client && said?.url) show(client, said); else openDate(date); },
     openAfterReading: () => {
       if (!client || offered.current.has(date)) return;
       const offer = (link: QuizLinkView) => {
-        if (link.status !== 'open' || !mine(client) || live.current.date !== link.date || !live.current.focused || offered.current.has(link.date)) return;
+        if (withFreshScore(memberOf(), link).status !== 'open' || !mine(client) || live.current.date !== link.date || !live.current.focused || offered.current.has(link.date)) return;
         // Finished by listening with the screen off: the form waits until the member is looking.
         if (isAppHidden()) { waiting.current = () => offer(link); return; }
         offered.current.add(link.date);
         show(client, link);
       };
       // Read faster than the network: ask, and open when the answer comes if the same day is still on screen.
-      if (view) offer(view); else client.getLink(date).then((link) => { keep(client, link); offer(link); }).catch(() => undefined);
+      if (said) offer(said); else client.getLink(date).then((link) => { keep(client, link); offer(link); }).catch(() => undefined);
     },
   };
 }

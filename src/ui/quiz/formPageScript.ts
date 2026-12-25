@@ -6,6 +6,7 @@
  *   touched   — somebody chose or typed something: closing asks first
  *   submitted — the page after 提交
  *   score     — the page with the points and the right answers
+ *   points    — the total written on that page, 「9/10」, so the score is there without waiting for the owner's script
  *   signin    — Google wants an account: the phone's browser takes over
  */
 export type FormPageEvent = 'ready' | 'touched' | 'submitted' | 'score' | 'signin';
@@ -17,7 +18,12 @@ if (!/^(docs|accounts)\\.google\\.com$/.test(location.hostname)) return;
 if (location.hostname === 'accounts.google.com') { say('signin'); return; }
 // The form's own pages only: a link in its text would open a page here with no address bar and no way back.
 document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a && !/^https:\\/\\/docs\\.google\\.com\\/forms\\//.test(a.href)) { e.preventDefault(); e.stopPropagation(); } }, true);
-if (/\\/viewscore/.test(location.pathname)) { say('score ' + location.href); return; }
+if (/\\/viewscore/.test(location.pathname)) {
+  // The total stands above the first question; each question's own points are inside its listitem.
+  var total = [].slice.call(document.querySelectorAll('span,div')).find(function (e) { return e.children.length === 0 && !e.closest('[role=listitem]') && /^\\s*\\d+(\\.\\d+)?\\s*\\/\\s*\\d+(\\.\\d+)?\\s*$/.test(e.textContent); });
+  if (total) say('points ' + total.textContent.replace(/\\s/g, ''));
+  say('score ' + location.href); return;
+}
 if (/\\/formResponse/.test(location.pathname) && !document.querySelector('form[action*="formResponse"]')) {
   say('submitted');
   var link = document.querySelector('a[href*="/viewscore?"]');
@@ -47,6 +53,11 @@ export function readFormPageEvent(data: unknown): FormPageEvent | null {
 export function readFormDraft(data: unknown): string | null {
   const draft = typeof data === 'string' && data.startsWith('qingmu:draft ') ? data.slice(13) : '';
   return draft.length < 8_000 && /^entry\.\d+=[^&]*(&entry\.\d+=[^&]*)*$/.test(draft) ? draft : null;
+}
+/** 「9/10」 on one's own score page. */
+export function readFormPoints(data: unknown): { score: number; maxScore: number } | null {
+  const match = typeof data === 'string' ? /^qingmu:points (\d{1,4}(?:\.\d{1,2})?)\/(\d{1,4}(?:\.\d{1,2})?)$/.exec(data) : null;
+  return match && Number(match[1]) <= Number(match[2]) ? { score: Number(match[1]), maxScore: Number(match[2]) } : null;
 }
 /** The address of one's own 查看分數 page, to look at again; Google's own form host only. */
 export function readScorePage(data: unknown): string | null {

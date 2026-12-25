@@ -11,6 +11,7 @@ vi.mock('../../src/services/scorePages', () => ({ scorePageOf: async (_member: s
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: shared.open }));
 vi.mock('../../src/services/appVisibility', () => ({ isAppHidden: () => shared.hidden, subscribeAppActive: (listener: () => void) => { shared.active.add(listener); return () => shared.active.delete(listener); } }));
 vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: shared.access }), useQuizClient: () => shared.client }));
+import { forgetFreshScore, FRESH_SCORE_MS, keepFreshScore } from '../../src/ui/quiz/freshScore';
 import { useDayQuiz, type DayQuiz } from '../../src/ui/quiz/useDayQuiz';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -22,7 +23,7 @@ const Probe = ({ date, focused }: { date: string; focused: boolean }) => { quiz 
 const show = async (date = DAY, focused = true) => { await act(async () => { const node = createElement(Probe, { date, focused }); if (tree) tree.update(node); else tree = create(node); }); };
 const comeBack = async () => { await act(async () => { shared.active.forEach((listener) => listener()); }); };
 
-beforeEach(() => { vi.clearAllMocks(); finished = false; shared.pages.clear(); shared.os = 'android'; shared.access.quiz = true; shared.open.mockResolvedValue({ type: 'opened' }); shared.client.getLink.mockImplementation(async (date: string) => link('open', null, date)); });
+beforeEach(() => { vi.clearAllMocks(); finished = false; shared.pages.clear(); forgetFreshScore('self', DAY); shared.os = 'android'; shared.access.quiz = true; shared.open.mockResolvedValue({ type: 'opened' }); shared.client.getLink.mockImplementation(async (date: string) => link('open', null, date)); });
 afterEach(() => { act(() => tree?.unmount()); tree = null; shared.active.clear(); });
 
 describe('the form inside the app (光佑 2026-12-24)', () => {
@@ -37,6 +38,46 @@ describe('the form inside the app (光佑 2026-12-24)', () => {
     shared.client.checkLink.mockResolvedValue({ ...inside('answered'), score: 9 });
     await act(async () => quiz.open()); await act(async () => quiz.closeForm(true));
     expect(quiz.view).toMatchObject({ status: 'answered', score: 9 });
+  });
+  it('shows the score at once from Google\u2019s own page, keeps it while the server has not read it, then takes the server\u2019s', async () => {
+    vi.useFakeTimers();
+    try {
+      shared.client.getLink.mockResolvedValue(inside()); shared.client.checkLink.mockResolvedValue(inside());
+      await show(); await act(async () => quiz.open());
+      await act(async () => quiz.keepPoints(DAY, { score: 3, maxScore: 10 })); await act(async () => quiz.closeForm(true));
+      expect([quiz.view?.status, quiz.view?.score, quiz.looking]).toEqual(['answered', 3, false]);
+      // Looking at the answers before the server has them: the score stays, and no empty form opens.
+      await act(async () => quiz.open()); await act(async () => quiz.closeForm(false)); await act(async () => { await vi.advanceTimersByTimeAsync(19_000); });
+      await comeBack(); await act(async () => quiz.openDate(DAY));
+      expect([quiz.view?.score, quiz.form, shared.alert.mock.calls.at(-1)![0].title]).toEqual([3, null, '1/6 3 分']);
+      shared.client.checkLink.mockResolvedValue({ ...inside('answered'), score: 4 });
+      const before = quiz.checked; await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+      expect([quiz.view?.score, quiz.checked]).toEqual([4, before + 1]);
+    } finally { vi.useRealTimers(); }
+  });
+  it('gives way to the server after a few minutes, when the answer was sent under another name', async () => {
+    vi.useFakeTimers();
+    try {
+      shared.client.getLink.mockResolvedValue(inside());
+      await show(); await act(async () => keepFreshScore('self', DAY, { score: 3, maxScore: 10 }));
+      expect(quiz.view?.score).toBe(3);
+      shared.client.getLink.mockResolvedValue({ ...inside('answered'), score: null }); await comeBack();
+      expect(quiz.view?.score).toBe(3);
+      shared.client.getLink.mockResolvedValue(inside()); await comeBack();
+      expect(quiz.view?.score).toBe(3);
+      await act(async () => { await vi.advanceTimersByTimeAsync(FRESH_SCORE_MS + 1); });
+      expect([quiz.view?.status, quiz.view?.score]).toEqual(['open', null]);
+    } finally { vi.useRealTimers(); }
+  });
+  it('asks the server when those minutes are over, so an answer read late never opens an empty form', async () => {
+    vi.useFakeTimers();
+    try {
+      shared.client.getLink.mockResolvedValue(inside());
+      await show(); await act(async () => keepFreshScore('self', DAY, { score: 3, maxScore: 10 }));
+      shared.client.getLink.mockResolvedValue({ ...inside('answered'), score: 3 });
+      await act(async () => { await vi.advanceTimersByTimeAsync(FRESH_SCORE_MS + 1); });
+      expect([quiz.view?.status, quiz.view?.score]).toEqual(['answered', 3]);
+    } finally { vi.useRealTimers(); }
   });
   it('finished by listening with the screen off: waits, and opens once the member is looking', async () => {
     shared.client.getLink.mockResolvedValue(inside()); shared.hidden = true;
