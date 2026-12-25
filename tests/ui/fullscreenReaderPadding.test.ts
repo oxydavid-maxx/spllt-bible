@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
 import { buildReaderDomBridge } from '../../src/ui/readerSettingsBridge';
+import { monthSceneScript } from '../../src/ui/watercolor/monthScene';
 
 // Use the installed SDK's exact generated utility stylesheet and main classes,
 // then let a real Chromium engine resolve the native/app !important cascade.
@@ -82,9 +83,11 @@ it('applies compact padding to the actual fullscreen scroll container, regardles
     const nativeCss = nativeBottom > 0 ? nativeTemplate!.replace('${bottomScrollPadding}', String(nativeBottom)) : '';
     return `<!doctype html><html><head><meta charset="utf-8"><style>${offlineCss}</style><style>html,body{height:100%;margin:0}[data-yv-sdk]{height:100%}</style>${scenario.order === 'before' ? `<style>${nativeCss}</style>` : ''}</head><body>
       <div data-yv-sdk data-yv-theme="light"><main class="${mainClass}"><h1 id="title">Psalms 90</h1><div data-slot="yv-bible-renderer" id="passage">${'<p>Fixture scripture text remains unchanged.</p>'.repeat(35)}</div><footer id="copyright" class="${footerClass}">Fixture copyright attribution remains.</footer></main></div>
+      <div data-yv-sdk data-yv-theme="light" id="actions" class="yv:bg-card">Verse actions</div>
       <div data-yv-settings-shell id="sheet" style="padding:7px">Official sheet fixture</div>
       <script>window.ReactNativeWebView={postMessage:function(){}};
       var originalText=document.querySelector('main').textContent;
+      ${scenario.fullscreen ? monthSceneScript(2, 99, true) : ''}
       ${buildReaderDomBridge(scenario.fullscreen, scenario.metadata)}
       ${scenario.order === 'after' ? `var nativeStyle=document.createElement('style');nativeStyle.textContent=${JSON.stringify(nativeCss)};document.head.appendChild(nativeStyle);` : ''}
       setTimeout(function(){
@@ -93,6 +96,7 @@ it('applies compact padding to the actual fullscreen scroll container, regardles
           titleOffset:document.getElementById('title').getBoundingClientRect().top-main.getBoundingClientRect().top,
           unchanged:main.textContent===originalText,scrolls:main.scrollHeight>main.clientHeight,overflow:style.overflowY,
           footerDisplay:getComputedStyle(document.getElementById('copyright')).display,
+          mainBack:style.backgroundColor,actionsBack:getComputedStyle(document.getElementById('actions')).backgroundColor,scene:document.querySelectorAll('#qingmu-scene>i').length,
           sheetPadding:getComputedStyle(document.getElementById('sheet')).paddingTop},'*');
       },30);</script></body></html>`;
   });
@@ -116,8 +120,11 @@ it('applies compact padding to the actual fullscreen scroll container, regardles
     ], { encoding: 'utf8', timeout: 60000, maxBuffer: 16 * 1024 * 1024, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     const raw = output.match(/<pre id="result">([^<]+)<\/pre>/)?.[1];
     expect(raw, 'Chromium must execute all actual-CSS fixtures').toBeDefined();
-    const measured = JSON.parse(raw!) as { index: number; top: string; bottom: string; left: string; right: string; titleOffset: number; unchanged: boolean; scrolls: boolean; overflow: string; sheetPadding: string; footerDisplay: string }[];
+    const measured = JSON.parse(raw!) as { index: number; top: string; bottom: string; left: string; right: string; titleOffset: number; unchanged: boolean; scrolls: boolean; overflow: string; sheetPadding: string; footerDisplay: string; mainBack: string; actionsBack: string; scene: number }[];
     expect(measured).toHaveLength(cases.length);
+    // The month's picture shows through the scripture, and the verse actions keep their own card.
+    for (const item of measured) expect([item.scene, item.actionsBack]).toEqual([cases[item.index].fullscreen ? 2 : 0, 'rgb(252, 250, 250)']);
+    for (const item of measured) if (cases[item.index].fullscreen) expect(item.mainBack).toBe('rgba(0, 0, 0, 0)');
     console.log(JSON.stringify({ sdkCssSha256: createHash('sha256').update(sdkCss).digest('hex'), mainClass, measured }));
     for (const value of measured) {
       const scenario = cases[value.index];

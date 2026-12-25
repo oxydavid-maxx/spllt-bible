@@ -115,6 +115,7 @@
 | `answer_reminders` | 會員有沒有關掉「答題提醒」；`answerPush.ts` | `routes.ts` (`/api/me/answer-reminder`) | `answerPush.ts` | 跟帳號一起刪 |
 | `answer_pushes` | 哪一天已經通知過「今日答題已開放」；`answerPush.ts` | `answerPush.ts` | `answerPush.ts` | 不含會員資料，保留 |
 | `quiz_group_renames` | 管理者貼表單時回答的組名對應：舊名、新名、生效日 (那份表單的日期)、套用時間；`quiz.ts` | `quiz.ts` 管理者按「確認對應」(一次整份)、到期套用；重貼或拿掉那天的表單時刪掉還沒生效的；生效時新名字不在那天表單的選項裡也刪掉 | `quiz.ts` 到生效日把成員和答題紀錄的舊組名改成新組名；列表單清單時讀出已存的對應 | 公共內容保留 (不含會員 ID) |
+| `group_places` | 每個小組的樹上，每位組員固定的位置 (第幾根枝子)；`quizResponses.ts` | `quizResponses.ts` 第一次看積分時配發、小組改名時搬過去 | `quizResponses.ts` 積分頁 | 依 `member_id` 刪本人 |
 | `quiz_members` | 填在表單上的名字和小組、邀請碼狀態 (舊帳號沒有列)；`quiz.ts` | `quiz.ts` 加入頁、邀請碼、改名字小組、上線後新會員 | `quiz.ts` 決定分頁與答題身分、答題人數 | 依 `member_id` 刪本人 |
 | `quiz_former_identities` | 會友以前在表單上的名字、小組和用的期間，換小組或改名字後分數才跟著人走；`quiz.ts` | `quiz.ts` 改名字、換小組、加入頁 | `quizResponses.ts` 算「我」的分數 | 依 `member_id` 刪本人的列 |
 | `quiz_2027_seen` | 開放試用期間，誰的 App 是 2027 版、最近哪一天連線；`quiz.ts` | `routes.ts` (帶 2027 標記的連線) | `answerPush.ts` 的答題提醒 (經 `routes.ts`) | 依 `member_id` 刪本人的列 |

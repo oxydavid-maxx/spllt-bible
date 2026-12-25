@@ -47,6 +47,14 @@ export function ensureQuizResponsesSchema(db: DatabaseSync): void {
       posted_by TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_church_forms_date ON church_forms(task_date);
+    -- 小組樹上的位置：先來後到，給了就不換、離開也不給別人 (光佑 2026-12-25「多一個人就多一枝」)。
+    CREATE TABLE IF NOT EXISTS group_places (
+      group_key TEXT NOT NULL,
+      place INTEGER NOT NULL,
+      member_id TEXT NOT NULL,
+      PRIMARY KEY (group_key, place),
+      UNIQUE (group_key, member_id)
+    );
     CREATE TABLE IF NOT EXISTS church_answers (
       form_id TEXT NOT NULL,
       response_id TEXT NOT NULL,
@@ -362,14 +370,35 @@ export function quizFriends(db: DatabaseSync, friends: ReadonlyArray<{ memberId:
 }
 
 /** Everyone in the app who chose this small group; 「豐盛」 and 「豐盛小組」 are one. */
-const togetherIn = (db: DatabaseSync, group: string | null): string[] => group === null ? [] : (db.prepare('SELECT q.member_id AS id, q.small_group AS grp FROM quiz_members q JOIN members m ON m.id = q.member_id WHERE q.small_group IS NOT NULL AND (m.disabled_at IS NULL OR m.disabled_at = 0)').all() as Array<{ id: string; grp: string }>)
+const togetherIn = (db: DatabaseSync, group: string | null): string[] => group === null ? [] : (db.prepare('SELECT q.member_id AS id, q.small_group AS grp FROM quiz_members q JOIN members m ON m.id = q.member_id WHERE q.small_group IS NOT NULL AND (m.disabled_at IS NULL OR m.disabled_at = 0) ORDER BY m.rowid').all() as Array<{ id: string; grp: string }>)
   .filter((row) => groupKey(row.grp) === groupKey(group)).map((row) => row.id);
 const NO_GROUP = '尚未加入', /** The form's own last choice, no group. */ OTHER = '其他';
+
+/** Each one's own place on the group's tree. Somebody new gets the next one; nobody's changes, and one who left keeps theirs for the day they come back. */
+function placesOf(db: DatabaseSync, key: string, together: readonly string[]): Map<string, number> {
+  const kept = new Map((db.prepare('SELECT member_id AS id, place FROM group_places WHERE group_key = ?').all(key) as Array<{ id: string; place: number }>).map((row) => [row.id, row.place]));
+  for (const id of together) if (!kept.has(id)) {
+    db.prepare('INSERT OR IGNORE INTO group_places(group_key, place, member_id) SELECT ?, COALESCE(MAX(place) + 1, 0), ? FROM group_places WHERE group_key = ?').run(key, id, key);
+    kept.set(id, (db.prepare('SELECT place FROM group_places WHERE group_key = ? AND member_id = ?').get(key, id) as { place: number }).place);
+  }
+  return kept;
+}
+
+/** 小組改名: everybody keeps their place on the tree; where the new name has a tree already, they come after those on it. */
+export function renameGroupPlaces(db: DatabaseSync, from: string, to: string): void {
+  const [old, next] = [groupKey(from), groupKey(to)];
+  if (old === next) return;
+  const start = (db.prepare('SELECT COALESCE(MAX(place) + 1, 0) AS n FROM group_places WHERE group_key = ?').get(next) as { n: number }).n;
+  db.prepare('INSERT OR IGNORE INTO group_places(group_key, place, member_id) SELECT ?, place + ?, member_id FROM group_places WHERE group_key = ?').run(next, start, old);
+  db.prepare('DELETE FROM group_places WHERE group_key = ?').run(old);
+}
 
 /** Days read since 1 January: mine, and my small group's in the app added up. */
 function leavesSince(db: DatabaseSync, memberId: string, group: string | null, year: string, today: string): QuizPointsMonth['leaves'] {
   const read = (members: string[]) => members.length === 0 ? 0 : Number((db.prepare(`SELECT COUNT(*) AS n FROM completions WHERE status = 'COMPLETED' AND task_date >= ? AND task_date <= ? AND member_id IN (${members.map(() => '?').join(',')})`).get(year, today, ...members) as { n: number }).n);
-  return { mine: read([memberId]), group: read(togetherIn(db, group)) };
+  const together = togetherIn(db, group);
+  const places = group === null ? new Map<string, number>() : placesOf(db, groupKey(group), together);
+  return { mine: read([memberId]), group: read(together), places: together.map((id) => places.get(id) ?? 0), place: places.get(memberId) ?? 0 };
 }
 
 /**

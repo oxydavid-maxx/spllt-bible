@@ -128,7 +128,7 @@ describe('選擇目標獎品: 主堂獎品｜青年堂獎品', () => {
     const failed = render(React.createElement(RewardPicker, { own: 'youth', viewing: 'main', ownRewards: [movie], otherRewards: null, otherFailed: true, onView: vi.fn(), onSelect: vi.fn() }));
     expect(texts(failed)).toContain('沒有讀到主堂的獎品，請稍後再試。');
     const youthEmpty = render(React.createElement(RewardPicker, { own: 'youth', viewing: 'youth', ownRewards: [], otherRewards: null, onView: vi.fn(), onSelect: vi.fn() }));
-    expect(texts(youthEmpty)).toContain('青年堂的獎品還沒上架。同工在試算表「青少獎品」分頁加上後，這裡就會出現。');
+    expect(texts(youthEmpty)).toContain('青年堂的獎品還沒上架。同工在試算表「青年部獎品」分頁加上後，這裡就會出現。');
   });
 });
 

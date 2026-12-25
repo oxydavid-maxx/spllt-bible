@@ -27,7 +27,7 @@ appId: org.qingmu.youth
     direction: DOWN
     timeout: 15000
 # 2026-10-31 (A): the 管理者 card heading says who sees it, so the note no longer starts with 只給管理者：.
-- assertVisible: "先拿到還沒發給大家的修正，驗收用。"
+- assertVisible: ".*打開再重開兩次.*"
 - assertVisible:
     id: "ota-preview-switch"
     checked: false

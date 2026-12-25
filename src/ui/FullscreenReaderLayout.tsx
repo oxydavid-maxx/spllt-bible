@@ -13,6 +13,8 @@ import { devotionFab } from './devotion/devotionFabModel';
 import { BookGlyph, Dots, GrownLeafGlyph, LeafGlyph, PenGlyph, PlayPauseGlyph } from './devotion/glyphs';
 import { formatChapterTitleZhTw, formatReferenceZhTw } from '../domain/scriptureReference';
 import { theme } from './Theme';
+import { PAINTED_MONTH } from './monthPalette';
+import { sceneOf } from './watercolor/monthScene';
 import { formatReadingDateHeader, formatReadingDateLabel } from './ReadingDateNavigator';
 import { setReaderImmersed } from './readerImmersionState';
 import type { ReaderOverlayControls } from './YouVersionReader';
@@ -582,7 +584,7 @@ const floating = { elevation: 4, shadowColor: theme.colors.ink, shadowOffset: { 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.surface },
   surface: { flex: 1 },
-  header: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2, backgroundColor: theme.colors.surface, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
+  header: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2, backgroundColor: sceneOf(PAINTED_MONTH).sky, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
   restAlone: { paddingBottom: 28 },
   rest: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', paddingBottom: 20, backgroundColor: theme.colors.surface }, restTitle: { color: theme.colors.ink, fontSize: 20, lineHeight: 28, fontWeight: '800' }, restBody: { color: theme.colors.muted, fontSize: 16, lineHeight: 24, marginTop: 7 },
   dateRow: { minHeight: DATE_ROW, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: theme.spacing.xxs, paddingHorizontal: theme.spacing.xxs },

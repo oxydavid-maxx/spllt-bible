@@ -6,7 +6,7 @@ const view: QuizPointsMonth = { month: '2027-02', today: '2027-02-06', group: '�
   days: { '2027-02-01': { status: 'open', score: null }, '2027-02-03': { status: 'answered', score: 9 }, '2027-02-04': { status: 'open', score: null }, '2027-02-05': { status: 'answered', score: null } },
   trend: { mine: [{ date: '2027-01-04', points: 8 }, { date: '2027-01-05', points: 12 }, { date: '2027-02-03', points: 9 }], group: [{ date: '2027-01-04', points: 1100 }, { date: '2027-02-03', points: 131 }] },
   church: [{ date: '2027-02-03', people: 126 }], people: { total: 214, trend: [{ date: '2027-01-04', people: 120 }, { date: '2027-02-03', people: 214 }], months: [{ month: '2027-01', people: 208 }, { month: '2027-02', people: 126 }] },
-  leaves: { mine: 30, group: 90 }, forest: { points: [1231, 40], mine: 0, kinds: [9, 3] }, reading: { myPoints: 0, groupPoints: 0, devotions: 0, days: {} } };
+  leaves: { mine: 30, group: 90, places: [0, 1, 2], place: 0 }, forest: { points: [1231, 40], mine: 0, kinds: [9, 3] }, reading: { myPoints: 0, groupPoints: 0, devotions: 0, days: {} } };
 const cell = (who: BoardWho, date: string) => boardCells('2027-02', view.today, who, view).flat().find((item) => item?.date === date);
 
 describe('積分 第十七版 (光佑 2026-12-24)', () => {

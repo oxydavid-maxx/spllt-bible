@@ -18,7 +18,7 @@ function setup() {
   const db = createDatabase({ members: ['tester', 'admin', 'other'].map((id) => ({ id, displayName: `測試${id}`, groupId: 'g' })) });
   databases.push(db);
   const api = createApiHandler({ db, fixtureToken: 'fixture', adminMemberIds: ['admin'], now: () => new Date('2026-12-08T02:00:00Z'),
-    quiz: { testerMemberIds: ['tester', 'admin'], launched: false, inviteCode: 'test-only-code' } });
+    quiz: { testerMemberIds: ['tester', 'admin'], launched: false, inviteCode: 'test-only-code', inviteNeeded: true } });
   const clientFor = (memberId: string) => createQuizClient({
     baseUrl: 'https://backend.test', token: 'fixture', memberId,
     fetchImpl: (async (input: RequestInfo | URL, init?: RequestInit) => {

@@ -60,7 +60,7 @@ function OpenForm({ form, close, openInBrowser, keepScore, keepPoints, keepDraft
       <Text accessibilityRole="header" style={styles.title}>{`${shortDateLabel(form.date).split(' ')[0]} 答題`}</Text>
       <View style={styles.close} />
     </View>
-    {form.who && !sent ? <Text style={styles.filled}>{`已填好：${form.who}`}</Text> : null}
+    {form.who && !sent ? <Text style={styles.filled}>教會的 Google 表單・名字和小組已帶入</Text> : null}
     <View style={styles.page}>
       <DomWebView source={{ uri: form.url }} injectedJavaScript={FORM_PAGE_SCRIPT} onMessage={onMessage} onContentProcessDidTerminate={lost} onRenderProcessGone={lost} containerStyle={styles.web} style={styles.web} />
       {shown ? null : <View style={styles.wait}>

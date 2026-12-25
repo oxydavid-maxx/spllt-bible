@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createDatabase } from '../../server/db';
 import { createApiHandler } from '../../server/routes';
 
-// 獎品與兌換 in one Google Sheet (維護者 2026-10-17): tabs 青少獎品/青少兌換/主堂獎品/主堂兌換. The sheet is the record.
+// 獎品與兌換 in one Google Sheet (維護者 2026-10-17): tabs 青年部獎品/青年部兌換/主堂獎品/主堂兌換. The sheet is the record.
 // Redeemable points = reading points minus every redemption row; delete the row and the points come back.
 const databases: Array<{ close(): void }> = [];
 afterEach(() => databases.splice(0).forEach((db) => db.close()));

@@ -14,14 +14,12 @@ import { GroupPicker } from './GroupPicker';
 import { useMemberAccess } from './accessStore';
 
 /**
- * 加入竹科聖經 (光佑 2026-12-12, mock v1): the first screen of a new member. Name, small group, and the invitation
- * code if they have one. The code is optional and the words say so plainly: with it, the announcements and the
- * daily questions; without it, the reader now and the code whenever they get it. Nothing here presses anyone.
+ * 加入竹科聖經 (光佑 2026-12-12, mock v1): the first screen of a new member: name, small group and where they gather.
+ * No invitation code is asked for now (光佑 2026-12-25「邀請碼就先不處理好了，大家下載就可以用」): docs/features/quiz.md.
  */
 export const JOIN_COPY = {
   title: '加入竹科靈糧堂聖經',
   subtitle: '填好就能開始每天讀經。',
-  code: '沒有也能讀經；答題和公告要填。',
   start: '開始讀經',
 } as const;
 
@@ -39,7 +37,6 @@ export function JoinGate() {
   const [group, setGroup] = useState<string | null>(null);
   const [side, setSide] = useState<Congregation | null>(null);
   const congregation = useCongregation();
-  const [inviteCode, setInviteCode] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The same list as 我的帳戶 (光佑 2026-12-13): the built-in one at once, the latest form's when the server sends it.
@@ -60,7 +57,7 @@ export function JoinGate() {
     if (!ready || saving || !access.client || side === null) return;
     setSaving(true); setError(null);
     try {
-      const next = await access.client.join(shownName.trim(), group, inviteCode.trim());
+      const next = await access.client.join(shownName.trim(), group, '');
       // Not kept: the one question is asked again by itself (CongregationGate).
       await congregation.choose(side).catch(() => undefined);
       access.accept(next);
@@ -89,21 +86,6 @@ export function JoinGate() {
             <GroupPicker value={group} options={groupOptions} onChange={setGroup} disabled={saving} />
             <Text style={styles.label}>我平常在哪裡聚會</Text>
             <View accessibilityRole="radiogroup" accessibilityLabel="我平常在哪裡聚會" style={styles.sides}>{SIDE_ORDER.map((value) => <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: side === value }} accessibilityLabel={SIDE_NAME[value]} disabled={saving} onPress={() => setSide(value)} style={[styles.side, side === value && styles.sideOn]}><Text style={[styles.sideText, side === value && styles.sideTextOn]}>{SIDE_NAME[value]}</Text></Pressable>)}</View>
-            <Text style={styles.label}>邀請碼 <Text style={styles.optional}>(選填)</Text></Text>
-            <TextInput
-              testID="join-invite-code"
-              accessibilityLabel="邀請碼，選填"
-              value={inviteCode}
-              onChangeText={(text) => { setInviteCode(text); setError(null); }}
-              editable={!saving}
-              placeholder="有的話填這裡"
-              placeholderTextColor={theme.colors.muted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              maxLength={40}
-              style={styles.input}
-            />
-            <Text style={styles.withoutCode}>{JOIN_COPY.code}</Text>
           </View>
           {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
           <Pressable

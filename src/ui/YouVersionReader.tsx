@@ -5,6 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { createYouVersionAdapter } from '../services/youVersionAdapter';
 import type { YouVersionReaderUiModule } from '../services/youVersionAdapter';
 import { theme } from './Theme';
+import { taipeiDate } from '../domain/gamificationV1';
+import { PAINTED_MONTH } from './monthPalette';
+import { firstFall, monthSceneScript } from './watercolor/monthScene';
 import { formatReferenceListZhTw, formatReferenceZhTw } from '../domain/scriptureReference';
 import { buildYouVersionReaderConfig, resolveReaderContentApiHost } from './youVersionReaderConfig';
 import { getYouVersionContentMetadata } from '../config/youVersionContent';
@@ -271,8 +274,9 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
     openVersionPicker: () => { if (ready) setOverlay('version'); },
   }), [ready]);
   const insetTop = canvasInsets?.top, insetBottom = canvasInsets?.bottom;
+  const [falling] = useState(() => fullscreen && firstFall()), [today] = useState(() => taipeiDate());
   const readerDom = useMemo(() => ({
-    injectedJavaScript: buildReaderDomBridge(fullscreen, hasVersionMetadata, insetTop === undefined || insetBottom === undefined ? undefined : { top: insetTop, bottom: insetBottom }),
+    injectedJavaScript: buildReaderDomBridge(fullscreen, hasVersionMetadata, insetTop === undefined || insetBottom === undefined ? undefined : { top: insetTop, bottom: insetBottom }) + (fullscreen ? monthSceneScript(PAINTED_MONTH, insetTop ?? 0, falling, today) : ''),
     onMessage: (event: { nativeEvent: { data: string } }) => {
       const data = event.nativeEvent.data;
       const readAlongMessage = readReadAlongMessage(data);
@@ -295,7 +299,7 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
         if (edge) onCanvasEdge?.(edge);
       }
     },
-  }), [fullscreen, hasVersionMetadata, insetTop, insetBottom, onCanvasReveal, onCanvasScroll, onCanvasEdge, onFollowRelease, onFollowPosition, overlayControls]);
+  }), [fullscreen, falling, today, hasVersionMetadata, insetTop, insetBottom, onCanvasReveal, onCanvasScroll, onCanvasEdge, onFollowRelease, onFollowPosition, overlayControls]);
   // Read-along: the verse narrated in the chapter on screen, reported so the screen knows whether there
   // is anything to return to (回到朗讀處), and the system's reduce-motion setting for the follow scroll.
   const narratedVerse = playingVerse && playingVerse.chapter === displayedChapter ? playingVerse.verse : null;

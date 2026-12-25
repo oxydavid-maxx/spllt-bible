@@ -50,7 +50,7 @@ class Sheet {
 }
 
 function fixture(legacyRewards: Reward[], existing?: { row: number; cells: Cell[] }) {
-  const youth = new Sheet('青少獎品');
+  const youth = new Sheet('青年部獎品');
   if (existing) youth.getRange(existing.row, 1, 1, 3).setValues([existing.cells]);
   const sheets = new Map([[youth.name, youth]]);
   const book = {

@@ -260,7 +260,7 @@ export interface QuizPointsMonth {
   /** Different people since 1 January: day by day, and in each month. */
   people: { total: number; trend: DayPeople[]; months: Array<{ month: string; people: number }> };
   /** Days read since 1 January. */
-  leaves: { mine: number; group: number };
+  leaves: { mine: number; group: number; /** Where on the tree each one of the group in the app has their bough, without names, and which is the viewer's. */ places: number[]; place: number };
   /** Every small group's points, without names, always in the same order; `mine` is the viewer's own place. */
   forest: { points: number[]; mine: number | null; /** Each one's kind of tree, drawn by lot once and kept. Empty from an older server. */ kinds: number[] };
   /** 讀經積分 earned up to the end of 2026: what the paper exchange still counts. Null from an older server. */
@@ -305,7 +305,7 @@ export function readQuizPointsMonth(value: unknown): QuizPointsMonth | null {
     church: dayPeople(item.church),
     people: { total: amount(people?.total) ?? 0, trend: dayPeople(people?.trend),
       months: listOf(people?.months, (one) => { const count = amount(one.people); return typeof one.month === 'string' && count !== null ? { month: one.month, people: count } : null; }) },
-    leaves: { mine: amount(leaves?.mine) ?? 0, group: amount(leaves?.group) ?? 0 },
+    leaves: { mine: amount(leaves?.mine) ?? 0, group: amount(leaves?.group) ?? 0, places: Array.isArray(leaves?.places) ? leaves.places.map((one) => Math.max(0, amount(one) ?? 0)) : [], place: Math.max(0, amount(leaves?.place) ?? 0) },
     points2026: amount(item.points2026),
     forest: { points, mine: mine !== null && mine >= 0 && mine < points.length ? mine : null, kinds: Array.isArray(forest?.kinds) ? forest.kinds.map((one) => amount(one) ?? 0) : [] },
     reading: { myPoints: amount(reading.myPoints) ?? 0, groupPoints: amount(reading.groupPoints), devotions: amount(reading.devotions) ?? 0,

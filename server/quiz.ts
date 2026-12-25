@@ -1,7 +1,7 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { timingSafeEqual } from 'node:crypto';
 import { groupLabel, SMALL_GROUPS, type GroupAnsweringView, type JoinState, type MemberAccess, type QuizDayView, type QuizGroupMismatch, type QuizIdentitySetting, type QuizMonthSummary, type QuizResultView, type QuizScoreHistory, type QuizWeekView } from '../src/domain/quiz';
-import { groupKey, optionFor } from './quizResponses';
+import { groupKey, optionFor, renameGroupPlaces } from './quizResponses';
 import { leftOutOf, type Congregation } from './congregation';
 import { loadForm, readScore, sendFormResponse, QuizFormError, type FormFetch, type QuizForm, type QuizScore } from './quizForm';
 
@@ -31,6 +31,8 @@ export interface QuizSettings {
   launched: boolean;
   /** The church's invitation code. Private settings; absent means no code is ever right. */
   inviteCode?: string;
+  /** 邀請碼先不用 (光佑 2026-12-25; to be talked about again before the 2027 new year): unless this is on, whoever joins is in. */
+  inviteNeeded?: boolean;
   /** No questions on Sundays. Only the fixture backend turns this off, so its flows run the same on any day. */
   sundayRest?: boolean;
   /**
@@ -213,6 +215,9 @@ export const quiz2027Members = (db: DatabaseSync, today: string): string[] =>
   (db.prepare('SELECT member_id AS id FROM quiz_2027_seen WHERE seen_on >= ?').all(shiftDate(today, -1)) as Array<{ id: string }>).map((row) => row.id);
 
 /** The 加入 screen: name, small group, and the code or nothing. The name becomes the member's display name. */
+/** 邀請碼先不用: whoever joined without one before is in as well, everywhere the state is asked. */
+export function letReadersIn(db: DatabaseSync): void { db.prepare("UPDATE quiz_members SET join_state = 'invited' WHERE join_state = 'reading'").run(); }
+
 export function joinMember(db: DatabaseSync, memberId: string, identity: { name: string; group: string }, invited: boolean, nowIso: string): void {
   keepFormerIdentity(db, memberId, identity, nowIso);
   db.prepare('UPDATE members SET display_name = ? WHERE id = ?').run(identity.name, memberId);
@@ -368,6 +373,7 @@ export function applyDueGroupRenames(db: DatabaseSync, today: string, nowIso: st
     }
     db.prepare('UPDATE quiz_members SET small_group = ?, updated_at = ? WHERE small_group = ?').run(row.new_name, nowIso, row.old_name);
     db.prepare('UPDATE quiz_submissions SET small_group = ? WHERE small_group = ?').run(row.new_name, row.old_name);
+    renameGroupPlaces(db, row.old_name, row.new_name);
     db.prepare('UPDATE quiz_group_renames SET applied_at = ? WHERE old_name = ? AND effective_date = ?').run(nowIso, row.old_name, row.effective_date);
   }
 }

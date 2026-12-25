@@ -116,7 +116,7 @@ const Grown = memo(function Grown({ view, who, onExport }: { view: QuizPointsMon
       <Text accessibilityRole="header" style={styles.title}>{title}</Text>
       {who === 'me' ? <Pressable accessibilityRole="button" accessibilityLabel="匯出讀經卡" hitSlop={8} onPress={onExport} style={styles.link}><Text style={styles.linkText}>匯出讀經卡 ›</Text></Pressable> : <Text style={styles.legend}>{view.today.slice(0, 4)}</Text>}
     </View>
-    {who === 'me' ? <BranchArt daysRead={view.leaves.mine} scores={mine} kind={kind} /> : <View style={styles.art}>{ who === 'group' ? <TreeArt name={view.group ?? ''} points={view.groupPoints ?? 0} daysRead={view.leaves.group} myDays={view.leaves.mine} scores={ours} kind={kind} />
+    {who === 'me' ? <BranchArt daysRead={view.leaves.mine} scores={mine} kind={kind} place={view.leaves.place} /> : <View style={styles.art}>{ who === 'group' ? <TreeArt name={view.group ?? ''} points={view.groupPoints ?? 0} daysRead={view.leaves.group} myDays={view.leaves.mine} scores={ours} myScores={mine} places={view.leaves.places} place={view.leaves.place} kind={kind} />
       : <ForestArt points={view.forest.points} mine={view.forest.mine} kinds={view.forest.kinds} name={view.group} />}</View>}
   </View>;
 });

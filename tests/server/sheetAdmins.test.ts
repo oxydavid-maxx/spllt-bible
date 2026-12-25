@@ -3,7 +3,7 @@ import { createDatabase } from '../../server/db';
 import { createDeviceSession } from '../../server/mobileSessions';
 import { createApiHandler } from '../../server/routes';
 
-// 光佑 (2026-10-21): 「截圖所示，看能不能就標註在這裏面？」「全部一樣」. A 管理者 checkbox on 青少讀經統計 and
+// 光佑 (2026-10-21): 「截圖所示，看能不能就標註在這裏面？」「全部一樣」. A 管理者 checkbox on 青年部讀經統計 and
 // 主堂讀經統計: checking a person makes them an administrator with exactly the rights of the owner (全體 (管理),
 // 後台規則與文件), unchecking revokes it. The owner comes from the private settings and the sheet can never remove
 // him. Google and Apple sign-ins alike; every change is recorded. An older script that sends no column changes nothing.
