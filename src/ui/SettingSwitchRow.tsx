@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
   label: { color: theme.colors.ink, fontSize: 16, lineHeight: 22, fontWeight: '800' },
   description: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   track: { width: 50, height: 30, borderRadius: 15, flexShrink: 0 },
-  trackOn: { backgroundColor: theme.colors.primary },
+  trackOn: { backgroundColor: theme.colors.primaryFill },
   trackOff: { backgroundColor: theme.colors.borderStrong },
   knob: { position: 'absolute', top: 3, width: 24, height: 24, borderRadius: 12, backgroundColor: theme.colors.white },
   knobOn: { right: 3 },

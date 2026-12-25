@@ -1,5 +1,6 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { setLook, useLook, type Look, type LookBackground } from './look';
+import { lightChanged, setLook, useLook, type Look, type LookBackground, type LookNight } from './look';
+import { restartInNewLight } from './restartInNewLight';
 import { SettingSwitchRow } from './SettingSwitchRow';
 import { theme } from './Theme';
 import { lookPicture } from './watercolor/lookPictures';
@@ -9,8 +10,14 @@ const NAMES = ['晨霧', '梅花', '日出', '春雨', '綠野', '海邊', '白�
 export const lookName = ({ background }: Look): string => background === 'month' ? '跟著月份' : background === 'plain' ? '素色' : NAMES[background - 1];
 const CHOICES: readonly LookBackground[] = ['month', 'plain', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
+const NIGHTS: ReadonlyArray<readonly [LookNight, name: string, words: string]> = [
+  ['auto', '晚上自動', '晚上 6 點到早上 6 點深色，其他時間白底'], ['system', '跟手機', '手機設成深色，這裡就跟著深色'],
+  ['dark', '一直深色', '一直是深色'], ['light', '一直白底', '一直是白底'],
+];
+
 export function LookPage({ onBack, onClose }: { onBack: () => void; onClose: () => void }) {
   const look = useLook();
+  const chooseNight = (night: LookNight) => { if (night !== look.night) void setLook({ night }).then(() => { if (lightChanged()) return restartInNewLight(); }); };
   return <>
     <View style={styles.header}>
       <Pressable accessibilityRole="button" accessibilityLabel="返回更多閱讀工具" onPress={onBack} style={styles.side}><Text style={styles.link}>返回</Text></Pressable>
@@ -23,7 +30,7 @@ export function LookPage({ onBack, onClose }: { onBack: () => void; onClose: () 
       <View accessibilityRole="radiogroup" accessibilityLabel="背景" style={styles.grid}>
         {CHOICES.map((background) => {
           const chosen = look.background === background, name = lookName({ ...look, background });
-          return <Pressable key={background} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: chosen }} onPress={() => { if (!chosen) setLook({ background }); }} style={styles.choice}>
+          return <Pressable key={background} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: chosen }} onPress={() => { if (!chosen) void setLook({ background }); }} style={styles.choice}>
             <View style={[styles.frame, chosen && styles.frameChosen]}>{background === 'plain' ? null : <Image source={lookPicture(background)} fadeDuration={0} resizeMode="cover" style={styles.picture} />}</View>
             <Text numberOfLines={1} style={[styles.name, chosen && styles.nameChosen]}>{name}</Text>
           </Pressable>;
@@ -34,8 +41,18 @@ export function LookPage({ onBack, onClose }: { onBack: () => void; onClose: () 
         description="每天第一次打開時動一下，5 秒就停"
         enabled={look.motion}
         hint={look.motion ? '目前開啟，點一下關閉' : '目前關閉，點一下開啟'}
-        onPress={() => setLook({ motion: !look.motion })}
+        onPress={() => { void setLook({ motion: !look.motion }); }}
       />
+      <Text accessibilityRole="header" style={styles.heading}>夜間模式</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel="夜間模式" style={styles.nights}>
+        {NIGHTS.map(([night, name]) => {
+          const chosen = look.night === night;
+          return <Pressable key={night} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: chosen }} onPress={() => chooseNight(night)} style={[styles.night, chosen && styles.nightChosen]}>
+            <Text style={[styles.nightName, chosen && styles.nightNameChosen]}>{name}</Text>
+          </Pressable>;
+        })}
+      </View>
+      <Text accessibilityLiveRegion="polite" style={styles.note}>{NIGHTS.find(([night]) => night === look.night)![2]}。變色時 App 會重新打開一下。</Text>
     </ScrollView>
   </>;
 }
@@ -50,9 +67,14 @@ const styles = StyleSheet.create({
   note: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: theme.spacing.sm },
   choice: { width: '20%', alignItems: 'center', paddingHorizontal: 4, gap: 2 },
-  frame: { width: '100%', aspectRatio: 0.78, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.white },
+  frame: { width: '100%', aspectRatio: 0.78, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface },
   frameChosen: { borderWidth: 3, borderColor: theme.colors.primary },
   picture: { width: '100%', height: '100%' },
+  nights: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
+  night: { flexGrow: 1, flexBasis: 76, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, borderWidth: 1, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface },
+  nightChosen: { backgroundColor: theme.colors.primaryFill, borderColor: theme.colors.primaryFill },
+  nightName: { color: theme.colors.ink, fontSize: theme.type.label.size, lineHeight: theme.type.label.line, fontWeight: '700' },
+  nightNameChosen: { color: theme.colors.white },
   name: { color: theme.colors.ink, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   nameChosen: { color: theme.colors.primaryText, fontWeight: '800' },
 });

@@ -39,9 +39,10 @@ describe('everything the reload must not interrupt tells the guard', () => {
     expect(speech, 'device speech must register Speech.isSpeakingAsync with addAutoUpdateProbe').toEqual([]);
   });
 
-  it('reloads in exactly one place, behind the guard', () => {
+  it('reloads by itself in exactly one place, behind the guard; the other is a tap on 夜間模式', () => {
     const reloads = files.filter((file) => /Updates\.reloadAsync\s*\(/.test(file.text)).map((file) => file.path);
-    expect(reloads).toEqual(['src/ui/admin/OtaUpdates.tsx']);
+    expect(reloads.sort()).toEqual(['src/ui/admin/OtaUpdates.tsx', 'src/ui/restartInNewLight.ts']);
+    expect(files.filter((file) => /restartInNewLight\(/.test(file.text) && !file.path.endsWith('restartInNewLight.ts')).map((file) => file.path)).toEqual(['src/ui/LookPage.tsx']);
     const source = readFileSync('src/ui/admin/OtaUpdates.tsx', 'utf8');
     expect(source.match(/Updates\.reloadAsync\s*\(/g)).toHaveLength(1);
     const reload = source.indexOf('Updates.reloadAsync(');

@@ -90,10 +90,10 @@ const styles = StyleSheet.create({
   devotionMarkDone: { color: theme.colors.goldOnPrimary },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 2 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
-  legendDone: { width: 12, height: 12, borderRadius: 3, backgroundColor: theme.colors.primary },
+  legendDone: { width: 12, height: 12, borderRadius: 3, backgroundColor: theme.colors.primaryFill },
   legendText: { color: theme.colors.muted, fontSize: theme.type.micro.size, lineHeight: theme.type.micro.line },
   legendDevotion: { color: theme.colors.goldText, fontWeight: '700' },
-  cellDone: { backgroundColor: theme.colors.primary },
+  cellDone: { backgroundColor: theme.colors.primaryFill },
   cellFuture: { opacity: 0.45 },
   cellToday: { borderWidth: 2, borderColor: theme.colors.primaryDeep },
   // Clay, the app's "needs you" colour: this is the day the card at the top of the page acts on.

@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
   card: { gap: theme.spacing.xs, marginHorizontal: theme.spacing.md, marginBottom: theme.spacing.sm, borderRadius: theme.radius.card, backgroundColor: theme.colors.primarySoft, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm },
   text: { color: theme.colors.ink, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   actions: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  primary: { minHeight: theme.control.tap, justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
+  primary: { minHeight: theme.control.tap, justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.button, backgroundColor: theme.colors.primaryFill },
   primaryText: { color: theme.colors.white, fontSize: theme.type.label.size, fontWeight: '800' },
   secondary: { minHeight: theme.control.tap, justifyContent: 'center', paddingHorizontal: theme.spacing.xs },
   secondaryText: { color: theme.colors.primaryText, fontSize: theme.type.label.size, fontWeight: '700' },

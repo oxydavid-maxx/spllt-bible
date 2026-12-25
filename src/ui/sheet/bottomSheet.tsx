@@ -13,6 +13,7 @@
  * per-frame work. Only the handle drags the sheet: the content is a DOM WebView, and dragging it
  * would fight its own scrolling.
  */
+import { theme } from '../Theme';
 import { createContext, forwardRef, useCallback, useContext, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -201,8 +202,8 @@ const styles = StyleSheet.create({
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
   // Gorhom's defaults, so the SDK's sheets look the same: 15 pt top corners, a 30 x 4 indicator
   // in a 24 pt handle row.
-  background: { ...StyleSheet.absoluteFill, backgroundColor: 'white', borderTopLeftRadius: 15, borderTopRightRadius: 15 },
+  background: { ...StyleSheet.absoluteFill, backgroundColor: theme.colors.surface, borderTopLeftRadius: 15, borderTopRightRadius: 15 },
   handle: { paddingVertical: 10, alignItems: 'center' },
-  indicator: { width: 30, height: 4, borderRadius: 4, backgroundColor: 'rgba(0, 0, 0, 0.75)' },
+  indicator: { width: 30, height: 4, borderRadius: 4, backgroundColor: theme.colors.muted },
   backdrop: { backgroundColor: 'black' },
 });

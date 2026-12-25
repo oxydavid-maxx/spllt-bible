@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // after more than 30 minutes away, unless that would interrupt something: narration or playback running,
 // a journal or other input not yet saved, or a panel open.
 const state = vi.hoisted(() => ({
-  status: 'signed-in', allowed: false, channel: 'production', hidden: false,
+  status: 'signed-in', allowed: false, channel: 'production', hidden: false, evening: false,
   check: vi.fn(), fetch: vi.fn(), reload: vi.fn(), override: vi.fn(), capabilities: vi.fn(),
   hiddenListeners: new Set<(hidden: boolean) => void>(),
 }));
@@ -24,6 +24,7 @@ vi.mock('expo-updates', () => ({
   UpdatesCheckAutomaticallyValue: { NEVER: 'NEVER', ON_ERROR_RECOVERY: 'ON_ERROR_RECOVERY' },
   checkForUpdateAsync: state.check, fetchUpdateAsync: state.fetch, reloadAsync: state.reload, setUpdateRequestHeadersOverride: state.override,
 }));
+vi.mock('../../src/ui/look', async (actual) => ({ ...await actual<object>(), lightChanged: () => state.evening }));
 vi.mock('../../src/services/authSession', () => ({ useAuthSnapshot: () => state.status === 'signed-in' ? { status: 'signed-in', session: { memberId: 'member', sessionToken: 'token' } } : { status: state.status, session: null } }));
 vi.mock('../../src/services/gamificationApiClient', () => ({ createGamificationApiClient: () => ({ getCapabilities: state.capabilities }) }));
 
@@ -46,7 +47,7 @@ const away = async (minutes: number) => {
 beforeEach(async () => {
   vi.resetModules();
   vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(START);
-  Object.assign(state, { status: 'signed-in', allowed: false, channel: 'production', hidden: false });
+  Object.assign(state, { status: 'signed-in', allowed: false, channel: 'production', hidden: false, evening: false });
   state.hiddenListeners.clear();
   state.check.mockReset().mockResolvedValue({ isAvailable: true });
   state.fetch.mockReset().mockResolvedValue({ isNew: true });
@@ -58,6 +59,21 @@ beforeEach(async () => {
 });
 afterEach(() => { act(() => tree?.unmount()); tree = null; vi.useRealTimers(); });
 
+describe('evening came while the app was away (夜間模式, 光佑 2026-11-04)', () => {
+  it('starts again in the dark after a minute away too, but never over narration or an open panel', async () => {
+    state.fetch.mockResolvedValue({ isNew: false }); state.check.mockResolvedValue({ isAvailable: false });
+    await mount(); await settle();
+    await away(1);
+    expect(state.reload).not.toHaveBeenCalled();
+    state.evening = true;
+    const release = guard.holdAutoUpdate('朗讀中');
+    await away(1);
+    expect(state.reload).not.toHaveBeenCalled();
+    release();
+    await away(1);
+    expect(state.reload).toHaveBeenCalledOnce();
+  });
+});
 describe('a downloaded update is put in place on a quiet return', () => {
   it('reloads once into the downloaded update after more than 30 minutes away', async () => {
     await mount(); await settle();

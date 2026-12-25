@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   title: { color: theme.colors.ink, fontSize: theme.type.label.size + 4, fontWeight: '800' },
   note: { color: theme.colors.ink, fontSize: theme.type.label.size, lineHeight: theme.type.label.size + 8 },
   hint: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
-  update: { minHeight: theme.control.tap + 8, justifyContent: 'center', alignItems: 'center', borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
+  update: { minHeight: theme.control.tap + 8, justifyContent: 'center', alignItems: 'center', borderRadius: theme.radius.button, backgroundColor: theme.colors.primaryFill },
   updateText: { color: theme.colors.white, fontSize: theme.type.label.size + 2, fontWeight: '800' },
   later: { minHeight: theme.control.tap, justifyContent: 'center', alignItems: 'center' },
   laterText: { color: theme.colors.muted, fontSize: theme.type.label.size, fontWeight: '700' },

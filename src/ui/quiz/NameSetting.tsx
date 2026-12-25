@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   note: { color: theme.colors.muted, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
   input: { minHeight: theme.control.cta, paddingHorizontal: theme.spacing.lg, borderRadius: theme.radius.button, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.surfaceMuted, color: theme.colors.ink, fontSize: theme.type.title.size },
   error: { color: theme.colors.danger, fontSize: theme.type.label.size, lineHeight: theme.type.label.line },
-  submit: { minHeight: theme.control.cta, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
+  submit: { minHeight: theme.control.cta, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, backgroundColor: theme.colors.primaryFill },
   submitOff: { backgroundColor: theme.colors.border },
   submitText: { color: theme.colors.white, fontSize: theme.type.heading.size, fontWeight: '800' },
   submitTextOff: { color: theme.colors.muted },

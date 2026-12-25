@@ -1,4 +1,5 @@
 import { bough, type Slot } from './bough';
+import { mixed, MONTH_PALETTES, NIGHT_PAGE } from '../monthPalette';
 import { fallScript, type Mote } from './fall';
 
 /**
@@ -28,28 +29,33 @@ export const sceneOf = (month: number): Scene => MONTH_SCENES[(month - 1) % 12];
 
 export const TOP: Slot = { x: 404, y: 70, angle: 164, size: 1.08 }, LOW: Slot = { x: -10, y: 250, angle: -36, size: 0.8 };
 /** The verse numbers, a little darker than the SDK's own grey, so that the picture can have some colour behind them. */
-export const VERSE_NUMBER = '#45433F';
+export const VERSE_NUMBER = '#45433F', NIGHT_VERSE_NUMBER = '#C9C7C2';
+/** The same picture by night: the month's hue, almost gone into the dark page. */
+export const nightSky = (month: number): string => mixed(MONTH_PALETTES[(month - 1) % 12].primary, NIGHT_PAGE, 0.24);
 const rgb = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 const light = (colour: number[]) => colour.map((value) => value / 255).reduce((sum, value, index) => sum + (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][index], 0);
 /** How clearly a verse number stands out on this colour laid over the sky (WCAG contrast). */
-export const contrast = (fill: string, opacity: number, sky: string) => (light(rgb(fill).map((value, index) => value * opacity + rgb(sky)[index] * (1 - opacity))) + 0.05) / (light(rgb(VERSE_NUMBER)) + 0.05);
+export const contrast = (fill: string, opacity: number, sky: string, number = VERSE_NUMBER) => {
+  const [one, two] = [light(rgb(fill).map((value, index) => value * opacity + rgb(sky)[index] * (1 - opacity))), light(rgb(number))];
+  return (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05);
+};
 /** Every stroke at half strength, and fainter where a number would not be read over it: 5.5, because strokes also cross. */
-export const sceneStrokes = (slot: Slot, scene: Scene, part: number) => bough(slot, Math.round(scene.leaves * part), Math.round(scene.fruits * part), scene.kind).map((stroke) => {
-  let opacity = stroke.opacity * 0.5;
-  while (opacity > 0.02 && contrast(stroke.fill, opacity, scene.sky) < 5.5) opacity -= 0.02;
+export const sceneStrokes = (slot: Slot, scene: Scene, part: number, night?: string) => bough(slot, Math.round(scene.leaves * part), Math.round(scene.fruits * part), scene.kind).map((stroke) => {
+  let opacity = stroke.opacity * (night ? 0.4 : 0.5);
+  while (opacity > 0.02 && contrast(stroke.fill, opacity, night ?? scene.sky, night ? NIGHT_VERSE_NUMBER : VERSE_NUMBER) < 5.5) opacity -= 0.02;
   return { ...stroke, opacity: Math.round(opacity * 100) / 100 };
 });
-const drawing = (slot: Slot, scene: Scene, height: number, part: number) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 ${height}">${sceneStrokes(slot, scene, part).map((stroke) => `<path d="${stroke.d}" fill="${stroke.fill}" fill-opacity="${stroke.opacity}"/>`).join('')}</svg>`;
+const drawing = (slot: Slot, scene: Scene, height: number, part: number, night?: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 ${height}">${sceneStrokes(slot, scene, part, night).map((stroke) => `<path d="${stroke.d}" fill="${stroke.fill}" fill-opacity="${stroke.opacity}"/>`).join('')}</svg>`;
 const uri = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 /** The script the reader's page runs. `insetTop`: how far the app's own bar covers it. */
-export function monthSceneScript(month: number, insetTop: number, falling: boolean, today = ''): string {
-  const scene = sceneOf(month);
+export function monthSceneScript(month: number, insetTop: number, falling: boolean, today = '', night = false): string {
+  const scene = sceneOf(month), dark = night ? nightSky(month) : undefined, sky = dark ?? scene.sky, page = night ? NIGHT_PAGE : '#fff';
   const css = `html,body,[data-yv-sdk]:has(> main),html [data-yv-sdk] > main{background-color:transparent !important}`
-    + `[data-slot=yv-bible-renderer] .yv-vlbl{color:${VERSE_NUMBER}}`
-    + `#qingmu-scene{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict;background:linear-gradient(${scene.sky},#fff 38%,#fff 72%,${scene.sky})}`
+    + `[data-slot=yv-bible-renderer] .yv-vlbl{color:${night ? NIGHT_VERSE_NUMBER : VERSE_NUMBER}}`
+    + `#qingmu-scene{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict;background:linear-gradient(${sky},${page} 38%,${page} 72%,${sky})}`
     + `#qingmu-scene>i{position:absolute;left:0;right:0;background-repeat:no-repeat;background-size:100% auto}`
-    + `#qingmu-scene>.top{top:${Math.max(0, insetTop - 34)}px;aspect-ratio:390/200;background-image:${uri(drawing(TOP, scene, 200, 1))}}`
-    + `#qingmu-scene>.low{bottom:0;aspect-ratio:390/250;background-image:${uri(drawing(LOW, scene, 250, 0.7))}}`
+    + `#qingmu-scene>.top{top:${Math.max(0, insetTop - 34)}px;aspect-ratio:390/200;background-image:${uri(drawing(TOP, scene, 200, 1, dark))}}`
+    + `#qingmu-scene>.low{bottom:0;aspect-ratio:390/250;background-image:${uri(drawing(LOW, scene, 250, 0.7, dark))}}`
     + '#qingmu-scene>b{position:absolute;left:0;top:0;opacity:0;background:center/contain no-repeat;will-change:transform,opacity}'
     + 'html[data-qingmu-playing-verse] #qingmu-scene>b{display:none}@media (prefers-reduced-motion:reduce){#qingmu-scene>b{display:none}}';
   return `

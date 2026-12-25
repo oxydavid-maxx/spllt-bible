@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: theme.colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 14 },
   title: { color: theme.colors.ink, fontSize: 21, lineHeight: 28, fontWeight: '800' }, body: { color: theme.colors.muted, fontSize: 16, lineHeight: 24, marginTop: 6 },
   input: { marginTop: 14, minHeight: 50, borderWidth: 1, borderColor: theme.colors.borderStrong, borderRadius: 12, backgroundColor: theme.colors.surfaceMuted, color: theme.colors.ink, paddingHorizontal: 13, fontSize: 16 }, error: { color: theme.colors.danger, fontSize: 15, lineHeight: 21, marginTop: 6 },
-  big: { marginTop: 12, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary }, bigText: { color: theme.colors.white, fontSize: 18, fontWeight: '800' },
+  big: { marginTop: 12, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primaryFill }, bigText: { color: theme.colors.white, fontSize: 18, fontWeight: '800' },
   link: { minHeight: 48, alignItems: 'center', justifyContent: 'center' }, linkText: { color: theme.colors.primaryText, fontSize: 16, fontWeight: '700' },
   page: { flex: 1, backgroundColor: theme.colors.background, paddingHorizontal: 12, paddingTop: 8, gap: 8 },
   row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderRadius: 14, backgroundColor: theme.colors.surface, padding: 14 }, rowText: { flex: 1, color: theme.colors.ink, fontSize: 17, fontWeight: '800' }, rowGo: { color: theme.colors.primaryText, fontSize: 16, fontWeight: '800' },

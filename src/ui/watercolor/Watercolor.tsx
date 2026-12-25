@@ -2,6 +2,7 @@ import { memo, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { STARTED_NIGHT } from '../look';
 import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
 import { backgroundFor } from './backgrounds';
@@ -69,4 +70,4 @@ const styles = StyleSheet.create({
   large: { flex: 1, backgroundColor: theme.colors.background }, middle: { flex: 1, justifyContent: 'center' },
   words: { paddingHorizontal: 20, paddingTop: 16 }, word: { color: theme.colors.ink, fontSize: 17, lineHeight: 28 },
   close: { alignSelf: 'flex-end', minHeight: 48, minWidth: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }, closeText: { color: theme.colors.primaryText, fontSize: 17, fontWeight: '800' },
-  frame: { width: '100%', borderRadius: 12, overflow: 'hidden' }, sky: { position: 'absolute', width: '100%', height: '100%' } });
+  frame: { width: '100%', borderRadius: 12, overflow: 'hidden', opacity: STARTED_NIGHT ? 0.8 : 1 }, sky: { position: 'absolute', width: '100%', height: '100%' } });

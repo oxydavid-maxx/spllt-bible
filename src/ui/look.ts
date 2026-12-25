@@ -5,17 +5,20 @@ import { useSyncExternalStore } from 'react';
  * the app opens. On this phone only, whoever signs in. Read once before anything is drawn, because the app's colours follow it.
  */
 export type LookBackground = 'month' | 'plain' | number;
-export interface Look { background: LookBackground; motion: boolean }
-export const DEFAULT_LOOK: Look = { background: 'month', motion: true };
+/** 夜間模式 (光佑 2026-11-04, the four choices he approved): 晚上自動 (18:00 to 06:00 on the phone's clock), 跟手機, 一直深色, 一直白底. */
+export type LookNight = 'auto' | 'system' | 'dark' | 'light';
+export interface Look { background: LookBackground; motion: boolean; night: LookNight }
+export const DEFAULT_LOOK: Look = { background: 'month', motion: true, night: 'auto' };
 export const LOOK_KEY = 'qingmu.look.v1';
 /** 素色 wears one quiet colour all year: January's grey blue. */
 export const PLAIN_MONTH = 1;
 
+const NIGHTS: readonly unknown[] = ['auto', 'system', 'dark', 'light'];
 const isBackground = (value: unknown): value is LookBackground => value === 'month' || value === 'plain' || (Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 12);
 export function parseLook(stored: unknown): Look {
   try {
     const value = JSON.parse(String(stored)) as Partial<Look> | null;
-    return { background: isBackground(value?.background) ? value.background : DEFAULT_LOOK.background, motion: typeof value?.motion === 'boolean' ? value.motion : DEFAULT_LOOK.motion };
+    return { background: isBackground(value?.background) ? value.background : DEFAULT_LOOK.background, motion: typeof value?.motion === 'boolean' ? value.motion : DEFAULT_LOOK.motion, night: NIGHTS.includes(value?.night) ? value!.night! : DEFAULT_LOOK.night };
   } catch { return DEFAULT_LOOK; }
 }
 /** The month whose colours the app wears. */
@@ -23,20 +26,36 @@ export const colourMonth = (look: Look, month: number): number => look.backgroun
 /** The month whose picture is behind the scripture; none on 素色. */
 export const sceneMonth = (look: Look, month: number): number | null => look.background === 'plain' ? null : colourMonth(look, month);
 
+/** 18:00 is night, 06:00 is not. */
+export const isNight = (look: Look, now: Date, phoneIsDark: boolean): boolean => look.night === 'dark' || (look.night === 'system' ? phoneIsDark : look.night === 'auto' && (now.getHours() >= 18 || now.getHours() < 6));
+
 // Loaded here, not imported: the tests and the drawings on a computer have no phone storage.
 const storage = (): { getItem(key: string): string | null; setItemAsync(key: string, value: string): Promise<void> } | null => { try { return require('expo-secure-store'); } catch { return null; } };
 function read(): Look { try { return parseLook(storage()?.getItem(LOOK_KEY)); } catch { return DEFAULT_LOOK; } }
 
+type Appearance = { getColorScheme(): string | null | undefined; setColorScheme(scheme: string): void };
+const appearance = (): Appearance | undefined => { try { return (require('react-native') as unknown as { Appearance?: Appearance }).Appearance; } catch { return undefined; } };
+const phoneIsDark = (): boolean => { try { return appearance()?.getColorScheme() === 'dark'; } catch { return false; } };
+/** The phone's own dialogs, menus and keyboard: dark with the app at night, otherwise the phone's own. */
+const dressPhone = (dark: boolean): void => { try { appearance()?.setColorScheme(dark ? 'dark' : 'unspecified'); } catch { /* the phone's own look stays */ } };
+// The cloud's test phones run at any hour: for them, and where there is no phone at all, 晚上自動 is day.
+const night = (look: Look, now: Date): boolean => storage() !== null && isNight(look, look.night === 'auto' && process.env.EXPO_PUBLIC_QINGMU_FIXTURE ? new Date(2027, 0, 1, 12) : now, phoneIsDark());
+
 /** What the app started with: its colours keep to this until the next start. */
 export const STARTED_LOOK: Look = read();
+export const STARTED_NIGHT: boolean = night(STARTED_LOOK, new Date());
+dressPhone(STARTED_NIGHT && STARTED_LOOK.night !== 'system');
+/** Whether the app would start in the other light now: evening came, the phone turned dark, or somebody chose. */
+export const lightChanged = (now: Date = new Date()): boolean => night(current, now) !== STARTED_NIGHT;
 let current = STARTED_LOOK;
 const listeners = new Set<() => void>();
 export const getLook = (): Look => current;
-export function setLook(change: Partial<Look>): void {
+export function setLook(change: Partial<Look>): Promise<void> {
   current = { ...current, ...change };
+  if (change.night === 'system') dressPhone(false); // so that the phone says its own light, not the one put on it
   listeners.forEach((listener) => listener());
   // Seen at once; a failed write only means it is not remembered at the next start.
-  try { void storage()?.setItemAsync(LOOK_KEY, JSON.stringify(current))?.catch?.(() => undefined); } catch { /* best effort */ }
+  try { return Promise.resolve(storage()?.setItemAsync(LOOK_KEY, JSON.stringify(current))).catch(() => undefined); } catch { return Promise.resolve(); }
 }
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export const useLook = (): Look => useSyncExternalStore(subscribe, getLook, getLook);

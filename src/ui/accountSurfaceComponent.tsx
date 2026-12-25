@@ -100,13 +100,13 @@ const styles = StyleSheet.create({
   // The identity block reads left-aligned like a member row on a printed roster.
   // The 72dp centred avatar was the only element on the screen with no job.
   card: { flexGrow: 1, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 24, gap: 7, backgroundColor: theme.colors.background },
-  avatar: { width: 50, height: 50, borderRadius: 25, backgroundColor: theme.colors.primary, color: theme.colors.white, fontSize: 22, lineHeight: 50, fontWeight: '700', textAlign: 'center', textAlignVertical: 'center' },
+  avatar: { width: 50, height: 50, borderRadius: 25, backgroundColor: theme.colors.primaryFill, color: theme.colors.white, fontSize: 22, lineHeight: 50, fontWeight: '700', textAlign: 'center', textAlignVertical: 'center' },
   avatarImage: { width: 50, height: 50, borderRadius: 25, borderColor: theme.colors.borderStrong, borderWidth: theme.control.hairline },
   title: { color: theme.colors.ink, fontSize: theme.type.display.size, lineHeight: theme.type.display.line, fontWeight: '800' },
   body: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   secondary: { minHeight: theme.control.tap, backgroundColor: theme.colors.surface, borderColor: theme.colors.primary, borderWidth: theme.control.hairline, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   secondaryText: { color: theme.colors.primaryText, fontSize: 16, fontWeight: '700' },
-  destructive: { minHeight: theme.control.tap, borderRadius: theme.radius.button, backgroundColor: theme.colors.danger, alignItems: 'center', justifyContent: 'center' },
+  destructive: { minHeight: theme.control.tap, borderRadius: theme.radius.button, backgroundColor: theme.colors.dangerFill, alignItems: 'center', justifyContent: 'center' },
   destructiveText: { color: theme.colors.white, fontSize: theme.type.label.size, fontWeight: '700' },
   error: { color: theme.colors.danger, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },
   quiet: { minHeight: 32, alignSelf: 'flex-start', justifyContent: 'center' },

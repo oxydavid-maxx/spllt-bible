@@ -7,7 +7,7 @@ import type { YouVersionReaderUiModule } from '../services/youVersionAdapter';
 import { theme } from './Theme';
 import { taipeiDate } from '../domain/gamificationV1';
 import { STARTED_MONTH } from './monthPalette';
-import { getLook, sceneMonth, useLook } from './look';
+import { getLook, sceneMonth, STARTED_NIGHT, useLook } from './look';
 import { firstFall, monthSceneScript } from './watercolor/monthScene';
 import { formatReferenceListZhTw, formatReferenceZhTw } from '../domain/scriptureReference';
 import { buildYouVersionReaderConfig, resolveReaderContentApiHost } from './youVersionReaderConfig';
@@ -279,7 +279,7 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
   const [falling] = useState(() => fullscreen && firstFall() && getLook().motion), [today] = useState(() => taipeiDate());
   const scene = sceneMonth(useLook(), STARTED_MONTH);
   const readerDom = useMemo(() => ({
-    injectedJavaScript: buildReaderDomBridge(fullscreen, hasVersionMetadata, insetTop === undefined || insetBottom === undefined ? undefined : { top: insetTop, bottom: insetBottom }) + (fullscreen && scene ? monthSceneScript(scene, insetTop ?? 0, falling, today) : ''),
+    injectedJavaScript: buildReaderDomBridge(fullscreen, hasVersionMetadata, insetTop === undefined || insetBottom === undefined ? undefined : { top: insetTop, bottom: insetBottom }) + (fullscreen && scene ? monthSceneScript(scene, insetTop ?? 0, falling, today, STARTED_NIGHT) : ''),
     onMessage: (event: { nativeEvent: { data: string } }) => {
       const data = event.nativeEvent.data;
       const readAlongMessage = readReadAlongMessage(data);
@@ -364,7 +364,7 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
       </View>}
         <View style={fullscreen ? styles.fullscreen : styles.passage}>
           {/* A new picture is a new page script, and a page that loads again starts from the props it was first given: mounted anew, it opens on today's chapter as it is now. */}
-          <BibleReader key={book === undefined && chapter === undefined ? `${date}-${references[safeIndex]}-${versionId}` : `controlled-reader-${scene ?? 'plain'}`} dom={readerDom} book={book} chapter={chapter} defaultBook={selectedConfig.book} defaultChapter={selectedConfig.chapter} versionId={versionId ?? undefined} defaultVersionId={versionId ?? undefined} onBookChange={onBookChange ? async (nextBook) => { cancelAutoplay(); onBookChange(nextBook); } : undefined} onChapterChange={onChapterChange ? async (nextChapter) => { cancelAutoplay(); onChapterChange(nextChapter); } : undefined} onVersionChange={onVersionChange ? async (nextVersionId) => { cancelAutoplay(); onVersionChange(nextVersionId); } : undefined} onVersionPickerPress={onVersionPickerPress ? async () => { cancelAutoplay(); onVersionPickerPress(); } : undefined} onFootnotePress={async (data) => { setFootnote({ verseNum: data.verseNum, notes: data.notes, reference: data.reference }); }} onVerseSelect={onVerseSelectionChange ? async (selection) => { onVerseSelectionChange(selection.verses.length > 0); } : undefined} clearSelectionSignal={clearVerseSelectionSignal} retrySignal={retrySignal} onCopy={(data) => { void copyVerses(data); }} showToolbar={!fullscreen} theme="light" passageRange={sdkPassageRange} passageAudioNotice={passageAudioNotice} playingVerse={narratedVerse} followNarration={fullscreen && followNarration} followRequest={followRequest} reduceMotion={reduceMotion} />
+          <BibleReader key={book === undefined && chapter === undefined ? `${date}-${references[safeIndex]}-${versionId}` : `controlled-reader-${scene ?? 'plain'}`} dom={readerDom} book={book} chapter={chapter} defaultBook={selectedConfig.book} defaultChapter={selectedConfig.chapter} versionId={versionId ?? undefined} defaultVersionId={versionId ?? undefined} onBookChange={onBookChange ? async (nextBook) => { cancelAutoplay(); onBookChange(nextBook); } : undefined} onChapterChange={onChapterChange ? async (nextChapter) => { cancelAutoplay(); onChapterChange(nextChapter); } : undefined} onVersionChange={onVersionChange ? async (nextVersionId) => { cancelAutoplay(); onVersionChange(nextVersionId); } : undefined} onVersionPickerPress={onVersionPickerPress ? async () => { cancelAutoplay(); onVersionPickerPress(); } : undefined} onFootnotePress={async (data) => { setFootnote({ verseNum: data.verseNum, notes: data.notes, reference: data.reference }); }} onVerseSelect={onVerseSelectionChange ? async (selection) => { onVerseSelectionChange(selection.verses.length > 0); } : undefined} clearSelectionSignal={clearVerseSelectionSignal} retrySignal={retrySignal} onCopy={(data) => { void copyVerses(data); }} showToolbar={!fullscreen} theme={STARTED_NIGHT ? 'dark' : 'light'} passageRange={sdkPassageRange} passageAudioNotice={passageAudioNotice} playingVerse={narratedVerse} followNarration={fullscreen && followNarration} followRequest={followRequest} reduceMotion={reduceMotion} />
         </View>
       {!fullscreen && <Text style={styles.attribution} numberOfLines={2}>{attributionMode === 'compact'
         ? `${contentMetadata?.translationName ?? `YouVersion ${versionId}`}／${contentMetadata?.publisher ?? '官方內容'}`
@@ -424,7 +424,7 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
           {/* NativeSheet issues one snap when activated. Keep its native host mounted
               while closed so layout/detents can settle before that opening command. */}
           <BibleReaderSettingsSheet isSettingsSheetOpen={overlay === 'settings'} onClose={closeOverlay} />
-          <BibleChapterPickerSheet isOpen={overlay === 'chapter'} onClose={closeOverlay} book={book ?? selectedConfig.book} chapter={chapter ?? selectedConfig.chapter} versionId={versionId} theme="light" onSelect={(next) => {
+          <BibleChapterPickerSheet isOpen={overlay === 'chapter'} onClose={closeOverlay} book={book ?? selectedConfig.book} chapter={chapter ?? selectedConfig.chapter} versionId={versionId} theme={STARTED_NIGHT ? 'dark' : 'light'} onSelect={(next) => {
             if (!allowedVersionIds.includes(next.versionId)) return;
             cancelAutoplay();
             onBookChange?.(next.book);
@@ -432,7 +432,7 @@ export function YouVersionReader({ date, references, adjacentReferences = [], as
             onVersionChange?.(next.versionId);
             closeOverlay();
           }} />
-          <BibleVersionPickerSheet isOpen={overlay === 'version'} onClose={closeOverlay} versionId={versionId} theme="light" onSelect={(nextVersionId) => {
+          <BibleVersionPickerSheet isOpen={overlay === 'version'} onClose={closeOverlay} versionId={versionId} theme={STARTED_NIGHT ? 'dark' : 'light'} onSelect={(nextVersionId) => {
             if (!allowedVersionIds.includes(nextVersionId)) return;
             cancelAutoplay();
             onVersionChange?.(nextVersionId);
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
   // collapsed to 46.5dp wide once the labels stopped being PSA.88. Height was already fixed by the
   // tapCompact change; this is the width half, and it is a side effect of my own label change.
   selectorButton: { minHeight: theme.control.tapCompact, minWidth: theme.control.tap, alignItems: 'center', borderColor: theme.colors.borderStrong, borderRadius: theme.radius.chip, borderWidth: theme.control.hairline, justifyContent: 'center', paddingHorizontal: theme.spacing.sm },
-  selectorButtonActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
+  selectorButtonActive: { backgroundColor: theme.colors.primaryFill, borderColor: theme.colors.primary },
   selectorButtonText: { color: theme.colors.primaryText, fontSize: theme.type.caption.size, fontWeight: '700' },
   selectorButtonTextActive: { color: theme.colors.white },
   nextButton: { minHeight: theme.control.tapCompact, justifyContent: 'center', paddingHorizontal: theme.spacing.sm },

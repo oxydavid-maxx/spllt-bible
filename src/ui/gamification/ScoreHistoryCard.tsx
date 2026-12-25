@@ -98,8 +98,8 @@ const styles = StyleSheet.create({
   legendRight: { justifyContent: 'flex-end', columnGap: 10 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendText: { color: theme.colors.muted, fontSize: theme.type.micro.size },
-  lineSwatch: { width: 16, height: 3, borderRadius: 2, backgroundColor: theme.colors.primary },
-  barSwatch: { width: 10, height: 10, borderRadius: 2, backgroundColor: theme.colors.primary },
+  lineSwatch: { width: 16, height: 3, borderRadius: 2, backgroundColor: theme.colors.primaryFill },
+  barSwatch: { width: 10, height: 10, borderRadius: 2, backgroundColor: theme.colors.primaryFill },
   dashSwatch: { width: 16, height: 0, borderTopWidth: 2, borderStyle: 'dashed', borderColor: theme.colors.goldLine },
   empty: { color: theme.colors.muted, fontSize: theme.type.body.size, lineHeight: theme.type.body.line, paddingVertical: theme.spacing.lg },
 });

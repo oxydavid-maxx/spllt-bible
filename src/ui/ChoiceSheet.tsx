@@ -41,6 +41,6 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: theme.colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 14 },
   alone: { paddingBottom: 26 },
   title: { color: theme.colors.ink, fontSize: 21, lineHeight: 28, fontWeight: '800' }, body: { color: theme.colors.muted, fontSize: 16, lineHeight: 24, marginTop: 6 },
-  big: { marginTop: 16, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary }, danger: { backgroundColor: theme.colors.danger }, bigText: { color: theme.colors.white, fontSize: 18, fontWeight: '800' },
+  big: { marginTop: 16, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primaryFill }, danger: { backgroundColor: theme.colors.dangerFill }, bigText: { color: theme.colors.white, fontSize: 18, fontWeight: '800' },
   link: { minHeight: 48, alignItems: 'center', justifyContent: 'center' }, linkText: { color: theme.colors.primaryText, fontSize: 16, fontWeight: '700' },
 });

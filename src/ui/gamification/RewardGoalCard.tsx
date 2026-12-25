@@ -98,20 +98,20 @@ const styles = StyleSheet.create({
   goalAction: { width: '100%', alignItems: 'stretch' },
   shelf: { gap: theme.spacing.sm },
   shelfCard: { width: 116, minHeight: theme.control.tap, borderRadius: theme.radius.chip, borderWidth: theme.control.hairline, borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface, paddingHorizontal: theme.spacing.sm, paddingVertical: theme.spacing.xs, gap: theme.spacing.xxs },
-  shelfCardSelected: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
+  shelfCardSelected: { backgroundColor: theme.colors.primaryFill, borderColor: theme.colors.primary },
   shelfName: { color: theme.colors.ink, fontSize: theme.type.label.size, lineHeight: theme.type.label.line, fontWeight: '800' },
   shelfNameSelected: { color: theme.colors.white },
   shelfCost: { color: theme.colors.primaryText, fontSize: theme.type.caption.size, fontWeight: '700' },
   shelfState: { color: theme.colors.muted, fontSize: theme.type.micro.size, fontWeight: '700' },
   bar: { height: 10, borderRadius: 5, backgroundColor: theme.colors.primarySoft, overflow: 'hidden' },
-  barFill: { height: 10, borderRadius: 5, backgroundColor: theme.colors.primary },
+  barFill: { height: 10, borderRadius: 5, backgroundColor: theme.colors.primaryFill },
   shelfBar: { height: 6, borderRadius: 3, backgroundColor: theme.colors.primarySoft, overflow: 'hidden' },
   // On the selected card the background IS primary, so a primarySoft track sits a shade away from
   // white and a 9% white fill disappears into it — the bar reads as full. The track has to be
   // darker than the fill, not lighter than the card.
   shelfBarSelected: { backgroundColor: 'rgba(0,0,0,0.28)' },
-  shelfBarFill: { height: 6, borderRadius: 3, backgroundColor: theme.colors.primary },
+  shelfBarFill: { height: 6, borderRadius: 3, backgroundColor: theme.colors.primaryFill },
   barFillSelected: { backgroundColor: theme.colors.white },
-  button: { minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
+  button: { minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.button, backgroundColor: theme.colors.primaryFill },
   buttonText: { color: theme.colors.white, fontSize: theme.type.body.size, fontWeight: '800' },
 });

@@ -62,15 +62,15 @@ export function UpdateBanner() {
 
 const styles = StyleSheet.create({
   banner: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, borderRadius: theme.radius.card, backgroundColor: theme.colors.primarySoft, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm },
-  mandatory: { backgroundColor: theme.colors.primary },
+  mandatory: { backgroundColor: theme.colors.primaryFill },
   copy: { flex: 1, minWidth: 0, gap: theme.spacing.xxs },
   title: { color: theme.colors.ink, fontSize: theme.type.label.size, fontWeight: '800' },
   note: { color: theme.colors.muted, fontSize: theme.type.caption.size, lineHeight: theme.type.caption.line },
   onPrimary: { color: theme.colors.white },
   onPrimarySoft: { color: 'rgba(255,255,255,0.86)' },
-  action: { minHeight: theme.control.tap, justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.button, backgroundColor: theme.colors.primary },
+  action: { minHeight: theme.control.tap, justifyContent: 'center', paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.button, backgroundColor: theme.colors.primaryFill },
   actionText: { color: theme.colors.white, fontSize: theme.type.label.size, fontWeight: '800' },
-  actionOnPrimary: { backgroundColor: theme.colors.white },
+  actionOnPrimary: { backgroundColor: theme.colors.surface },
   actionTextOnPrimary: { color: theme.colors.primaryDeep },
   dismiss: { minHeight: theme.control.tap, justifyContent: 'center', paddingHorizontal: theme.spacing.sm },
   dismissText: { color: theme.colors.muted, fontSize: theme.type.caption.size, fontWeight: '700' },
