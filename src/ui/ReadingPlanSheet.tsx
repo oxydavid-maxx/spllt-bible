@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { PanelModal } from './PanelModal';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { createApiClient, type ReadingDaySnapshot } from '../services/apiClient';
 import { getAuthSnapshot, useAuthSnapshot } from '../services/authSession';
@@ -158,7 +159,7 @@ function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, since = '', sta
 
   // The month stays in sight over its days: where each month's own line stands among the lines.
   const monthRows = listed.flatMap((day, index) => index === 0 || listed[index - 1].date.slice(0, 7) !== day.date.slice(0, 7) ? [index] : []).map((index, months) => index + months);
-  return <Modal visible transparent animationType="slide" onShow={() => { modalShown.current = true; scrollToToday(); }} onRequestClose={dismiss}>
+  return <PanelModal visible transparent animationType="slide" onShow={() => { modalShown.current = true; scrollToToday(); }} onRequestClose={dismiss}>
     <SafeAreaProvider><SheetBackdrop label="關閉整份讀經計畫" onPress={dismiss} style={styles.scrim}>
       <Animated.View testID="reading-plan-sheet" onLayout={event => { sheetHeight.current = event.nativeEvent.layout.height; }} style={[onlyLeft ? styles.wrapLeft : styles.sheetWrap, { transform: [{ translateY }] }]}>
         <SafeAreaView style={[styles.sheet, onlyLeft ? styles.sheetLeft : styles.fill]} edges={['bottom', 'left', 'right']} accessibilityViewIsModal>
@@ -181,7 +182,7 @@ function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, since = '', sta
               const missing = !quizOn || !onlyLeft ? '' : !day.completed && quiz?.status === 'open' ? '都還沒' : !day.completed ? '還沒按完成' : '還沒答題';
               const spoken = `${day.date} ${passages}${isToday ? ' 今天' : ''}${day.completed ? ' 已完成' : ''}${quiz?.status === 'answered' ? ` 答題${quiz.score === null ? '答過了' : ` ${quiz.score} 分`}` : quiz ? ' 還沒答題' : ''}`;
               return [
-                ...(index === 0 || listed[index - 1].date.slice(0, 7) !== month ? [<Text key={month} accessibilityRole="header" style={styles.month}>{`${Number(month.slice(5))} 月`}</Text>] : []),
+                ...(index === 0 || listed[index - 1].date.slice(0, 7) !== month ? [<View key={month} style={styles.month}><Text accessibilityRole="header" style={styles.monthText}>{`${Number(month.slice(5))} 月`}</Text></View>] : []),
                 <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={spoken} onLayout={day.date === targetDate ? event => { targetY.current = event.nativeEvent.layout.y; scrollToToday(); } : undefined}
                   onPress={() => { if (!closing.current) { onClose(); onSelectDate(day.date, quizOn && onlyLeft); } }} style={[styles.row, isToday && styles.today]}>
                   <Text style={[styles.date, isToday && styles.todayText]}>{isToday ? formatReadingDateWithWeekday(day.date).replace(/^\S+/, '今天') : formatReadingDateWithWeekday(day.date)}</Text>
@@ -196,7 +197,7 @@ function OpenReadingPlanSheet({ onClose, onSelectDate, quizDays, since = '', sta
         </SafeAreaView>
       </Animated.View>
     </SheetBackdrop></SafeAreaProvider>
-  </Modal>;
+  </PanelModal>;
 }
 
 const styles = StyleSheet.create({
@@ -215,7 +216,9 @@ const styles = StyleSheet.create({
   score: { width: 34, height: 30, borderRadius: 8, borderWidth: 1.6, borderColor: theme.colors.borderStrong, alignItems: 'center', justifyContent: 'center' }, scoreDone: { backgroundColor: theme.colors.primarySoft, borderColor: theme.colors.primarySoft }, scoreText: { color: theme.colors.ink, fontSize: 16, fontWeight: '800' }, noScore: { width: 34 },
   notice: { color: theme.colors.muted, fontSize: theme.type.caption.size, paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.xs },
   list: { minHeight: 0 },
-  month: { color: theme.colors.muted, backgroundColor: theme.colors.surfaceMuted, fontSize: theme.type.caption.size, fontWeight: '700', paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
+  // A heading that sticks gives its own style to a wrapper (ScrollViewStickyHeader.js), so the words keep theirs inside.
+  monthText: { color: theme.colors.muted, fontSize: theme.type.caption.size, fontWeight: '700' },
+  month: { backgroundColor: theme.colors.surfaceMuted, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
   row: { minHeight: theme.control.tap, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },
   date: { width: 84, color: theme.colors.muted, fontSize: 15 },
   passages: { flex: 1, color: theme.colors.ink, fontSize: theme.type.body.size, lineHeight: theme.type.body.line },

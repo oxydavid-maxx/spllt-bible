@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { PanelModal } from '../PanelModal';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { shortDateLabel } from '../../domain/quiz';
@@ -19,7 +20,7 @@ export function QuizFormSheet({ quiz }: { quiz: Pick<DayQuiz, 'form' | 'closeFor
   const back = useRef<() => void>(() => undefined);
   useAutoUpdateHold(form !== null, '正在答題');
   if (!form) return null;
-  return <Modal visible animationType="slide" onRequestClose={() => back.current()} statusBarTranslucent><SafeAreaProvider><OpenForm key={`${form.date}:${form.url}`} form={form} close={closeForm} openInBrowser={openInBrowser} keepScore={keepScore} keepPoints={keepPoints} keepDraft={keepDraft} back={back} /></SafeAreaProvider></Modal>;
+  return <PanelModal visible animationType="slide" onRequestClose={() => back.current()} statusBarTranslucent><SafeAreaProvider><OpenForm key={`${form.date}:${form.url}`} form={form} close={closeForm} openInBrowser={openInBrowser} keepScore={keepScore} keepPoints={keepPoints} keepDraft={keepDraft} back={back} /></SafeAreaProvider></PanelModal>;
 }
 
 /** Loaded with the first form, not with the app. */

@@ -45,6 +45,6 @@ it('keeps the verse numbers readable over every stroke of every month', () => {
 it('keeps the words readable by night too, over every stroke of every month, on a page that is really dark', () => {
   const worst = MONTH_SCENES.map((scene, index) => Math.min(...sceneStrokes(TOP, scene, 1, nightSky(index + 1)).map((stroke) => contrast(stroke.fill, stroke.opacity, nightSky(index + 1), NIGHT_VERSE_NUMBER))));
   expect(worst.filter((value) => value < 5.3)).toEqual([]);
-  expect(monthSceneScript(2, 99, false, '', true)).toContain('#121212 38%,#121212 72%');
-  expect(monthSceneScript(2, 99, false, '', true)).not.toContain('#fff 38%');
+  expect(monthSceneScript(2, 99, false, true)).toContain('#121212 38%,#121212 72%');
+  expect(monthSceneScript(2, 99, false, true)).not.toContain('#fff 38%');
 });

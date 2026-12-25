@@ -48,7 +48,7 @@ export const sceneStrokes = (slot: Slot, scene: Scene, part: number, night?: str
 const drawing = (slot: Slot, scene: Scene, height: number, part: number, night?: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 ${height}">${sceneStrokes(slot, scene, part, night).map((stroke) => `<path d="${stroke.d}" fill="${stroke.fill}" fill-opacity="${stroke.opacity}"/>`).join('')}</svg>`;
 const uri = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 /** The script the reader's page runs. `insetTop`: how far the app's own bar covers it. */
-export function monthSceneScript(month: number, insetTop: number, falling: boolean, today = '', night = false): string {
+export function monthSceneScript(month: number, insetTop: number, falling: boolean, night = false): string {
   const scene = sceneOf(month), dark = night ? nightSky(month) : undefined, sky = dark ?? scene.sky, page = night ? NIGHT_PAGE : '#fff';
   const css = `html,body,[data-yv-sdk]:has(> main),html [data-yv-sdk] > main{background-color:transparent !important}`
     + `[data-slot=yv-bible-renderer] .yv-vlbl{color:${night ? NIGHT_VERSE_NUMBER : VERSE_NUMBER}}`
@@ -73,10 +73,6 @@ export function monthSceneScript(month: number, insetTop: number, falling: boole
   if (!${falling}) return;
   // An iPhone always says four cores, however new it is (WebKit NavigatorBase.cpp), so only Android is asked.
   if (/Android/.test(navigator.userAgent) && (navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 3)) return;
-  try {
-    if (localStorage.getItem('qingmu-fall') === ${JSON.stringify(today)}) return;
-    localStorage.setItem('qingmu-fall', ${JSON.stringify(today)});
-  } catch (error) { /* no storage: once each time the app starts */ }
   if (!scene.animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   function fall() {${fallScript(scene.mote, scene.colours, insetTop)}
   }

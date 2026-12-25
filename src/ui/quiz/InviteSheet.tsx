@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { PanelModal } from '../PanelModal';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { QuizPointsMonth } from '../../domain/quiz';
 import { theme } from '../Theme';
@@ -32,7 +33,7 @@ export function InviteSheet() {
     setSaving(true); setError(null);
     try { const next = await access.client.enterInviteCode(code.trim()); setCode(''); set(false); access.accept(next); } catch (reason) { setError(inviteErrorText(reason)); } finally { setSaving(false); }
   };
-  return <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={close}><SafeAreaProvider><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.dim}>
+  return <PanelModal visible transparent animationType="fade" statusBarTranslucent onRequestClose={close}><SafeAreaProvider><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.dim}>
     <Pressable accessible={false} importantForAccessibility="no" style={styles.outside} onPress={close} />
     <View accessibilityViewIsModal style={styles.sheet}><SafeAreaView edges={['bottom']}>
       <Text accessibilityRole="header" style={styles.title}>填邀請碼，就能答題</Text>
@@ -42,7 +43,7 @@ export function InviteSheet() {
       <Pressable testID="invite-code-submit" accessibilityRole="button" accessibilityState={{ disabled: !code.trim() || saving, busy: saving }} disabled={!code.trim() || saving} onPress={() => { void submit(); }} style={styles.big}><Text style={styles.bigText}>{saving ? '確認中…' : '送出'}</Text></Pressable>
       <Pressable accessibilityRole="button" onPress={close} style={styles.link}><Text style={styles.linkText}>關閉</Text></Pressable>
     </SafeAreaView></View>
-  </KeyboardAvoidingView></SafeAreaProvider></Modal>;
+  </KeyboardAvoidingView></SafeAreaProvider></PanelModal>;
 }
 
 export function InviteRow({ text }: { text: string }) {

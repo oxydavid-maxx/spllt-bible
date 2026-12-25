@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { colourMonth, DEFAULT_LOOK, getLook, isNight, parseLook, sceneMonth, setLook, STARTED_NIGHT } from '../../src/ui/look';
+import { colourMonth, DEFAULT_LOOK, firstOpenOf, getLook, isNight, parseLook, sceneMonth, setLook, STARTED_NIGHT } from '../../src/ui/look';
 import { MONTH_PALETTE, MONTH_PALETTES, STARTED_MONTH } from '../../src/ui/monthPalette';
 
 it('follows the month until somebody chooses, and after anything unreadable', () => {
@@ -25,3 +25,4 @@ it('晚上自動 is dark from 18:00 to 06:00 on the phone\'s clock; the other th
   expect([of('dark', at(12)), of('light', at(23), true), of('system', at(23)), of('system', at(12), true)]).toEqual([true, false, false, true]);
   expect(STARTED_NIGHT).toBe(false); // no phone here: day
 });
+it('still moves once for each start where nothing can be stored', () => { expect([firstOpenOf('2027-01-05'), firstOpenOf('2027-01-05')]).toEqual([true, true]); });
