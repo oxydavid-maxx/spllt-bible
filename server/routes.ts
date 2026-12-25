@@ -634,7 +634,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
       const syncedAt = now();
       const settingsAdmins = settingsAdminMemberIds();
       const { newLabels, ...result } = applyRewardSheet(options.db.db, push, syncedAt.toISOString(), settingsAdmins);
-      return json(200, { ok: true, ...result, readingStats: rewardSheetReadingStats(options.db.db, syncedAt, settingsAdmins, newLabels) });
+      return json(200, { ok: true, ...result, readingStats: rewardSheetReadingStats(options.db.db, syncedAt, settingsAdmins, newLabels, push.formOnly === true) });
     }
     if (request.method === 'POST' && url.pathname === '/api/integrations/form-registrations' && (options.formRegistrationKey || options.formSyncIdentity)) {
       if (!await integrationAuthorized()) return json(401, { error: 'AUTH_INVALID' });

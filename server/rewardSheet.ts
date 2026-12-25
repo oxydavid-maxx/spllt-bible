@@ -21,6 +21,8 @@ export interface RewardSheetSide { rewards: RewardSheetReward[]; redemptions: Re
 export type RewardSheetPush = Partial<Record<Congregation, RewardSheetSide>> & {
   /** Every name on the 讀經統計 tabs with its 管理者 check; absent from an older script, and then nothing changes. */
   admins?: SheetAdminMark[];
+  /** The script knows the rows of people who answer without the app (server/rewardSheetStats.ts); an older one does not say so. */
+  formOnly?: true;
 };
 export interface RewardSheetRejection { side: Congregation; tab: 'rewards' | 'redemptions'; row: number; field: 'name' | 'points' | 'date' | 'reward' | 'duplicate' }
 export interface RewardSheetResult {
@@ -113,6 +115,7 @@ export function readRewardSheetPush(value: unknown): RewardSheetPush | null {
   const admins = readSheetAdminMarks((value as Record<string, unknown>).admins);
   if (admins === null) return null;
   if (admins) push.admins = admins;
+  if ((value as Record<string, unknown>).formOnly === true) push.formOnly = true;
   for (const side of SIDES) {
     const raw = (value as Record<string, unknown>)[side];
     if (raw === undefined) continue;

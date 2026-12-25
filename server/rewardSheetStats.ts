@@ -57,7 +57,7 @@ export function sheetClientColumns(client: (Pick<ClientInstall, 'platform' | 've
  * `settingsAdminIds` are the administrators from the private settings (server/routes.ts); `newLabels` the labels
  * applyRewardSheet gave in this push.
  */
-export function rewardSheetReadingStats(db: DatabaseSync, now: Date, settingsAdminIds: readonly string[] = [], newLabels: ReadonlySet<string> = new Set()): RewardSheetReadingStats {
+export function rewardSheetReadingStats(db: DatabaseSync, now: Date, settingsAdminIds: readonly string[] = [], newLabels: ReadonlySet<string> = new Set(), withFormOnly = false): RewardSheetReadingStats {
   const currentMonth = taipeiDate(now).slice(0, 7);
   const months: string[] = [];
   for (let month = '2026-09'; month <= currentMonth;) {
@@ -87,7 +87,8 @@ export function rewardSheetReadingStats(db: DatabaseSync, now: Date, settingsAdm
       ...sheetClientColumns(latestClientInstall(db, member.id)),
     });
   }
-  for (const { group, name, days, points } of quiz.others) result[group === YOUTH_GROUP ? 'youth' : 'main'].push({
+  // An older script would give these rows a 管理者 box, and an unchecked box takes a namesake's rights away.
+  if (withFormOnly) for (const { group, name, days, points } of quiz.others) result[group === YOUTH_GROUP ? 'youth' : 'main'].push({
     name, group, quizDays: days, quizPoints: points, formOnly: true, monthlyReadingDays: '', earnedTotal: 0, redeemableBalance: 0, lastReadingDate: '',
     admin: false, adminFromSettings: false, newLabel: false, phone: '', version: '', lastOpened: '',
   });

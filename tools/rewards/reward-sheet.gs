@@ -124,7 +124,8 @@ function syncRewardSheet() {
     const id = PropertiesService.getScriptProperties().getProperty(REWARD_SHEET_ID_KEY);
     if (!id) throw new Error('還沒執行 setupRewardSheet()');
     const book = SpreadsheetApp.openById(id);
-    const push = {};
+    // formOnly：這一版看得懂「沒用 App 的人」那幾列；舊版不送，後端就不給。
+    const push = { formOnly: true };
     for (const side of REWARD_SIDES) push[side.key] = { rewards: readRewardRows(book.getSheetByName(side.rewards)), redemptions: readRedemptionRows(book.getSheetByName(side.redemptions)) };
     // 還沒有「管理者」欄的分頁 (舊版面) 不送，後端就不改任何管理者。
     const admins = readRewardAdminMarks(book);

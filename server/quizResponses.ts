@@ -423,24 +423,31 @@ function readingMonth(db: DatabaseSync, memberId: string, group: string | null, 
 
 export interface QuizStatsRow { group: string; name: string; days: number; points: number }
 /**
- * 小組、答了幾天、答題積分 for the 讀經統計 pages (光佑 2026-12-25「加幾個欄位就可以是 superset」): one's own year, the same
- * numbers as 積分 in the app, and everyone who answers on the forms without the app. Year to date.
+ * 小組、答題天數、答題積分 for the 讀經統計 pages (光佑 2026-12-25「加幾個欄位就可以是 superset」), this year to date: each
+ * member's own, the same numbers as 積分 in the app; then every answer on the forms that is no member's, by person. One whose
+ * name is a member's but whose small group is not says so: it may be the same person, and only people can tell.
  */
 export function quizStats(db: DatabaseSync, today: string, members: ReadonlyArray<Me>): { members: QuizStatsRow[]; others: QuizStatsRow[] } {
-  const from = `${today.slice(0, 4)}-01-01`, held = new Set<string>();
-  const key = (name: string, group: string) => `${nameKey(name)}\n${groupKey(group)}`;
+  const from = `${today.slice(0, 4)}-01-01`, names = new Set<string>(), held = new Map<string, Array<{ from: string; until: string }>>();
+  const key = (name: string, group: string) => `${name}\n${group}`;
   const own = members.map((me) => {
-    if (me.group) held.add(key(me.name, me.group));
-    for (const before of me.former ?? []) if (before.until >= from) held.add(key(before.name, before.group));
+    names.add(nameKey(me.name));
+    for (const one of [...(me.group ? [{ name: me.name, group: me.group, from: '', until: '9999' }] : []), ...(me.former ?? [])]) {
+      const at = key(nameKey(one.name), groupKey(one.group));
+      held.set(at, [...held.get(at) ?? [], one]);
+    }
     const days = answersOf(db, me, from, today);
     return { group: me.group ? groupLabel(me.group) : '', name: me.name, days: days.length, points: days.reduce((all, day) => all + (day.score ?? 0), 0) };
   });
-  // Names and groups as last written; SQLite takes the bare columns from the row that holds MAX(answered_at).
-  const others = (db.prepare(`SELECT small_group AS grp, name, MAX(answered_at), COUNT(*) AS days, COALESCE(SUM(score), 0) AS points
-    FROM (${ANSWERS}) WHERE turn = 1 GROUP BY group_key, name_key ORDER BY group_key, points DESC, name`).all(from, today) as Array<{ grp: string; name: string; days: number; points: number }>)
-    .filter((row) => !held.has(key(row.name, row.grp)))
-    .map((row) => ({ group: groupLabel(row.grp), name: row.name, days: Number(row.days), points: Number(row.points) }));
-  return { members: own, others };
+  const others = new Map<string, QuizStatsRow>();
+  for (const row of db.prepare(`SELECT name_key, group_key, name, small_group AS grp, score, answered_at AS at FROM (${ANSWERS}) WHERE turn = 1 ORDER BY answered_at`).all(from, today) as Array<{ name_key: string; group_key: string; name: string; grp: string; score: number | null; at: string }>) {
+    const at = key(row.name_key, row.group_key);
+    if (held.get(at)?.some((one) => row.at >= one.from && row.at <= one.until)) continue;
+    const before = others.get(at);
+    // The name and small group as last written.
+    others.set(at, { group: groupLabel(row.grp), name: names.has(row.name_key) ? `${row.name.trim()} (同名，小組跟 App 不同)` : row.name.trim(), days: (before?.days ?? 0) + 1, points: (before?.points ?? 0) + Number(row.score ?? 0) });
+  }
+  return { members: own, others: [...others.values()].sort((one, two) => one.group.localeCompare(two.group, 'zh-Hant') || two.points - one.points || one.name.localeCompare(two.name, 'zh-Hant')) };
 }
 
 /** Asks the owner's script to read one day's form now. One ask at a time per day, and at most one every ten seconds. */
