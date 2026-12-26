@@ -34,10 +34,10 @@ describe('謝謝你 2026, all of 2027', () => {
     expect(tierOf(70, '2027-12-31')).toBe('gold'); expect(tierOf(70, '2028-01-01')).toBeNull();
   });
   it('says thank you once, in the member\'s own colour and days', async () => {
-    await open(client(43)); expect(text()).toContain('你讀了 43 天'); expect(text()).toContain('你的頭像是金色的'); expect(back).toHaveLength(1);
-    await press('開始讀經'); expect(text()).not.toContain('你的頭像是'); expect(back).toHaveLength(0);
-    await open(client(43)); expect(text()).not.toContain('你的頭像是'); expect(text()).toContain('你讀了 43 天，這一年都是金色的');
-    await open(client(3), 'other'); expect(text()).toContain('你的頭像是銀色的');
+    await open(client(43)); expect(text()).toContain('你讀了 43 天'); expect(text()).toContain('你的名字有一圈金邊'); expect(back).toHaveLength(1);
+    await press('開始讀經'); expect(text()).not.toContain('你的名字有'); expect(back).toHaveLength(0);
+    await open(client(43)); expect(text()).not.toContain('你的名字有'); expect(text()).toContain('你讀了 43 天，這一年都有金邊');
+    await open(client(3), 'other'); expect(text()).toContain('你的名字有一圈銀邊');
   });
   it('shows nothing to a member without 2026 points', async () => { await open(client(0)); expect(tree!.toJSON()).toBeNull(); });
   it('stops asking the server once December can no longer be made up, and still knows', async () => {
