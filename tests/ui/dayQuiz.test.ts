@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 /** 答題 on the reader (光佑 2026-12-24): finishing the reading opens the church's form by itself, once. */
 const shared = vi.hoisted(() => ({ active: new Set<() => void>(), client: { getLink: vi.fn(), checkLink: vi.fn(), getAnswerReminder: async () => true } as { getLink: ReturnType<typeof vi.fn>; checkLink: ReturnType<typeof vi.fn> }, hidden: false, pages: new Map<string, string>(), os: 'android', open: vi.fn(), alert: vi.fn(), access: { quiz: true } }));
 vi.mock('../../src/ui/ChoiceSheet', () => ({ askChoice: shared.alert }));
+const warm = vi.hoisted(() => ({ play: vi.fn() }));
+vi.mock('../../src/ui/quiz/WarmUpQuiz', () => ({ playWarmUp: warm.play }));
 vi.mock('react-native', () => ({ Platform: { get OS() { return shared.os; } } }));
 vi.mock('../../src/services/authSession', () => ({ getAuthSnapshot: () => ({ session: { memberId: 'self' } }) }));
 vi.mock('../../src/services/scorePages', () => ({ scorePageOf: async (_member: string, date: string) => shared.pages.get(date) ?? null, keepScorePage: async (_member: string, date: string, url: string) => { shared.pages.set(date, url); }, forgetScorePage: async (_member: string, date: string) => { shared.pages.delete(date); } }));
@@ -27,14 +29,14 @@ beforeEach(() => { vi.clearAllMocks(); finished = false; shared.pages.clear(); f
 afterEach(() => { act(() => tree?.unmount()); tree = null; shared.active.clear(); });
 
 describe('before 答題 starts (光佑 2026-12-26「答題存在，但點下去就顯示還沒有答題就好」)', () => {
-  it('stays in sight, asks the server for nothing, and a tap only says when it starts', async () => {
+  it('stays in sight, asks the server for nothing, and a tap opens the questions for fun', async () => {
     shared.client.getLink.mockResolvedValue(link('open', null, '2026-12-31'));
     await show('2026-12-31');
     expect(quiz.view).toMatchObject({ date: '2026-12-31', status: 'none', url: null });
     await act(async () => { quiz.openAfterReading(); });
     expect(shared.alert).not.toHaveBeenCalled();
     await act(async () => quiz.open()); await act(async () => quiz.openDate('2026-12-26'));
-    expect(shared.alert.mock.calls.map(([choice]) => choice.title)).toEqual(['答題還沒開始', '答題還沒開始']);
+    expect(warm.play).toHaveBeenCalledTimes(2); expect(shared.alert).not.toHaveBeenCalled();
     expect([quiz.form, shared.client.getLink.mock.calls.length, shared.open.mock.calls.length]).toEqual([null, 0, 0]);
     shared.client.getLink.mockResolvedValue(link('open', null, '2027-01-01'));
     await show('2027-01-01');

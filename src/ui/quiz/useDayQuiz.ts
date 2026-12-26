@@ -11,6 +11,7 @@ import { keepDraft, withDraft } from './formDraft';
 import { forgetFreshScore, keepFreshScore, subscribeFreshScore, withFreshScore } from './freshScore';
 import { askChoice } from '../ChoiceSheet';
 import { useAccessSnapshot, useQuizClient } from './accessStore';
+import { playWarmUp } from './WarmUpQuiz';
 
 /**
  * 答題 (光佑 2026-12-24): the church's own form, opened inside the app (QuizFormSheet) with the name and small group
@@ -58,7 +59,7 @@ export interface DayQuiz {
 
 const dayName = (date: string) => date === taipeiDate() ? '今天' : shortDateLabel(date).split(' ')[0];
 const notStarted = (date: string): QuizLinkView => ({ date, status: 'none', url: null, score: null, maxScore: null, needsGroup: false, readUrl: null, signIn: false, who: '' });
-const sayNotStarted = () => askChoice({ title: '答題還沒開始', body: '1 月 1 日起，每天的題目在這裡。', primary: '好' });
+const sayNotStarted = playWarmUp; // a few questions for fun until then, which say when it starts
 /** `finished`: that day's chapters are done in the app, so the form's 「今天讀經進度已經完成了嗎？」 is ticked (光佑 2026-12-24「同意」). */
 export function useDayQuiz(date: string, focused: boolean, finished: (date: string) => boolean = () => false): DayQuiz {
   const { access } = useAccessSnapshot();

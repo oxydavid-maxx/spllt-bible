@@ -212,6 +212,8 @@ export interface FullscreenReaderLayoutProps {
   onComplete?: () => void;
   onUndo?: () => void;
   noPlanMessage?: string;
+  /** A chapter to begin with on a day without a plan: it is not called 自由, and there is nothing to complete. */
+  opening?: boolean;
   /** 主日: this in place of the scripture, with no chapter chosen. */
   restDay?: { title: string; body: string };
   statusMessage?: string;
@@ -233,7 +235,7 @@ export interface FullscreenReaderLayoutProps {
   /** Which of the day's chapters are read: every one once the day is completed, each as it is listened to before that. */
   readReferences?: readonly boolean[];
 }
-export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerActive = chrome.focused, selectionSource = 'ASSIGNED', activeReferenceIndex = 0, restDay, chapterUsfm, versionId, references, onSelectReference, selectedDate, previousDate, nextDate, onSelectDate, onOpenReadingPlan, completed = false, completionDisabled = false, completionPending = false, completionFailed = false, completionLabel, completionFeedback, onComplete, onUndo, noPlanMessage, statusMessage, canOpenYouVersion = false, onOpenYouVersion, versionOptions, onSelectVersion, metadata, accountEntry, loginGate, updateBanner, topNotice, narrationSpeed = 1, onSelectNarrationSpeed, devotion, quiz, readReferences }: FullscreenReaderLayoutProps) {
+export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerActive = chrome.focused, selectionSource = 'ASSIGNED', activeReferenceIndex = 0, restDay, opening = false, chapterUsfm, versionId, references, onSelectReference, selectedDate, previousDate, nextDate, onSelectDate, onOpenReadingPlan, completed = false, completionDisabled = false, completionPending = false, completionFailed = false, completionLabel, completionFeedback, onComplete, onUndo, noPlanMessage, statusMessage, canOpenYouVersion = false, onOpenYouVersion, versionOptions, onSelectVersion, metadata, accountEntry, loginGate, updateBanner, topNotice, narrationSpeed = 1, onSelectNarrationSpeed, devotion, quiz, readReferences }: FullscreenReaderLayoutProps) {
   const insets = chrome.settledInsets;
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const [sharing, setSharing] = useState(false);
@@ -304,7 +306,7 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
   const completionExpanded = atEnd && assignedIndex >= 0 && nextIndex < 0 && !completed && !completionActionDisabled && !completionFailed && !chrome.returnToNarrationVisible;
   const quizCalls = quiz?.status === 'open' && (completed || restDay !== undefined) && !quiz.looking;
   const nextReference = atEnd && nextIndex >= 0 ? references[nextIndex] : undefined;
-  const currentChipLabel = assignedIndex >= 0 ? formatReferenceZhTw(references[assignedIndex]) : `自由 ${formatReferenceZhTw(chapterUsfm)}`;
+  const currentChipLabel = assignedIndex >= 0 ? formatReferenceZhTw(references[assignedIndex]) : `${opening ? '' : '自由 '}${formatReferenceZhTw(chapterUsfm)}`;
   const actionBottom = TAB_BAR + insets.bottom + GAP;
   const aboveActions = actionBottom + ACTION + GAP;
   const collapsedGroupWidth = Math.floor(windowWidth * 0.4) - theme.spacing.lg;
@@ -416,7 +418,7 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
           {leaf.done ? <GrownLeafGlyph /> : <LeafGlyph size={leaf.expanded ? 20 : 24} />}
           {leaf.expanded ? <Text style={styles.leafExpandedText}>{leaf.label}</Text> : null}
         </Pressable>}
-        {chrome.collapsed || restDay ? null : <Pressable
+        {chrome.collapsed || restDay || opening ? null : <Pressable
           accessibilityRole="button"
           accessibilityLabel={completionAccessibilityLabel}
           accessibilityHint={completed ? '長按查看說明；點按可撤銷所選日期的完成確認' : '長按查看完成狀態說明'}

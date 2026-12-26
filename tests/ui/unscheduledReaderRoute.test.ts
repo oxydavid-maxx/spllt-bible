@@ -114,16 +114,16 @@ beforeEach(() => {
 afterEach(() => { if (rendered) act(() => rendered.unmount()); vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe('real unscheduled-day route initializes a free Bible reader', () => {
-  it('opens JHN.1 and resolves the same audio identity on actual Sunday without inventing a task', async () => {
+  it('opens John 14 (a Sunday before 2027) and resolves the same audio identity on actual Sunday without inventing a task', async () => {
     expect(getInitialReadingDate(canonicalSeptemberPlan, '2026-09-13')).toBe('2026-09-13');
     expect(getReadingDay(canonicalSeptemberPlan, '2026-09-13')).toBeUndefined();
     expect(buildFixtureModels('2026-09-13').reader.references).toEqual([]);
     await mount();
     expect(all('OfficialReader')).toHaveLength(1);
     expect(boundary.sdkLoads).toBe(1);
-    expect(reader().props).toMatchObject({ book: 'JHN', chapter: '1' });
-    expect(audio().props.chapterUsfm).toBe('JHN.1');
-    expect(boundary.requests).toContainEqual({ versionId: reader().props.versionId, usfm: 'JHN.1' });
+    expect(reader().props).toMatchObject({ book: 'JHN', chapter: '14' });
+    expect(audio().props.chapterUsfm).toBe('JHN.14');
+    expect(boundary.requests).toContainEqual({ versionId: reader().props.versionId, usfm: 'JHN.14' });
     expect(layout().props.references).toEqual([]); expect(layout().props.controls.ready).toBe(true);
     expect(boundary.completions).not.toHaveBeenCalled();
     expect(layout().props.completionDisabled).toBe(true);
