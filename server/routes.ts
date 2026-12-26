@@ -471,6 +471,12 @@ export function createApiHandler(options: ApiHandlerOptions) {
         const form = readQuizFormPush({ formId: 'fixture', date: taipeiDate(now()), title: '讀經答題', publicUrl: fixture.formUrl, prefillUrl: null, groups: ['應許', '敞開'], responses: [] });
         if (form) { applyQuizForm(options.db.db, form, true, now()); markPosted(options.db.db, form.publicUrl, now()); }
       }
+      // 謝謝你 2026 (ThanksCard): the two gifts as the prize sheet lists them, and one day read in 2026.
+      if (on) {
+        for (const side of ['youth', 'main']) for (const name of ['一起看電影', '精美小禮物']) options.db.db.prepare("INSERT OR IGNORE INTO rewards(reward_id, name, cost_points, active, revision, created_at, updated_at, updated_by, congregation) VALUES(?, ?, 1, 1, 1, 0, 0, 'sheet', ?)").run(`${side}-${name}`, name, side);
+        for (const side of ['youth', 'main']) options.db.db.prepare('INSERT OR IGNORE INTO reward_sheet_sync(congregation, synced_at) VALUES(?, ?)').run(side, now().toISOString());
+        options.db.db.prepare("INSERT OR IGNORE INTO daily_point_entitlements(member_id, task_date, plan_id, amount, active, completion_revision, source_policy_version, updated_at) VALUES(?, '2026-10-05', 'fixture', 1, 1, 1, 'fixture', 0)").run(fixture.memberId);
+      }
       // A flow that starts at the 加入 screen, as a new member does.
       if (replay) replayJoin(options.db.db, fixture.memberId, now().toISOString());
       return json(200, { tester: on });
