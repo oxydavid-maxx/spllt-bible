@@ -47,13 +47,17 @@ export interface BoardNumbers {
   label: string; value: number; unit: '分' | '人';
   /** 累積, one for each day something was added since 1 January. */
   climb: Array<{ date: string; value: number }>;
-  /** 每月, from January to this month; a month without anything is a zero, so the bars keep their places. */
+  /** 每月, from the first month with anything to this one (光佑 2026-12-26, as 累積); an empty month after that is a zero. */
   months: Array<{ month: string; value: number }>;
 }
 function climb(days: readonly DayPoints[]): BoardNumbers['climb'] { let total = 0; return days.map((day) => ({ date: day.date, value: total += day.points })); }
 export function boardNumbers(view: QuizPointsMonth, who: BoardWho): BoardNumbers {
   const year = view.today.slice(0, 4), last = Number(view.today.slice(5, 7));
-  const byMonth = (of: (month: string) => number) => Array.from({ length: last }, (_, index) => { const month = `${year}-${String(index + 1).padStart(2, '0')}`; return { month, value: of(month) }; });
+  const byMonth = (of: (month: string) => number) => {
+    const all = Array.from({ length: last }, (_, index) => { const month = `${year}-${String(index + 1).padStart(2, '0')}`; return { month, value: of(month) }; });
+    const started = all.findIndex((item) => item.value > 0);
+    return all.slice(started < 0 ? -1 : started);
+  };
   if (who === 'church') {
     const months = new Map(view.people.months.map((item) => [item.month, item.people]));
     return { label: '答題人數', value: view.people.total, unit: '人', climb: view.people.trend.map((day: DayPeople) => ({ date: day.date, value: day.people })), months: byMonth((month) => months.get(month) ?? 0) };
@@ -97,7 +101,7 @@ export function climbLine(points: BoardNumbers['climb'], today: string, labelSiz
 export function monthBars(months: BoardNumbers['months']) {
   const { width, height } = CHART, many = months.length > 4, slot = (width - 8) / Math.max(months.length, 1), bar = many ? slot * 0.62 : Math.min(84, slot * 0.7);
   const largest = Math.max(1, ...months.map((item) => item.value)), base = height - CHART.bottom;
-  return { base, many, bars: months.map((item, index) => { const x = 4 + slot * (index + 0.5), tall = item.value / largest * (height - 46); return { month: item.month, x: Math.round(x * 10) / 10, left: Math.round((x - bar / 2) * 10) / 10, width: Math.round(bar * 10) / 10, y: Math.round((base - tall) * 10) / 10, height: Math.round(tall * 10) / 10, label: shortNumber(item.value), name: many ? String(index + 1) : `${index + 1} 月` }; }) };
+  return { base, many, bars: months.map((item, index) => { const x = 4 + slot * (index + 0.5), tall = item.value / largest * (height - 46); return { month: item.month, x: Math.round(x * 10) / 10, left: Math.round((x - bar / 2) * 10) / 10, width: Math.round(bar * 10) / 10, y: Math.round((base - tall) * 10) / 10, height: Math.round(tall * 10) / 10, label: shortNumber(item.value), name: many ? String(Number(item.month.slice(5))) : `${Number(item.month.slice(5))} 月` }; }) };
 }
 /**
  * The size of each answered day's fruit, 0 to 1, from that day's score alone (`half` is the score of a half-grown one), so

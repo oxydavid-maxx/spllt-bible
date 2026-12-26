@@ -32,6 +32,13 @@ describe('積分 第十七版 (光佑 2026-12-24)', () => {
   it('writes a thousand and more as K, never more than there is', () => {
     expect([0, 999, 1000, 2539, 2999, 12_000, 42_661, 142_661].map(shortNumber)).toEqual(['0', '999', '1K', '2.5K', '2.9K', '12K', '42.6K', '142K']);
   });
+  it('每月 starts at the first month with anything, under its own name', () => {
+    const only = (month: string): QuizPointsMonth => ({ ...view, today: '2026-12-26', trend: { ...view.trend, mine: [{ date: `${month}-23`, points: 8 }] } });
+    expect(boardNumbers(only('2026-12'), 'me').months).toEqual([{ month: '2026-12', value: 8 }]);
+    expect(monthBars(boardNumbers(only('2026-12'), 'me').months).bars.map((bar) => bar.name)).toEqual(['12 月']);
+    expect(monthBars(boardNumbers(only('2026-10'), 'me').months).bars.map((bar) => `${bar.name} ${bar.label}`)).toEqual(['10 月 8', '11 月 0', '12 月 0']);
+    expect(boardNumbers({ ...view, trend: { ...view.trend, mine: [] } }, 'me').months).toHaveLength(1);
+  });
   it('draws a line that only climbs and stays inside, with whole numbers beside it', () => {
     const line = climbLine(boardNumbers(view, 'me').climb, view.today)!;
     const ys = line.line.split(' ').map((point) => Number(point.split(',')[1]));
