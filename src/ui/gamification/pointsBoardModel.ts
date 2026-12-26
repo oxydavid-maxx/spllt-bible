@@ -73,7 +73,7 @@ export const CHART = { width: 336, height: 126, left: 40, right: 8, top: 8, bott
 const dayNumber = (date: string) => Date.parse(`${date}T12:00:00Z`) / 86_400_000;
 /** The line from nothing, the day before the first one, to today, flat on the days nothing was added; null before there is anything to
  * draw. Not from 1 January: three days pressed against the right edge look like nothing (光佑 2026-12-26「很沒有成就感」). */
-export function climbLine(points: BoardNumbers['climb'], today: string) {
+export function climbLine(points: BoardNumbers['climb'], today: string, labelSize = 12) {
   if (points.length === 0) return null;
   const first = dayNumber(points[0].date) - 1, span = Math.max(1, dayNumber(today) - first), short = span <= 31;
   const top = niceTop(points.at(-1)!.value), { width, height, left, right } = CHART;
@@ -81,10 +81,18 @@ export function climbLine(points: BoardNumbers['climb'], today: string) {
   const y = (value: number) => Math.round((height - CHART.bottom - value / top * (height - CHART.top - CHART.bottom)) * 10) / 10;
   const base = y(0), path = [`${left},${base}`, ...points.map((point) => `${x(point.date)},${y(point.value)}`), `${x(today)},${y(points.at(-1)!.value)}`];
   const months = Array.from({ length: Number(today.slice(5, 7)) }, (_, index) => `${today.slice(0, 4)}-${String(index + 1).padStart(2, '0')}-01`);
-  // A dot and a date for each day while there are few; then month names. At most four, and none under 「今天」.
-  const shown = short ? points.map((point) => point.date) : months.filter((date) => dayNumber(date) >= first), every = Math.ceil(shown.length / 4);
+  // A dot and a date for each day while there are few; then the first day and the months after it. At most four or so, none over
+  // another and none under 「今天」.
+  const candidates = short ? points.map((point) => point.date) : [points[0].date, ...months.filter((date) => date > points[0].date)], every = Math.ceil(candidates.length / 4);
+  const labels: Array<{ x: number; label: string }> = [];
+  let free = 0; const last = width - right - labelSize * 2 - 8;
+  candidates.forEach((date, index) => {
+    const at = x(date), label = `${Number(date.slice(5, 7))}/${Number(date.slice(8))}`, wide = label.length * labelSize * 0.58, from = at < 60 ? at : at - wide / 2;
+    if (index % every !== 0 || from < free || from + wide > last) return;
+    labels.push({ x: at, label }); free = from + wide + 8;
+  });
   return { line: path.join(' '), area: `${path.join(' ')} ${x(today)},${base}`, dots: short ? points.map((point) => ({ x: x(point.date), y: y(point.value) })) : [], end: { x: x(today), y: y(points.at(-1)!.value) },
-    ticks: [0, top / 2, top].map((value) => ({ y: y(value), label: shortNumber(value) })), months: shown.filter((date, index) => index % every === 0 && x(date) < width - 60).map((date) => ({ x: x(date), label: `${Number(date.slice(5, 7))}/${Number(date.slice(8))}` })) };
+    ticks: [0, top / 2, top].map((value) => ({ y: y(value), label: shortNumber(value) })), months: labels };
 }
 export function monthBars(months: BoardNumbers['months']) {
   const { width, height } = CHART, many = months.length > 4, slot = (width - 8) / Math.max(months.length, 1), bar = many ? slot * 0.62 : Math.min(84, slot * 0.7);

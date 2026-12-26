@@ -8,7 +8,7 @@ import { CHART, climbLine, monthBars, shortNumber, type BoardNumbers } from './p
 /** 累積: one line that only climbs. 每月: one plain bar a month, one colour (光佑 2026-12-24). Shared by 積分 and a friend's page. */
 const box = `0 0 ${CHART.width} ${CHART.height}`;
 export const ClimbChart = memo(function ClimbChart({ climb, today, unit }: { climb: BoardNumbers['climb']; today: string; unit: string }) {
-  const chart = climbLine(climb, today);
+  const chart = climbLine(climb, today, drawnText(12, 15));
   if (!chart) return null;
   return <View accessible accessibilityRole="image" accessibilityLabel={`從開始累積到今天，${shortNumber(climb.at(-1)!.value)} ${unit}`} style={styles.chart}><Svg width="100%" height="100%" viewBox={box}>
     {chart.ticks.map((tick, index) => <Line key={`l${tick.y}`} x1={CHART.left} x2={CHART.width - CHART.right} y1={tick.y} y2={tick.y} stroke={index === 0 ? theme.colors.borderStrong : theme.colors.border} strokeWidth={1} />)}
@@ -25,7 +25,7 @@ export const MonthChart = memo(function MonthChart({ months, unit }: { months: B
   return <View accessible accessibilityRole="image" accessibilityLabel={chart.bars.map((bar) => `${Number(bar.month.slice(5))} 月 ${bar.label} ${unit}`).join('，')} style={styles.chart}><Svg width="100%" height="100%" viewBox={box}>
     <Line x1={4} x2={CHART.width - 4} y1={chart.base} y2={chart.base} stroke={theme.colors.borderStrong} strokeWidth={1} />
     {chart.bars.map((bar) => <Rect key={`b${bar.month}`} x={bar.left} y={bar.y} width={bar.width} height={bar.height} rx={2} fill={theme.colors.bar} />)}
-    {chart.bars.map((bar) => <SvgText key={`v${bar.month}`} x={bar.x} y={bar.y - 6} textAnchor="middle" fontSize={chart.many ? drawnText(11, 12) : drawnText(16)} fontWeight="800" fill={theme.colors.primaryText}>{bar.label}</SvgText>)}
+    {chart.bars.map((bar) => <SvgText key={`v${bar.month}`} x={bar.x} y={bar.y - 6} textAnchor="middle" fontSize={chart.many ? drawnText(11, 12) : drawnText(16, 17)} fontWeight="800" fill={theme.colors.primaryText}>{bar.label}</SvgText>)}
     {chart.bars.map((bar) => <SvgText key={`n${bar.month}`} x={bar.x} y={CHART.height - 12} textAnchor="middle" fontSize={chart.many ? drawnText(11, 12) : drawnText(13, 16)} fill={theme.colors.muted}>{bar.name}</SvgText>)}
   </Svg></View>;
 });

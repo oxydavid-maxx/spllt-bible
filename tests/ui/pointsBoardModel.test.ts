@@ -44,7 +44,11 @@ describe('積分 第十七版 (光佑 2026-12-24)', () => {
     expect(few.dots[0].x).toBeLessThan(150); expect(few.line.startsWith('40,')).toBe(true);
     // A year later: month names, no dots, nothing outside.
     const year = climbLine([{ date: '2027-03-10', value: 5 }, { date: '2027-12-30', value: 900 }], '2027-12-31')!;
-    expect(year.dots).toEqual([]); expect(year.months.every((month) => month.label.endsWith('/1') && month.x >= 40)).toBe(true); expect(year.months.length).toBeLessThanOrEqual(4);
+    expect(year.dots).toEqual([]); expect(year.months[0].label).toBe('3/10'); expect(year.months.slice(1).every((month) => month.label.endsWith('/1'))).toBe(true); expect(year.months.length).toBeLessThanOrEqual(5);
+    // Three days, then nothing until the 20th: no date over another. And just past a month: the first day is still named.
+    const crowded = climbLine(['01', '02', '03'].map((day, at) => ({ date: `2027-01-${day}`, value: 5 + at })), '2027-01-20', 15)!.months;
+    crowded.slice(1).forEach((month, at) => expect(month.x - crowded[at].x).toBeGreaterThan(30));
+    expect(climbLine([{ date: '2027-01-02', value: 5 }], '2027-02-03')!.months.map((month) => month.label)).toEqual(['1/2']);
     // The first day of all: a line up from nothing.
     expect(climbLine([{ date: '2027-01-01', value: 10 }], '2027-01-01')!.line.split(' ').length).toBeGreaterThanOrEqual(2);
     expect([1, 29, 401, 2539, 7598].map(niceTop)).toEqual([2, 30, 500, 3000, 8000]);
