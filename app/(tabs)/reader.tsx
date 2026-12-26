@@ -455,7 +455,7 @@ export default function ReaderScreen() {
           completionFailed={completionFailed}
           completionLabel={completionLabel}
           onComplete={() => { const again = completionFailed; onComplete(); if (!again) { completedDates.current.add(selectedDate); quiz.openAfterReading(); } }}
-          quiz={noCode ? day ? { status: 'none', score: null, onPress: askInvite } : null : quiz.view && (quiz.view.status !== 'none' || (day && (selectedDate === taipeiDate() || selectedDate < QUIZ_STARTS))) ? { status: quiz.view.status, score: quiz.view.score, looking: quiz.looking, onPress: quiz.open } : null}
+          quiz={noCode ? day ? { status: 'none', score: null, onPress: askInvite } : null : quiz.view && (quiz.view.status !== 'none' || (day && (selectedDate === taipeiDate() || taipeiDate() < QUIZ_STARTS))) ? { status: quiz.view.status, score: quiz.view.score, looking: quiz.looking, onPress: quiz.open } : null}
           readReferences={references.map(reference => completed || (memberId !== null && listenedChapters.dayListened(memberId, selectedDate, [reference])))}
           onUndo={requestUndo}
           restDay={restDay ? { title: selectedDate === taipeiDate() ? '今天是主日' : `${formatReadingDateLabel(selectedDate)} 是主日`, body: quiz.view && quiz.view.status !== 'none' ? '沒有讀經進度，有題目可以答。' : '沒有讀經進度。' } : undefined}
@@ -483,6 +483,6 @@ export default function ReaderScreen() {
     />
     <QuizGroupAsk quiz={quiz} />
     <QuizFormSheet quiz={quiz} />
-    <ReadingPlanSheet visible={planOpen && chrome.focused} onClose={() => setPlanOpen(false)} onSelectDate={(date, left) => { setPlanLeft(left); setSelectedReadingDate(date); }} startLeft={planLeft} quizDays={access.quiz && taipeiDate() >= QUIZ_STARTS ? quizDays : undefined} since={since} />
+    <ReadingPlanSheet visible={planOpen && chrome.focused} onClose={() => setPlanOpen(false)} onSelectDate={(date, left) => { setPlanLeft(left); setSelectedReadingDate(date); }} startLeft={planLeft} quizDays={access.quiz ? quizDays : undefined} since={since} />
   </>);
 }
