@@ -99,10 +99,12 @@ function MyPoints({ onLists }: { onLists: () => void }) {
   useEffect(() => { const stops = [subscribeOpenFriendsList(onLists), subscribeOpenAllScores(onLists)]; return () => stops.forEach((stop) => stop()); }, [onLists]);
   const quiz = useDayQuiz(today, false);
   const card = useReadingCardExport(today);
+  const { session } = useAuthSnapshot();
+  const gifts = useMemo(() => session ? { memberId: session.memberId, client: createGamificationApiClient({ baseUrl: runtimeConfig({ QINGMU_API_BASE_URL: process.env.EXPO_PUBLIC_QINGMU_API_BASE_URL }).apiBaseUrl, token: session.sessionToken, memberId: session.memberId }) } : null, [session?.memberId, session?.sessionToken]);
   // Covered in the app switcher, as the full page is.
   const [front, setFront] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
   useEffect(() => { const listener = AppState.addEventListener('change', (state) => setFront(state === 'active')); return () => listener.remove(); }, []);
-  return <View style={styles.wide} accessibilityElementsHidden={!front} importantForAccessibility={front ? 'auto' : 'no-hide-descendants'}><PointsBoard client={useQuizClient()} today={today} active={focused} checked={quiz.checked} onExport={card.open}
+  return <View style={styles.wide} accessibilityElementsHidden={!front} importantForAccessibility={front ? 'auto' : 'no-hide-descendants'}><PointsBoard client={useQuizClient()} today={today} active={focused} checked={quiz.checked} gifts={gifts} onExport={card.open}
     onOpenDay={(date) => { setSelectedReadingDate(date); router.navigate('/reader'); }} />
     {card.sheet}
     <QuizGroupAsk quiz={quiz} />

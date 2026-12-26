@@ -10,6 +10,7 @@ import { roomFor } from '../textSize';
 import { BranchArt, ForestArt, TreeArt } from '../watercolor/Watercolor';
 import { boardCells, boardNumbers, fruitSizes, shiftBoardMonth, shortNumber, type BoardWho } from './pointsBoardModel';
 import { ClimbChart, MonthChart } from './ScoreCharts';
+import { ThanksCard, type GiftClient } from './ThanksCard';
 
 /**
  * 積分 (光佑 2026-12-24, 第十七版): 我, my small group and 全教會 in one shape. One number, 累積 or 每月, the month's squares,
@@ -24,13 +25,15 @@ export interface PointsBoardProps {
   /** A square of 我: that day in the reader, with its chapters and its 答題. */
   onOpenDay: (date: string) => void;
   onExport: () => void;
+  /** 我, until 2027-02-01: the thank-you for 2026 (ThanksCard). */
+  gifts?: { client: GiftClient; memberId: string } | null;
 }
 interface Kept { client: PointsBoardProps['client']; months: Record<string, QuizPointsMonth> }
 const NOTHING: Record<string, QuizPointsMonth> = {};
 // The last numbers this member saw, kept while the app runs: the page opens with them and then reads again.
 let remembered: Kept = { client: null, months: {} };
 
-export function PointsBoard({ client, today, active, checked = 0, onOpenDay, onExport }: PointsBoardProps) {
+export function PointsBoard({ client, today, active, checked = 0, onOpenDay, onExport, gifts = null }: PointsBoardProps) {
   const [who, setWho] = useState<BoardWho>('me');
   const [byMonth, setByMonth] = useState(false);
   const thisMonth = today.slice(0, 7);
@@ -58,6 +61,7 @@ export function PointsBoard({ client, today, active, checked = 0, onOpenDay, onE
   const shown = who === 'group' && !latest.group ? 'me' : who;
   return <ScrollView style={styles.scroll} contentContainerStyle={styles.page}>
     <Segments label="看誰的" items={tabs} value={shown} onChange={setWho} />
+    {shown === 'me' && gifts ? <ThanksCard key={gifts.memberId} client={gifts.client} memberId={gifts.memberId} today={today} points={latest.points2026} active={active} /> : null}
     <Score view={latest} who={shown} byMonth={byMonth} onChange={setByMonth} />
     <Month month={month} today={today} who={shown} view={view} failed={failed && !view} onMonth={setMonth} onOpenDay={onOpenDay} />
     <Grown view={latest} who={shown} onExport={onExport} />
