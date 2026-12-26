@@ -34,13 +34,13 @@ export function ThanksHost({ client, memberId }: { client: Pick<QuizClient, 'get
   useAutoUpdateHold(shown, '謝謝你 2026');
   useEffect(() => { if (!shown) return undefined; const back = BackHandler.addEventListener('hardwareBackPress', () => { welcomed(); return true; }); return () => back.remove(); }, [shown]);
   if (!shown) return null;
-  const colours = THANKS_COLOURS[tier], name = tier === 'gold' ? '金色' : '銀色';
+  const colours = THANKS_COLOURS[tier], name = tier === 'gold' ? '金邊' : '銀邊';
   return <View accessibilityViewIsModal style={styles.cover}><ScrollView style={styles.scroll} contentContainerStyle={styles.middle}><View style={[styles.card, { backgroundColor: colours.soft, borderColor: colours.line }]}>
     <Image source={GOLD_ICON} accessibilityIgnoresInvertColors style={styles.icon} />
     <Text accessibilityRole="header" style={styles.title}>{'謝謝你 2026\n一起讀經'}</Text>
     <Text style={styles.days}>{`你讀了 ${thanks.points} 天`}</Text>
-    <Text style={styles.words}>{`2027 這一整年，\n你的頭像是${name}的。`}</Text>
-    <Text style={styles.note}>點右上角的頭像，隨時看得到。</Text>
+    <Text style={styles.words}>{`2027 這一整年，\n你的名字有一圈${name}。`}</Text>
+    <Text style={styles.note}>點右上角你的名字，隨時看得到。</Text>
     <Pressable accessibilityRole="button" accessibilityLabel="開始讀經" onPress={welcomed} style={styles.button}><Text style={styles.buttonText}>開始讀經</Text></Pressable>
   </View></ScrollView></View>;
 }
