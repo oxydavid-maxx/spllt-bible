@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { taipeiDate } from '../../domain/gamificationV1';
-import { shortDateLabel, type QuizLinkView, type QuizYear } from '../../domain/quiz';
+import { QUIZ_STARTS, shortDateLabel, type QuizLinkView, type QuizYear } from '../../domain/quiz';
 import { isAppHidden, subscribeAppActive } from '../../services/appVisibility';
 import type { QuizClient } from '../../services/quizClient';
 import { getAuthSnapshot } from '../../services/authSession';
@@ -57,11 +57,15 @@ export interface DayQuiz {
 }
 
 const dayName = (date: string) => date === taipeiDate() ? '今天' : shortDateLabel(date).split(' ')[0];
+const notStarted = (date: string): QuizLinkView => ({ date, status: 'none', url: null, score: null, maxScore: null, needsGroup: false, readUrl: null, signIn: false, who: '' });
+const sayNotStarted = () => askChoice({ title: '答題還沒開始', body: '1 月 1 日起，每天的題目在這裡。', primary: '好' });
 /** `finished`: that day's chapters are done in the app, so the form's 「今天讀經進度已經完成了嗎？」 is ticked (光佑 2026-12-24「同意」). */
 export function useDayQuiz(date: string, focused: boolean, finished: (date: string) => boolean = () => false): DayQuiz {
   const { access } = useAccessSnapshot();
   const signedIn = useQuizClient();
-  const client = access.quiz ? signedIn : null;
+  // Before 答題 starts nothing is asked and nothing opens by itself; a tap says when it does.
+  const early = access.quiz && date < QUIZ_STARTS;
+  const client = access.quiz && !early ? signedIn : null;
   const [kept, setKept] = useState<Kept | null>(null);
   const [checked, setChecked] = useState(0);
   const [looking, setLooking] = useState<{ client: QuizClient; date: string } | null>(null);
@@ -128,8 +132,6 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
       check(asked, day);
     }).catch(() => { away.current = null; });
   }, [check]);
-  const tester = useRef(false); tester.current = access.tester;
-  const again = useRef<(asked: QuizClient, day: string) => void>(() => undefined);
   const show = useCallback((asked: QuizClient, from: QuizLinkView) => {
     if (!mine(asked)) return;
     const link = withFreshScore(memberOf(), from);
@@ -145,9 +147,7 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
         const look = () => { if (url && mine(asked)) setForm({ client: asked, date: link.date, url, browserUrl: url, who: '', answered: true }); };
         const title = link.score === null ? `${dayName(link.date)}答過了` : `${dayName(link.date)} ${link.score} 分`;
         const body = link.score === null ? '分數等一下就會出來。' : '這支手機沒有這份的對錯。在 LINE 答的，請看 LINE 的表單。';
-        // 測試者 (光佑 2026-12-24「如何重新測試，你有給方法了嗎？」), gone from 2027: answering today again starts where the score is.
-        if (tester.current && link.date === taipeiDate() && link.date < '2027-01-01') askChoice({ title, body: '測試用：再答一次，今天的分數會清掉重算。', primary: '再答一次', onPrimary: () => again.current(asked, link.date), secondary: url ? '看對錯' : '關閉', onSecondary: look });
-        else if (url) look();
+        if (url) look();
         else askChoice({ title, body, primary: '好' });
       });
       return;
@@ -159,16 +159,14 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
   }, [browse, mine]);
   const retry = useRef<(day: string) => void>(() => undefined);
   const openDate = useCallback((day: string) => {
+    if (day < QUIZ_STARTS) { sayNotStarted(); return; }
     const asked = live.current.client;
     if (asked) asked.getLink(day).then((link) => { keep(asked, link); show(asked, link); }).catch(() => { if (mine(asked)) askChoice({ title: '沒有連上網路', body: '連上以後再按一次。', primary: '再試一次', onPrimary: () => retry.current(day), secondary: '關閉' }); });
   }, [keep, mine, show]);
   retry.current = openDate;
-  // The kept score page goes before and after: the server may have opened the day although its answer never arrived.
-  again.current = (asked, day) => { void forgetScorePage(memberOf(), day).then(() => asked.retakeToday()).then(async (link) => { forgetFreshScore(memberOf(), link.date); await forgetScorePage(memberOf(), link.date); keep(asked, link); setChecked((count) => count + 1); show(asked, link); })
-    .catch(() => { if (mine(asked)) askChoice({ title: '沒有清掉', body: '請選好小組、連上網路再按一次。', primary: '好' }); }); };
 
   const said = kept && kept.client === client && kept.link.date === date ? kept.link : null;
-  const view = said && withFreshScore(memberOf(), said);
+  const view = early ? notStarted(date) : said && withFreshScore(memberOf(), said);
   return {
     view, checked, openDate,
     looking: looking !== null && looking.client === client && looking.date === date && view?.status !== 'answered',
@@ -186,7 +184,7 @@ export function useDayQuiz(date: string, focused: boolean, finished: (date: stri
     keepScore: (day, url) => { void keepScorePage(memberOf(), day, url); },
     keepPoints: (day, points) => { if (client) keepFreshScore(memberOf(), day, points); },
     answerAsk: (chosen) => { setAsk(null); if (chosen && ask) openDate(ask.date); },
-    open: () => { if (client && said?.url) show(client, said); else openDate(date); },
+    open: () => { if (early) sayNotStarted(); else if (client && said?.url) show(client, said); else openDate(date); },
     openAfterReading: () => {
       if (!client || offered.current.has(date)) return;
       const offer = (link: QuizLinkView) => {

@@ -2,8 +2,6 @@ import { useViewerCapabilities } from '../../services/viewerCapabilities';
 import { AdminAllScoresEntry } from '../AdminAllScoresEntry';
 import { BackOfficeEntry } from './BackOffice';
 import { AdminOtaUpdatesEntry, useEndPreviewForNonAdministrator } from './OtaUpdates';
-import { taipeiDate } from '../../domain/gamificationV1';
-import { RetakeRow } from '../quiz/RetakeRow';
 import { SettingGroup } from '../SettingRows';
 
 /**
@@ -22,12 +20,11 @@ export function AdminSection() {
   if (!capabilities) return null;
   if (!capabilities.canViewAllScores) {
     if (!capabilities.canUsePreviewUpdates) return null;
-    return <SettingGroup title="測試者 (只有你看得到)"><AdminOtaUpdatesEntry /><RetakeRow today={taipeiDate()} /></SettingGroup>;
+    return <SettingGroup title="測試者 (只有你看得到)"><AdminOtaUpdatesEntry /></SettingGroup>;
   }
   return <SettingGroup title="管理者 (只有你看得到)">
     <AdminAllScoresEntry />
     <BackOfficeEntry />
     <AdminOtaUpdatesEntry />
-    <RetakeRow today={taipeiDate()} />
   </SettingGroup>;
 }

@@ -26,6 +26,26 @@ const comeBack = async () => { await act(async () => { shared.active.forEach((li
 beforeEach(() => { vi.clearAllMocks(); finished = false; shared.pages.clear(); forgetFreshScore('self', DAY); shared.os = 'android'; shared.access.quiz = true; shared.open.mockResolvedValue({ type: 'opened' }); shared.client.getLink.mockImplementation(async (date: string) => link('open', null, date)); });
 afterEach(() => { act(() => tree?.unmount()); tree = null; shared.active.clear(); });
 
+describe('before 答題 starts (光佑 2026-12-26「答題存在，但點下去就顯示還沒有答題就好」)', () => {
+  it('stays in sight, asks the server for nothing, and a tap only says when it starts', async () => {
+    shared.client.getLink.mockResolvedValue(link('open', null, '2026-12-31'));
+    await show('2026-12-31');
+    expect(quiz.view).toMatchObject({ date: '2026-12-31', status: 'none', url: null });
+    await act(async () => { quiz.openAfterReading(); });
+    expect(shared.alert).not.toHaveBeenCalled();
+    await act(async () => quiz.open()); await act(async () => quiz.openDate('2026-12-26'));
+    expect(shared.alert.mock.calls.map(([choice]) => choice.title)).toEqual(['答題還沒開始', '答題還沒開始']);
+    expect([quiz.form, shared.client.getLink.mock.calls.length, shared.open.mock.calls.length]).toEqual([null, 0, 0]);
+    shared.client.getLink.mockResolvedValue(link('open', null, '2027-01-01'));
+    await show('2027-01-01');
+    expect(quiz.view?.status).toBe('open');
+  });
+  it('is not there at all for a member without 答題', async () => {
+    shared.access.quiz = false; await show('2026-12-31');
+    expect(quiz.view).toBeNull();
+  });
+});
+
 describe('the form inside the app (光佑 2026-12-24)', () => {
   const inside = (status: 'open' | 'answered' = 'open') => ({ ...link(status), signIn: false });
   it('opens over the reader with what was filled in, and looks for the score only when it was sent', async () => {
@@ -92,23 +112,6 @@ describe('the form inside the app (光佑 2026-12-24)', () => {
     expect([quiz.form, shared.open.mock.calls.length, shared.alert.mock.calls.at(-1)]).toEqual([null, 0, [expect.objectContaining({ title: '1/6 8 分', primary: '好' })]]);
     await act(async () => quiz.keepScore(DAY, `${URL}/viewscore?viewscore=x`)); await act(async () => quiz.open());
     expect(quiz.form).toMatchObject({ url: `${URL}/viewscore?viewscore=x`, answered: true });
-  });
-  it('測試者: today answered shows 再答一次 where the score is, clears the day and opens the form; a member never sees it', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-24T13:00:00Z'));
-    try {
-      const today = '2026-12-24', answered = { ...link('answered', 3, today), signIn: false };
-      shared.client.getLink.mockResolvedValue(answered); shared.pages.set(today, `${URL}/viewscore?viewscore=x`);
-      await show(today); await act(async () => quiz.open());
-      expect([quiz.form?.answered, shared.alert.mock.calls.length]).toEqual([true, 0]);
-      await act(async () => quiz.closeForm(false));
-      Object.assign(shared.access, { tester: true });
-      const retakeToday = vi.fn(async () => ({ ...link('open', null, today), signIn: false })); Object.assign(shared.client, { retakeToday });
-      await show(today); await act(async () => quiz.open());
-      const choice = shared.alert.mock.calls.at(-1)![0];
-      expect(choice).toMatchObject({ title: '今天 3 分', primary: '再答一次', secondary: '看對錯' });
-      await act(async () => { choice.onPrimary(); });
-      expect([retakeToday.mock.calls.length, shared.pages.has(today), quiz.form?.answered, quiz.view?.status]).toEqual([1, false, false, 'open']);
-    } finally { vi.useRealTimers(); Object.assign(shared.access, { tester: false }); }
   });
   it('iPhone: the browser comes only after the sheet has gone down', async () => {
     shared.os = 'ios'; vi.useFakeTimers();

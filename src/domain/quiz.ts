@@ -19,6 +19,8 @@ export const SMALL_GROUPS = [
  *   invited — joined with the code: every tab
  */
 export type JoinState = 'legacy' | 'pending' | 'reading' | 'invited';
+/** 答題 starts with the plan of 2027 (光佑 2026-12-26: 「答題存在，但點下去就顯示還沒有答題就好」): before it no form opens, whatever the server holds. */
+export const QUIZ_STARTS = '2027-01-01';
 export type AppTab = 'announcements' | 'reader' | 'quiz' | 'progress';
 
 /** What the server lets this member see; an older server sends none of it and the app stays as it was. */
