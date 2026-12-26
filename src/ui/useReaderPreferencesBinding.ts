@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReaderSettingsSnapshot } from '@youversion/platform-react-native-expo-ui';
+import { STANDARD_SCRIPTURE } from './textSize';
 
 export interface ReaderPreferencesBinding {
   ownerId: string | null;
@@ -30,8 +31,8 @@ export function useReaderPreferencesBinding(sdk: SettingsApi | null, preferences
       if (['getReaderSettings', 'getDefaultReaderSettings', 'setReaderSettings', 'subscribeReaderSettings'].some(name => typeof sdk[name as keyof SettingsApi] !== 'function')) {
         throw new Error('READER_SETTINGS_EXTENSION_UNAVAILABLE');
       }
-      // Null means this account's SDK defaults, never the preceding user's values.
-      sdk.setReaderSettings(requested ?? sdk.getDefaultReaderSettings());
+      // Null means nobody chose on this account: the SDK's defaults at our size, never the preceding user's values.
+      sdk.setReaderSettings(requested ?? { ...sdk.getDefaultReaderSettings(), fontSize: STANDARD_SCRIPTURE });
       let lastObserved = sdk.getReaderSettings();
       unsubscribe = sdk.subscribeReaderSettings(next => {
         const latest = current.current;

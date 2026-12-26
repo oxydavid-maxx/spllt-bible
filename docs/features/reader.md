@@ -84,15 +84,15 @@
 
 ### 字的大小 (光佑 2026-12-25，`src/ui/textSize.ts`、`LookPage.tsx`)
 
-- 入口：更多閱讀工具 → 字的大小，在「外觀」那一頁最上面。五級：小、標準、大、特大、最大。沒改過是標準，跟以前一樣。
-- 整個 App 和經文一起變：App 的字是標準的 0.94、1、1.12、1.25、1.4 倍，經文是 14、16、20、24、28。選好 App 重新打開一下。只存在這支手機。
+- 入口：更多閱讀工具 → 字的大小，在「外觀」那一頁最上面。五級：小、標準、大、特大、最大。沒改過是標準。
+- 整個 App 和經文一起變：App 的字是標準的 0.94、1、1.12、1.25、1.4 倍，經文是 16、20、22、24、28 (2026-12-26 光佑「字太小了」：標準從 16 改成 20；自己調過字的人不變)。選好 App 重新打開一下。只存在這支手機。
 - 做法：App 一打開就讀這個選擇 (Theme.ts 最先載入 textSize.ts)，之後每一份 `StyleSheet.create` 的字級和行高都乘上去；裝字的格子用 `roomFor()` 跟著長高。樣式直接寫在畫面裡的字不會變，所以新的字級一律寫在 `StyleSheet.create`。
 - 經文的字另存在讀經設定，所以「調整字體」還是可以單獨微調；它的上限從 20 改成 28 (SDK patch)。
 
 ### 字體與行距設定（`src/ui/useReaderPreferencesBinding.ts`、SDK patch）
 
 - 入口：更多閱讀工具 → 調整字體，開啟 YouVersion 官方的字體大小/字型/行距設定面板（`BibleReaderSettingsSheet`）。
-- 這組設定讀寫的是官方 SDK 既有的同一份 store，透過本專案在 `patches/@youversion+platform-react-native-expo-ui+1.5.0.patch` 加的擴充 API（`getReaderSettings`/`setReaderSettings`/`subscribeReaderSettings`）跟帳號綁定：換一個登入帳號時，若這個帳號之前存過設定就套用那組，沒存過就套用 SDK 出廠預設，絕不延用「前一個人」在同一個 App 進程裡留下的值。
+- 這組設定讀寫的是官方 SDK 既有的同一份 store，透過本專案在 `patches/@youversion+platform-react-native-expo-ui+1.5.0.patch` 加的擴充 API（`getReaderSettings`/`setReaderSettings`/`subscribeReaderSettings`）跟帳號綁定：換一個登入帳號時，若這個帳號之前存過設定就套用那組，沒存過就套用 SDK 出廠預設、字的大小用標準的 20，絕不延用「前一個人」在同一個 App 進程裡留下的值。
 - 這個擴充在原生執行環境不可用（例如安裝的 SDK 版本或建置沒帶這個 patch）時，畫面顯示「無法套用此帳號的閱讀設定，請重試」並可重試（`YouVersionReader.tsx` 的 `preferencesBinding.failed` 分支）。
 - 任一疊層（設定/章節/版本）開著時，右上角固定顯示一顆「完成，返回閱讀」按鈕；按返回鍵也能關閉。
 

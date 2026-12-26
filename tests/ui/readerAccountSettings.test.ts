@@ -85,7 +85,7 @@ describe('account preferences through the real caller, SDK store and app persist
     const retiredA = boundary.listeners.at(-1);
     expect(retiredA, 'Account binding must subscribe to official SDK settings').toBeTypeOf('function');
     await act(async () => switchOwner('B'));
-    const defaults = sdk.api.getDefaultReaderSettings();
+    const defaults = { ...sdk.api.getDefaultReaderSettings(), fontSize: 20 }; // 標準 (textSize.ts)
     expect(shown()[0].props.settings).toEqual(defaults);
     expect(boundary.renders.filter(item => item.owner === 'B').every(item => JSON.stringify(item.settings) === JSON.stringify(defaults))).toBe(true);
     expect(saves).toEqual([]);
@@ -111,10 +111,10 @@ describe('account preferences through the real caller, SDK store and app persist
     act(() => renderer.root.findAll(node => String(node.type) === 'Pressable' && node.props.accessibilityLabel === '完成設定，返回閱讀')[0].props.onPress());
     expect(shown()[0]).toBe(originalReader);
   });
-  it('uses SDK defaults for guest and does not inherit the previous account settings', async () => {
+  it('uses SDK defaults at the standard size for guest and does not inherit the previous account settings', async () => {
     await store.update('A', { settings: { fontSize: 20, fontFamily: sdk.fonts.INTER_FONT, lineSpacing: 2 } }); await mount();
     await act(async () => switchOwner(null));
-    expect(shown()[0].props.settings).toEqual(sdk.api.getDefaultReaderSettings());
+    expect(shown()[0].props.settings).toEqual({ ...sdk.api.getDefaultReaderSettings(), fontSize: 20 });
     expect(saves).toEqual([]);
   });
   it('reports a missing extension honestly and never renders account content as ready', async () => {

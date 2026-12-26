@@ -56,7 +56,7 @@
     ],
     "android": {
       "package": "org.qingmu.youth",
-      "versionCode": 60,
+      "versionCode": 66,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"
