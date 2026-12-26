@@ -92,7 +92,7 @@
 ### 字體與行距設定（`src/ui/useReaderPreferencesBinding.ts`、SDK patch）
 
 - 入口：更多閱讀工具 → 調整字體，開啟 YouVersion 官方的字體大小/字型/行距設定面板（`BibleReaderSettingsSheet`）。
-- 這組設定讀寫的是官方 SDK 既有的同一份 store，透過本專案在 `patches/@youversion+platform-react-native-expo-ui+1.5.0.patch` 加的擴充 API（`getReaderSettings`/`setReaderSettings`/`subscribeReaderSettings`）跟帳號綁定：換一個登入帳號時，若這個帳號之前存過設定就套用那組，沒存過就套用 SDK 出廠預設、字的大小用標準的 20，絕不延用「前一個人」在同一個 App 進程裡留下的值。
+- 這組設定讀寫的是官方 SDK 既有的同一份 store，透過本專案在 `patches/@youversion+platform-react-native-expo-ui+1.5.0.patch` 加的擴充 API（`getReaderSettings`/`setReaderSettings`/`subscribeReaderSettings`）跟帳號綁定：換一個登入帳號時，若這個帳號之前存過設定就套用那組，沒存過就套用 SDK 出廠預設、字的大小用這支手機在「外觀」選的那一級 (沒選過是標準 20)，絕不延用「前一個人」在同一個 App 進程裡留下的值。
 - 這個擴充在原生執行環境不可用（例如安裝的 SDK 版本或建置沒帶這個 patch）時，畫面顯示「無法套用此帳號的閱讀設定，請重試」並可重試（`YouVersionReader.tsx` 的 `preferencesBinding.failed` 分支）。
 - 任一疊層（設定/章節/版本）開著時，右上角固定顯示一顆「完成，返回閱讀」按鈕；按返回鍵也能關閉。
 

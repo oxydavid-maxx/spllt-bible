@@ -5,13 +5,11 @@
  */
 export const TEXT_SIZES = [
   { id: 'small', name: '小', app: 0.94, scripture: 16 },
-  { id: 'normal', name: '標準', app: 1, scripture: 20 },
+  { id: 'normal', name: '標準', app: 1, scripture: 20 }, // 16 until 光佑 2026-12-26「字太小了」
   { id: 'large', name: '大', app: 1.12, scripture: 22 },
   { id: 'larger', name: '特大', app: 1.25, scripture: 24 },
   { id: 'largest', name: '最大', app: 1.4, scripture: 28 },
 ] as const;
-/** The scripture until somebody chooses (光佑 2026-12-26「字太小了」; the reader's own default is 16). */
-export const STANDARD_SCRIPTURE = TEXT_SIZES[1].scripture;
 export type TextSizeId = typeof TEXT_SIZES[number]['id'];
 export const TEXT_SIZE_KEY = 'qingmu.textsize.v1';
 // Loaded here, not imported, as in look.ts: the tests have no phone storage.

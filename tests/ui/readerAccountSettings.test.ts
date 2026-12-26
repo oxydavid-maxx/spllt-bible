@@ -117,6 +117,13 @@ describe('account preferences through the real caller, SDK store and app persist
     expect(shown()[0].props.settings).toEqual({ ...sdk.api.getDefaultReaderSettings(), fontSize: 20 });
     expect(saves).toEqual([]);
   });
+  it('an account with nothing kept opens at the size chosen on this phone, and that is not saved as its own choice', async () => {
+    const { STARTED_SIZE, TEXT_SIZES } = await import('../../src/ui/textSize'); const standard = { ...STARTED_SIZE };
+    try {
+      Object.assign(STARTED_SIZE, TEXT_SIZES.find((size) => size.id === 'small')); await mount();
+      expect(shown()[0].props.settings.fontSize).toBe(16); expect(saves).toEqual([]);
+    } finally { Object.assign(STARTED_SIZE, standard); }
+  });
   it('reports a missing extension honestly and never renders account content as ready', async () => {
     delete boundary.module.setReaderSettings;
     await store.load('A'); await mount();
