@@ -59,7 +59,7 @@ export function ThanksHost({ client, memberId, early = false }: { early?: boolea
   </View></ScrollView></View>;
 }
 const styles = StyleSheet.create({
-  cover: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 30, elevation: 30, backgroundColor: 'rgba(20,24,27,0.6)' }, scroll: { flex: 1 }, middle: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  cover: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 30, backgroundColor: 'rgba(20,24,27,0.6)' }, scroll: { flex: 1 }, middle: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { width: '100%', maxWidth: 400, borderRadius: 20, borderWidth: 3, backgroundColor: theme.colors.surface, alignItems: 'center', paddingHorizontal: 20, paddingVertical: 24, gap: 10 },
   icon: { width: 88, height: 88, borderRadius: 20 }, title: { color: theme.colors.primaryText, fontSize: 25, lineHeight: 35, fontWeight: '800', textAlign: 'center', marginTop: 4 },
   days: { color: theme.colors.ink, fontSize: 21, lineHeight: 30, fontWeight: '800' }, words: { color: theme.colors.ink, fontSize: 17, lineHeight: 26, textAlign: 'center' }, note: { color: theme.colors.muted, fontSize: 15, lineHeight: 22, textAlign: 'center' },
