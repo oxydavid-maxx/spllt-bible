@@ -8,14 +8,14 @@ import { fallToday, THANKS_COLOURS, tierOf, useThanks } from './thanks2026';
 
 /** On 我的帳戶, all of 2027: the thank-you with the member's own days, and 今天飄花. Nothing without 2026 points. */
 export function ThanksSection({ memberId, onFall }: { memberId: string | null | undefined; onFall?: () => void }) {
-  const today = taipeiDate(), thanks = useThanks(memberId), tier = tierOf(thanks.points, today), still = useReduceMotion();
+  const today = taipeiDate(), thanks = useThanks(memberId), tier = tierOf(thanks, today), still = useReduceMotion();
   if (!tier) return null;
   const colours = THANKS_COLOURS[tier], falling = thanks.fall === today;
   return <View style={[styles.card, { backgroundColor: colours.soft, borderColor: colours.line }]}>
     <View style={styles.row}><View style={styles.words}><Text accessibilityRole="header" style={styles.title}>謝謝你 2026 一起讀經</Text><Text style={styles.note}>{`你讀了 ${thanks.points} 天，這一年都有${tier === 'gold' ? '金邊' : '銀邊'}`}</Text></View></View>
     <View style={[styles.row, styles.next, { borderTopColor: colours.light }]}>
-      <View style={styles.words}><Text style={styles.title}>今天飄花</Text><Text style={styles.note}>{still ? '這支手機關了動畫' : falling ? '今天打開讀經頁就會飄' : '讀經頁飄當月的花瓣，飄一天'}</Text></View>
-      {still ? null : <Pressable accessibilityRole="button" accessibilityLabel={falling ? '再飄一次' : '飄一天'} onPress={() => { fallToday(today); onFall?.(); }} style={styles.button}><Text style={styles.buttonText}>{falling ? '再飄一次' : '飄一天'}</Text></Pressable>}
+      <View style={styles.words}><Text style={styles.title}>今天飄花</Text><Text style={styles.note}>{still ? '這支手機關了動畫' : falling ? '今天讀經頁整天都會飄' : '讀經頁飄當月的花瓣，飄一天'}</Text></View>
+      {still ? null : <Pressable accessibilityRole="button" accessibilityLabel={falling ? '停下來' : '飄一天'} onPress={() => { fallToday(falling ? null : today); if (!falling) onFall?.(); }} style={styles.button}><Text style={styles.buttonText}>{falling ? '停下來' : '飄一天'}</Text></Pressable>}
     </View>
   </View>;
 }

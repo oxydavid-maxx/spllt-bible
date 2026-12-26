@@ -16,7 +16,7 @@ export function AccountEntryButton() {
   // google:1234567, so it would have shown '1' - inventing an identity, which C9 forbids. The neutral
   // placeholder stays, and the account surface now reports a real error instead of spinning.
   const label = profile?.displayName.trim().slice(0, 1) || '人';
-  const tier = tierOf(useThanks(auth.status === 'signed-in' ? auth.session?.memberId : null).points, taipeiDate()), photo = Boolean(profile?.avatarUrl?.trim());
+  const tier = tierOf(useThanks(auth.status === 'signed-in' ? auth.session?.memberId : null), taipeiDate()), photo = Boolean(profile?.avatarUrl?.trim());
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="開啟帳戶" onPress={() => router.push('/account')} style={[styles.button, tier !== null && styles.ringed]}>
       <ThanksRing tier={tier} size={photo ? 34 : roomFor(34)}>{profile?.avatarUrl?.trim() ? <Image accessibilityLabel={`帳戶頭像：${profile.displayName}`} source={{ uri: profile.avatarUrl }} style={styles.image} /> : <Text style={styles.label}>{label}</Text>}</ThanksRing>

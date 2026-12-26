@@ -24,7 +24,7 @@ export function AccountSurface({ thanks, adminEntry, answerReminder, others, onO
   const auth = useAuthSnapshot();
   const session = auth.session;
   const profile = session && auth.profile?.memberId === session.memberId ? auth.profile : null;
-  const tier = tierOf(useThanks(session?.memberId).points, taipeiDate());
+  const tier = tierOf(useThanks(session?.memberId), taipeiDate());
   const runtime = getReminderRuntimeOwner();
   const reminders = useReminderRuntimeSnapshot();
   const [profileRetrying, setProfileRetrying] = useState(false);

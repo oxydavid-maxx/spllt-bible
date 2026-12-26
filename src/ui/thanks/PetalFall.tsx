@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { PETALS, PETAL_VEINS } from '../watercolor/fall';
 import { sceneOf } from '../watercolor/monthScene';
@@ -12,6 +12,8 @@ import { tierOf, useThanks } from './thanks2026';
 /** Over by then, like the month's own fall (WCAG 2.2.2). */
 export const PETAL_MS = 5_000;
 export const PETAL_COUNT = 16;
+/** All day long, in gusts: a few petals, then the page is still again. Something always moving would keep the phone drawing all day. */
+export const GUST_EVERY_MS = 20_000, GUST_COUNT = 5;
 const STEPS = 18, NEAR = [0.62, 0.8, 0.8, 1, 1, 1.3, 1.7];
 export interface Petal { size: number; wait: number; life: number; near: number; x: number[]; y: number[]; turn: string[]; tip: string[]; seen: number[] }
 /** One petal's whole way, worked out once: it lets go, gathers speed, swings and turns over, near ones larger and faster. */
@@ -27,21 +29,30 @@ export function petalWay(index: number, width: number, height: number, random: (
 }
 
 /** Petals in the colours of the picture the member has chosen, over whatever is on screen. `run`: each new number falls once; 0 is still. */
-export function PetalFall({ run }: { run: number }) {
+export function PetalFall({ run, count = PETAL_COUNT }: { run: number; count?: number }) {
   const still = useReduceMotion();
-  return run > 0 && !still ? <Falling key={run} /> : null;
+  return run > 0 && !still ? <Falling key={run} count={count} /> : null;
 }
-/** 讀經, on a day 今天飄花 was pressed: once each time the page comes to the front. */
+/** 讀經, on a day 今天飄花 was pressed: a whole fall as the page comes to the front, then a gust now and then for as long as it is there. */
 export function ReaderPetals({ memberId, focused }: { memberId: string | null | undefined; focused: boolean }) {
-  const today = taipeiDate(), thanks = useThanks(memberId), wanted = focused && thanks.fall === today && tierOf(thanks.points, today) !== null, [run, setRun] = useState(0);
-  useEffect(() => { if (wanted) setRun((now) => now + 1); }, [wanted]);
-  return wanted ? <PetalFall run={run} /> : null;
+  const today = taipeiDate(), thanks = useThanks(memberId), wanted = focused && thanks.fall === today && tierOf(thanks, today) !== null, [run, setRun] = useState(0);
+  useEffect(() => {
+    if (!wanted) return undefined;
+    setRun(1);
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const blow = () => { timer ??= setInterval(() => setRun((now) => now + 1), GUST_EVERY_MS); }, rest = () => { if (timer) clearInterval(timer); timer = null; };
+    blow();
+    // Nothing falls behind another app or a locked screen.
+    const app = AppState.addEventListener('change', (state) => { if (state === 'active') blow(); else rest(); });
+    return () => { rest(); app.remove(); };
+  }, [wanted]);
+  return wanted ? <PetalFall run={run} count={run === 1 ? PETAL_COUNT : GUST_COUNT} /> : null;
 }
-function Falling() {
+function Falling({ count }: { count: number }) {
   const { width, height } = useWindowDimensions(), look = useLook(), [over, setOver] = useState(false);
   const colours = sceneOf(colourMonth(look, STARTED_MONTH)).colours;
   // Worked out once: a phone turned on its side finishes the fall it began.
-  const petals = useMemo(() => Array.from({ length: PETAL_COUNT }, (_, index) => ({ way: petalWay(index, width, height), clock: new Animated.Value(0) })), []);
+  const petals = useMemo(() => Array.from({ length: count }, (_, index) => ({ way: petalWay(index, width, height), clock: new Animated.Value(0) })), []);
   useEffect(() => {
     const all = Animated.parallel(petals.map(({ way, clock }) => Animated.timing(clock, { toValue: 1, duration: way.life, delay: way.wait, easing: Easing.linear, useNativeDriver: true })));
     all.start(() => setOver(true));

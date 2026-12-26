@@ -4,9 +4,13 @@ import { MONTH_PALETTE, MONTH_PALETTES, STARTED_MONTH } from '../../src/ui/month
 
 it('follows the month until somebody chooses, and after anything unreadable', () => {
   for (const stored of [null, '', '{', '[]', '{"background":13}', '{"background":"photo","motion":"no"}', '{"background":2.5}', '{"night":"later"}']) expect(parseLook(stored)).toEqual(DEFAULT_LOOK);
-  expect(parseLook('{"background":2,"motion":false}')).toEqual({ background: 2, motion: false, night: 'auto' });
-  expect(parseLook('{"background":"plain"}')).toEqual({ background: 'plain', motion: true, night: 'auto' });
+  expect(parseLook('{"background":2,"motion":false}')).toEqual({ background: 2, motion: false, night: 'light' });
+  expect(parseLook('{"background":"plain"}')).toEqual({ background: 'plain', motion: true, night: 'light' });
   expect(MONTH_PALETTE).toBe(MONTH_PALETTES[STARTED_MONTH - 1]);
+});
+it('is white until somebody chooses; 晚上自動 written down before that was nobody\'s own choice (光佑 2026-12-26)', () => {
+  const of = (stored: object) => parseLook(JSON.stringify({ background: 2, motion: true, ...stored })).night;
+  expect([of({ night: 'auto' }), of({ night: 'auto', v: 2 }), of({ night: 'dark' }), of({ night: 'system' })]).toEqual(['light', 'auto', 'dark', 'system']);
 });
 it('gives the colours and the picture of one month: a chosen one all year, none on 素色, which keeps one colour', () => {
   const months = [1, 6, 12], of = (background: 'month' | 'plain' | number) => months.map((month) => [colourMonth({ ...DEFAULT_LOOK, background }, month), sceneMonth({ ...DEFAULT_LOOK, background }, month)]);
@@ -16,7 +20,7 @@ it('gives the colours and the picture of one month: a chosen one all year, none 
 });
 it('changes one thing at a time, and works where nothing can be stored', () => {
   setLook({ background: 5 }); setLook({ motion: false });
-  expect(getLook()).toEqual({ background: 5, motion: false, night: 'auto' });
+  expect(getLook()).toEqual({ background: 5, motion: false, night: 'light' });
   setLook(DEFAULT_LOOK);
 });
 it('晚上自動 is dark from 18:00 to 06:00 on the phone\'s clock; the other three do not look at it (光佑 2026-11-04)', () => {

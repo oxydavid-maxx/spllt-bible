@@ -23,7 +23,7 @@ export default function AccountScreen() {
   const { group, points2026 } = useOwnQuizFacts();
   const { fall, petals } = useFallHere(), memberId = useAuthSnapshot().session?.memberId;
   // The thank-you above says the same number.
-  const thanked = tierOf(useThanks(memberId).points, taipeiDate()) !== null;
+  const thanked = tierOf(useThanks(memberId), taipeiDate()) !== null;
   const subtitle = [group, side ? SIDE_NAME[side] : null].filter(Boolean).join('・') || null;
   // The app draws under the system bars (edge to edge) and this page has its own header and no tab bar, so all edges are kept.
   return <><Stack.Screen options={{ headerShown: false }} /><SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={styles.page}>
