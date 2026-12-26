@@ -43,7 +43,7 @@ describe('積分 第十七版 (光佑 2026-12-24)', () => {
     expect(few.dots).toHaveLength(3); expect(few.months.map((month) => month.label)).toEqual(['12/23', '12/24', '12/25']);
     expect(few.dots[0].x).toBeLessThan(150); expect(few.line.startsWith('40,')).toBe(true);
     // A year later: month names, no dots, nothing outside.
-    const year = climbLine([{ date: '2027-03-10', value: 5 }, { date: '2027-12-30', value: 900 }], '2027-12-31')!;
+    const year = climbLine([...Array.from({ length: 20 }, (_, at) => ({ date: `2027-03-${10 + at}`, value: 5 + at })), { date: '2027-12-30', value: 900 }], '2027-12-31')!;
     expect(year.dots).toEqual([]); expect(year.months[0].label).toBe('3/10'); expect(year.months.slice(1).every((month) => month.label.endsWith('/1'))).toBe(true); expect(year.months.length).toBeLessThanOrEqual(5);
     // Three days, then nothing until the 20th: no date over another. And just past a month: the first day is still named.
     const crowded = climbLine(['01', '02', '03'].map((day, at) => ({ date: `2027-01-${day}`, value: 5 + at })), '2027-01-20', 15)!.months;

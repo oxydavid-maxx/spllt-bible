@@ -81,7 +81,7 @@ export function climbLine(points: BoardNumbers['climb'], today: string, labelSiz
   const y = (value: number) => Math.round((height - CHART.bottom - value / top * (height - CHART.top - CHART.bottom)) * 10) / 10;
   const base = y(0), path = [`${left},${base}`, ...points.map((point) => `${x(point.date)},${y(point.value)}`), `${x(today)},${y(points.at(-1)!.value)}`];
   const months = Array.from({ length: Number(today.slice(5, 7)) }, (_, index) => `${today.slice(0, 4)}-${String(index + 1).padStart(2, '0')}-01`);
-  // A dot and a date for each day while there are few; then the first day and the months after it. At most four or so, none over
+  // A dot for each day up to two weeks of them (more look like beads), a date for each within a month; then the first day and the months after it. At most four or so, none over
   // another and none under 「今天」.
   const candidates = short ? points.map((point) => point.date) : [points[0].date, ...months.filter((date) => date > points[0].date)], every = Math.ceil(candidates.length / 4);
   const labels: Array<{ x: number; label: string }> = [];
@@ -91,7 +91,7 @@ export function climbLine(points: BoardNumbers['climb'], today: string, labelSiz
     if (index % every !== 0 || from < free || from + wide > last) return;
     labels.push({ x: at, label }); free = from + wide + 8;
   });
-  return { line: path.join(' '), area: `${path.join(' ')} ${x(today)},${base}`, dots: short ? points.map((point) => ({ x: x(point.date), y: y(point.value) })) : [], end: { x: x(today), y: y(points.at(-1)!.value) },
+  return { line: path.join(' '), area: `${path.join(' ')} ${x(today)},${base}`, dots: points.length <= 14 ? points.map((point) => ({ x: x(point.date), y: y(point.value) })) : [], end: { x: x(today), y: y(points.at(-1)!.value) },
     ticks: [0, top / 2, top].map((value) => ({ y: y(value), label: shortNumber(value) })), months: labels };
 }
 export function monthBars(months: BoardNumbers['months']) {
