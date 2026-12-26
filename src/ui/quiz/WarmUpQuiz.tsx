@@ -18,7 +18,7 @@ export function WarmUpPage({ onClose }: { onClose: () => void }) {
       <Pressable accessibilityRole="button" accessibilityLabel="關閉" hitSlop={8} onPress={onClose} style={styles.close}><MaterialCommunityIcons name="close" size={24} color={theme.colors.ink} /></Pressable>
       <Text accessibilityRole="header" style={styles.title}>先玩幾題</Text><View style={styles.close} />
     </View>
-    <Text style={styles.note}>好玩的，不算分。1 月 1 日開始，每天的題目在這裡。</Text>
+    <Text style={styles.note}>{'好玩的，不算分。\n1 月 1 日開始，每天的題目在這裡。'}</Text>
     <ScrollView contentContainerStyle={styles.content}>
       {question ? <>
         <Text style={styles.count}>{`第 ${at + 1} 題，共 ${WARM_UP.length} 題`}</Text>

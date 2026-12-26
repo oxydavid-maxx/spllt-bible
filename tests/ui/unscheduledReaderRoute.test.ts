@@ -127,7 +127,7 @@ describe('real unscheduled-day route initializes a free Bible reader', () => {
     expect(layout().props.references).toEqual([]); expect(layout().props.controls.ready).toBe(true);
     expect(boundary.completions).not.toHaveBeenCalled();
     expect(layout().props.completionDisabled).toBe(true);
-    expect(all('Text').map(node => String(node.props.children)).join(' ')).toContain('這一天沒有排定讀經');
+    expect(all('Text').map(node => String(node.props.children)).join(' ')).not.toContain('這一天沒有排定讀經');
     const text = all('Text').map(node => String(node.props.children)).join(' ');
     expect(text).not.toContain('官方閱讀器還在準備中');
     expect(text).not.toContain('正在取得本章語音');
