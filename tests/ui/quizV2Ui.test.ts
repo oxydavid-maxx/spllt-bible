@@ -34,12 +34,10 @@ describe('我的小組：只顯示，只在我的帳戶改', () => {
 });
 
 describe('朗讀聽完就算讀完：接線', () => {
-  it('只在 Android 開，原因寫在同一處；開關和判定共用一個常數', () => {
-    const stores = source('src/ui/listenCompletionStores.ts');
-    expect(stores).toContain("export const LISTEN_COMPLETION_AVAILABLE = Platform.OS === 'android';");
-    expect(stores).toMatch(/Android only in this version: background playback and its progress events have not been verified on iOS/);
-    expect(source('src/ui/ListenCompletionSetting.tsx')).toContain('if (!LISTEN_COMPLETION_AVAILABLE || !memberId || !snapshot.ready) return null;');
-    expect(source('src/ui/useListenCompletion.ts')).toContain('const on = LISTEN_COMPLETION_AVAILABLE && memberId !== null && preference.ready && preference.preferences.enabled;');
+  it('Android 和 iPhone 一樣：開關和判定都不看平台 (光佑 2026-12-26「改成一樣的功能」)', () => {
+    for (const path of ['src/ui/listenCompletionStores.ts', 'src/ui/ListenCompletionSetting.tsx', 'src/ui/useListenCompletion.ts', 'src/services/listenedChapters.ts']) {
+      expect(source(path)).not.toMatch(/Platform\.|LISTEN_COMPLETION_AVAILABLE/);
+    }
   });
 
   it('開關的字；預設開 (沿用接續讀經那個開關的存法，另一個 key)', async () => {

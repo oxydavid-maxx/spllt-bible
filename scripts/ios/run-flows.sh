@@ -77,7 +77,23 @@ run_flow() {
 # The fixture member is on the testers' list only while the 答題 flows run, so every other flow sees the app as
 # members have it today (three tabs, 全教會一起讀經).
 quiz_tester() { curl -s -m 20 -X POST -H 'content-type: application/json' -d "{\"tester\":$1,\"replay\":${3:-false}}" http://127.0.0.1:8787/api/fixture/quiz >> "$OUT/maestro/fixture-quiz.txt" 2>&1; echo " <- tester=$1 before/after $2" >> "$OUT/maestro/fixture-quiz.txt"; }
-for flow in .maestro/ios/*.yaml; do
+# 朗讀聽完就算讀完 on iPhone (workflow input listen_proof): the whole day plays with the app in the background, and the
+# flow after it finds the day completed. The completion request must have been sent while the app was still away.
+FLOWS=(.maestro/ios/*.yaml)
+if [ "${LISTEN_PROOF:-}" = true ]; then
+  run_flow .maestro/ios/20-audio-start.yaml
+  xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null
+  AWAY=$(wc -l < "$OUT/requests.log")
+  for i in $(seq 1 75); do sleep 20; tail -n +$((AWAY + 1)) "$OUT/requests.log" | grep -E '(POST|PUT|PATCH) .*completions' > "$OUT/maestro/22-while-away.txt" && break; done
+  echo "waited $((i * 20)) s in the background" >> "$OUT/maestro/22-while-away.txt"
+  xcrun simctl io "$UDID" screenshot "$OUT/maestro/22-away.png" > /dev/null 2>&1
+  grep -q completions "$OUT/maestro/22-while-away.txt" && record 22-completed-while-away PASS || record 22-completed-while-away FAIL
+  xcrun simctl launch "$UDID" org.qingmu.youth > /dev/null; sleep 5
+  xcrun simctl io "$UDID" screenshot "$OUT/maestro/22-back.png" > /dev/null 2>&1
+  run_flow .maestro/ios-listen/22-listened-day.yaml
+  FLOWS=()
+fi
+for flow in ${FLOWS[@]+"${FLOWS[@]}"}; do  # bash 3.2 on the runner: an empty list is "unset" to set -u
   # Where this flow's requests start in the log, for checks that read only what the flow caused.
   FROM=$(wc -l < "$OUT/requests.log")
   case "$(basename "$flow" .yaml)" in 44-quiz) quiz_tester true 44-quiz ;; 44-reading-only) quiz_tester true 44-reading-only true ;; esac

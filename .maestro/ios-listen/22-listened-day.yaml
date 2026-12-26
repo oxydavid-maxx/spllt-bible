@@ -1,0 +1,6 @@
+# 22-listened-day — nobody pressed 完成: the day was played to its end in the background (run-flows.sh, listen_proof).
+appId: org.qingmu.youth
+---
+- extendedWaitUntil:
+    visible: "今日讀經已完成.*"
+    timeout: 20000

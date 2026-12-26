@@ -14,7 +14,6 @@ vi.mock('../../src/ui/accountSurfaceComponent', () => ({ AccountSurface: 'Accoun
 vi.mock('../../src/ui/admin/AdminSection', () => ({ AdminSection: 'AdminSection' }));
 // The route also hands in 「朗讀聽完就算讀完」 and 「我的小組」 (光佑 2026-12-13); each has its own storage and requests.
 vi.mock('../../src/ui/ListenCompletionSetting', () => ({ ListenCompletionSetting: 'ListenCompletionSetting' }));
-vi.mock('../../src/ui/listenCompletionStores', () => ({ LISTEN_COMPLETION_AVAILABLE: true }));
 vi.mock('../../src/ui/quiz/AnswerReminderSetting', () => ({ AnswerReminderSetting: 'AnswerReminderSetting' }));
 vi.mock('../../src/ui/SettingRows', () => ({ SettingGroup: 'SettingGroup', SettingRow: 'SettingRow' }));
 vi.mock('../../src/ui/PageHeader', () => ({ PageHeader: 'PageHeader' }));

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import type { NarrationStatus } from './ChapterAudioControls';
-import { LISTEN_COMPLETION_AVAILABLE, listenCompletionPreferences, listenedChapters } from './listenCompletionStores';
+import { listenCompletionPreferences, listenedChapters } from './listenCompletionStores';
 
 /**
  * 朗讀聽完就算讀完 on the reader (光佑 2026-12-13): every reference of the plan day being read was listened to from
@@ -27,11 +27,11 @@ export function useListenCompletion(input: {
   const read = useCallback(() => listenCompletionPreferences.getSnapshot(memberId), [memberId]);
   const preference = useSyncExternalStore(listenCompletionPreferences.subscribe, read, read);
   useEffect(() => {
-    if (!LISTEN_COMPLETION_AVAILABLE || !memberId) return;
+    if (!memberId) return;
     void listenCompletionPreferences.load(memberId);
     void listenedChapters.load(memberId);
   }, [memberId]);
-  const on = LISTEN_COMPLETION_AVAILABLE && memberId !== null && preference.ready && preference.preferences.enabled;
+  const on = memberId !== null && preference.ready && preference.preferences.enabled;
   const latest = useRef({ ...input, on });
   latest.current = { ...input, on };
   const onNarrationStatus = useCallback((reference: string, status: NarrationStatus) => {

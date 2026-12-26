@@ -67,7 +67,7 @@
 | 朗讀速度 | 0.75、1、1.25、1.5 倍，立即套用 | 更多閱讀工具 | Android、iOS | [narration.md](narration.md) |
 | 接續讀經 | 念完一章自動接當天下一段，最後一段念完就停 | 更多閱讀工具 (⋯) | Android、iOS | [narration.md](narration.md) |
 | 背景與鎖定畫面播放 | 離開讀經頁、關螢幕都繼續念，鎖定畫面可以控制 | 播放後自動 | Android、iOS | [narration.md](narration.md) |
-| 朗讀聽完算讀完 | 從頭聽完當天每一章的朗讀，就自動完成那天的讀經 (跟自己按一樣)；帳戶頁有開關，預設開 | 讀經頁朗讀；帳戶頁「朗讀聽完就算讀完」 | Android (iOS 這一版沒有) | [narration.md](narration.md) |
+| 朗讀聽完算讀完 | 從頭聽完當天每一章的朗讀，就自動完成那天的讀經 (跟自己按一樣)；帳戶頁有開關，預設開 | 讀經頁朗讀；帳戶頁「朗讀聽完就算讀完」 | Android、iOS | [narration.md](narration.md) |
 | 朗讀跟著走 | 畫面跟著念到的經節走並反白；手指滑開就停，按「回到朗讀處」再跟上 | 朗讀時的讀經頁 | Android、iOS | [narration.md](narration.md) |
 | 靈修朗讀 | Azure 男聲/女聲逐段朗讀、共用速度；單段失敗退回手機語音，念到的段落反白 | 靈修分頁 ▶ | Android、iOS | [reader.md](reader.md) |
 

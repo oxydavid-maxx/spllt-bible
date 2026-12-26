@@ -3,7 +3,7 @@ import { Text } from 'react-native';
 import { SettingSwitch } from './SettingRows';
 import { useAuthSnapshot } from '../services/authSession';
 import { theme } from './Theme';
-import { LISTEN_COMPLETION_AVAILABLE, listenCompletionPreferences } from './listenCompletionStores';
+import { listenCompletionPreferences } from './listenCompletionStores';
 
 export const LISTEN_COMPLETION_TITLE = '朗讀聽完就算讀完';
 export const LISTEN_COMPLETION_DETAIL = '從頭聽完今天每一章';
@@ -17,8 +17,8 @@ export function ListenCompletionSetting() {
   const memberId = auth.status === 'signed-in' ? auth.session?.memberId ?? null : null;
   const read = useCallback(() => listenCompletionPreferences.getSnapshot(memberId), [memberId]);
   const snapshot = useSyncExternalStore(listenCompletionPreferences.subscribe, read, read);
-  useEffect(() => { if (LISTEN_COMPLETION_AVAILABLE && memberId) void listenCompletionPreferences.load(memberId); }, [memberId]);
-  if (!LISTEN_COMPLETION_AVAILABLE || !memberId || !snapshot.ready) return null;
+  useEffect(() => { if (memberId) void listenCompletionPreferences.load(memberId); }, [memberId]);
+  if (!memberId || !snapshot.ready) return null;
   const enabled = snapshot.preferences.enabled;
   const change = (next: boolean) => { void listenCompletionPreferences.update(memberId, next); };
   return <>

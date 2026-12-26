@@ -3,7 +3,6 @@ import { router, Stack } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AccountSurface } from '../src/ui/accountSurfaceComponent';
 import { AdminSection } from '../src/ui/admin/AdminSection';
-import { LISTEN_COMPLETION_AVAILABLE } from '../src/ui/listenCompletionStores';
 import { ListenCompletionSetting } from '../src/ui/ListenCompletionSetting';
 import { PageHeader } from '../src/ui/PageHeader';
 import { SettingGroup, SettingRow } from '../src/ui/SettingRows';

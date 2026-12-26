@@ -11,6 +11,10 @@ on:
         description: 'Synthetic Google wiring proof with production config composition (no account input)'
         type: boolean
         default: false
+      listen_proof:
+        description: 'Only: play the whole day in the background; the day must complete by itself (about 50 minutes)'
+        type: boolean
+        default: false
 concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
@@ -69,6 +73,7 @@ jobs:
       - name: flows and runtime budgets
         env:
           REQUIRES_KEY_PATTERN: '^(1[0-9]-reader|2[0-9]-audio)'
+          LISTEN_PROOF: ${{ inputs.listen_proof }}
         run: bash scripts/ios/run-flows.sh
       - name: summary
         if: always()
