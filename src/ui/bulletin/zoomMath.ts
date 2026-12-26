@@ -27,3 +27,14 @@ export function fitSize(view: { width: number; height: number }, page: { width: 
   const ratio = Math.min(view.width / page.width, view.height / page.height);
   return { width: page.width * ratio, height: page.height * ratio };
 }
+
+export interface Tap { x: number; y: number; at: number }
+/** Two taps on nearly the same spot within a third of a second. */
+export const isDoubleTap = (before: Tap | null, now: Tap): boolean => before !== null && now.at - before.at <= 330 && distance(before, now) <= 40;
+
+const TAP_SCALE = 2.5;
+/** A double tap at `at` (inside the view) brings that spot to the middle at 2.5×; on a zoomed page it goes back to normal. */
+export function tapZoom(scale: number, at: Point, view: { width: number; height: number }): { scale: number; offset: Point } {
+  if (scale > 1) return { scale: 1, offset: { x: 0, y: 0 } };
+  return { scale: TAP_SCALE, offset: { x: (view.width / 2 - at.x) * TAP_SCALE, y: (view.height / 2 - at.y) * TAP_SCALE } };
+}

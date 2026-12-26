@@ -2,12 +2,18 @@ import { useMemo, useRef, useState } from 'react';
 import { Animated, Image, PanResponder, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type ImageSourcePropType } from 'react-native';
 import { theme } from '../Theme';
 import { PAGE_FAILED, PAGE_LOADING, PageStatus, usePageLoad } from './BulletinPageStatus';
-import { clampOffset, distance, fitSize, pinchScale, type Point } from './zoomMath';
+import { clampOffset, distance, fitSize, isDoubleTap, pinchScale, tapZoom, type Point, type Tap } from './zoomMath';
 
 /**
  * One 週刊 page in the viewer: two fingers zoom (up to 4×), one finger moves a zoomed page. At normal size a
  * one-finger swipe is left to the pager, so pages still turn. Built on React Native's own touch responder:
  * reanimated is deliberately not linked in this app (docs/design/lean-reader-sheets.md).
+ *
+ * The page takes the gesture at its first finger (2026-12-26). React Native's Modal answers yes to every touch nobody
+ * inside wanted, and once it holds the gesture nothing inside it is asked again. Android always reports the fingers of a
+ * pinch one after the other, so a page that waited for the second one never zoomed. The pager still turns pages: with
+ * one finger at normal size the native scroller is not blocked, and it takes the finger over when it moves sideways.
+ * Two quick taps zoom in and out (光佑 2026-12-26).
  *
  * The original is downloaded here, not in the list (2026-10-20). Until it is in, the page shows the phone copy the list
  * already has (`preview`), or the grey 週刊載入中… box when there is none yet; the label says 載入中 until the original
@@ -25,7 +31,7 @@ export function ZoomablePage({ source, preview, page, view, label, onZoomChange 
   const scale = useRef(new Animated.Value(1)).current;
   const offsetX = useRef(new Animated.Value(0)).current;
   const offsetY = useRef(new Animated.Value(0)).current;
-  const state = useRef({ scale: 1, offset: { x: 0, y: 0 } as Point, pinching: false, startScale: 1, startDistance: 0, startTouch: { x: 0, y: 0 } as Point, startOffset: { x: 0, y: 0 } as Point });
+  const state = useRef({ scale: 1, offset: { x: 0, y: 0 } as Point, pinching: false, startScale: 1, startDistance: 0, startTouch: { x: 0, y: 0 } as Point, startOffset: { x: 0, y: 0 } as Point, tap: null as Tap | null, pinched: false });
   const zoomChange = useRef(onZoomChange);
   zoomChange.current = onZoomChange;
   const original = usePageLoad();
@@ -42,17 +48,26 @@ export function ZoomablePage({ source, preview, page, view, label, onZoomChange 
       now.pinching = touches.length >= 2;
       if (now.pinching) {
         now.startDistance = distance({ x: touches[0].pageX, y: touches[0].pageY }, { x: touches[1].pageX, y: touches[1].pageY });
-        now.startScale = now.scale;
+        now.startScale = now.scale; now.pinched = true;
         zoomChange.current(true);
       } else if (touches.length === 1) {
         now.startTouch = { x: touches[0].pageX, y: touches[0].pageY };
       }
       now.startOffset = now.offset;
     };
+    const settle = () => {
+      // Nearly back to normal size snaps to it, so the page lines up again for the pager.
+      if (now.scale < 1.05) apply(1, { x: 0, y: 0 });
+      now.pinching = false;
+      zoomChange.current(now.scale > 1);
+    };
     return PanResponder.create({
-      onStartShouldSetPanResponder: (event) => event.nativeEvent.touches.length >= 2,
-      onMoveShouldSetPanResponder: (event) => event.nativeEvent.touches.length >= 2 || now.scale > 1,
-      onPanResponderGrant: begin,
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onShouldBlockNativeResponder: () => now.scale > 1,
+      onPanResponderGrant: (event) => { now.pinched = false; begin(event); },
+      // The second finger, or a finger lifted from a pinch: what is left on the page starts from where it is.
+      onPanResponderStart: (event) => { if (event.nativeEvent.touches.length >= 2 && !now.pinching) begin(event); },
       onPanResponderMove: (event) => {
         const touches = event.nativeEvent.touches;
         if (touches.length >= 2) {
@@ -63,13 +78,19 @@ export function ZoomablePage({ source, preview, page, view, label, onZoomChange 
           apply(now.scale, { x: now.startOffset.x + touches[0].pageX - now.startTouch.x, y: now.startOffset.y + touches[0].pageY - now.startTouch.y });
         }
       },
-      onPanResponderRelease: () => {
-        // Nearly back to normal size snaps to it, so the page lines up again for the pager.
-        if (now.scale < 1.05) apply(1, { x: 0, y: 0 });
-        now.pinching = false;
-        zoomChange.current(now.scale > 1);
+      onPanResponderRelease: (event, gesture) => {
+        const { pageX, pageY, locationX, locationY } = event.nativeEvent, moved = Math.hypot(gesture.dx, gesture.dy);
+        const tap = now.pinched || moved > 10 ? null : { x: pageX, y: pageY, at: Date.now() };
+        if (tap && isDoubleTap(now.tap, tap)) {
+          now.tap = null;
+          const to = tapZoom(now.scale, { x: locationX, y: locationY }, view);
+          apply(to.scale, to.offset);
+        } else now.tap = tap;
+        settle();
       },
-      onPanResponderTerminationRequest: () => now.scale <= 1,
+      // The pager took the finger, or the phone did.
+      onPanResponderTerminate: () => { now.tap = null; settle(); },
+      onPanResponderTerminationRequest: () => now.scale <= 1 && !now.pinching,
     });
   }, [view.width, view.height, fitted.width, fitted.height, scale, offsetX, offsetY]);
 

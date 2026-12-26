@@ -142,7 +142,7 @@ describe('the 週刊 board and viewer', () => {
     for (const page of images()) expect(androidForwardedHeaders(page.props.source)).toEqual({ authorization: 'Bearer tok' });
     await loadAll();
     await act(async () => { byLabel('10/18 (日) 週刊第 2 頁，點了放大').props.onPress(); });
-    expect(texts()).toEqual(expect.arrayContaining(['10/18 週刊 2 / 3', '兩指放大縮小・左右滑換頁']));
+    expect(texts()).toEqual(expect.arrayContaining(['10/18 週刊 2 / 3', '兩指或點兩下放大・左右滑換頁']));
     const viewer = modal().findAll((node) => String(node.type) === 'Image');
     expect(viewer).toHaveLength(6);
     for (const page of viewer) expect(androidForwardedHeaders(page.props.source)).toEqual({ authorization: 'Bearer tok' });

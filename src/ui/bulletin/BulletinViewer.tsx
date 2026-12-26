@@ -74,7 +74,7 @@ export function BulletinViewer({ week, startIndex, sourceFor, previewFor, onClos
             <Text style={styles.closeText}>×</Text>
           </Pressable>
         </View>
-        {hint ? <View pointerEvents="none" style={[styles.hint, { bottom: insets.bottom + 20 }]}><Text style={styles.hintText}>兩指放大縮小・左右滑換頁</Text></View> : null}
+        {hint ? <View pointerEvents="none" style={[styles.hint, { bottom: insets.bottom + 20 }]}><Text style={styles.hintText}>兩指或點兩下放大・左右滑換頁</Text></View> : null}
       </View>
     </View>
   </PanelModal>;
