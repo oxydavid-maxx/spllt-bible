@@ -40,7 +40,7 @@ export function ThanksHost({ client, memberId }: { client: Pick<QuizClient, 'get
     <Text accessibilityRole="header" style={styles.title}>{'謝謝你 2026\n一起讀經'}</Text>
     <Text style={styles.days}>{`你讀了 ${thanks.points} 天`}</Text>
     <Text style={styles.words}>{`2027 這一整年，\n你的名字有一圈${name}。`}</Text>
-    <Text style={styles.note}>點右上角你的名字，隨時看得到。</Text>
+    <Text style={styles.note}>在「積分」的右上角，隨時看得到。</Text>
     <Pressable accessibilityRole="button" accessibilityLabel="開始讀經" onPress={welcomed} style={styles.button}><Text style={styles.buttonText}>開始讀經</Text></Pressable>
   </View></ScrollView></View>;
 }
