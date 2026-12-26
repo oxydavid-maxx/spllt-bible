@@ -1,10 +1,22 @@
-# .maestro/ios/44-gifts.yaml — 謝謝你 2026 (ThanksCard): join, change, and the choice is still there after a restart.
+# .maestro/ios/44-gifts.yaml — 謝謝你 2026 on iPhone: the thank-you, the two gifts, and 今天飄花; the choice is still there after a restart.
 appId: org.qingmu.youth
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: "積分"
+    visible: "更多閱讀工具"
     timeout: 120000
+- extendedWaitUntil:
+    visible: "對，是我的名字"
+    timeout: 60000
+- tapOn: "對，是我的名字"
+- extendedWaitUntil:
+    visible: "開始讀經"
+    timeout: 60000
+- takeScreenshot: 44-gifts-0
+- tapOn: "開始讀經"
+- extendedWaitUntil:
+    notVisible: "開始讀經"
+    timeout: 15000
 - tapOn: "積分"
 - extendedWaitUntil:
     visible: "一起看電影，加入"
@@ -20,13 +32,24 @@ appId: org.qingmu.youth
     timeout: 20000
 - assertVisible: "一起看電影，改選"
 - takeScreenshot: 44-gifts-2
+- tapOn: "開啟帳戶"
+- extendedWaitUntil:
+    visible: "飄一天"
+    timeout: 30000
+- tapOn: "飄一天"
+- extendedWaitUntil:
+    visible: "停下來"
+    timeout: 10000
+- takeScreenshot: 44-gifts-3
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: "積分"
+    visible: "更多閱讀工具"
     timeout: 90000
+- takeScreenshot: 44-gifts-4
+- assertNotVisible: "開始讀經"
 - tapOn: "積分"
 - extendedWaitUntil:
     visible: "精美小禮物，已加入"
     timeout: 60000
-- takeScreenshot: 44-gifts-3
+- takeScreenshot: 44-gifts-5
