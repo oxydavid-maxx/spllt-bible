@@ -634,7 +634,7 @@ describe('fullscreen reader layout and chrome', () => {
     expect(button('跟著月份').props.accessibilityState).toEqual({ checked: true });
     expect(all('Pressable').filter(node => node.props.accessibilityRole === 'radio')).toHaveLength(23);
     act(() => { button('梅花').props.onPress(); });
-    expect(getLook()).toEqual({ background: 2, motion: true, night: 'auto' });
+    expect(getLook()).toEqual({ background: 2, motion: true, night: 'light' });
     expect(button('梅花').props.accessibilityState).toEqual({ checked: true });
     act(() => { button('動畫').props.onPress(); });
     expect(getLook().motion).toBe(false);

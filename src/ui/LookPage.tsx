@@ -13,8 +13,8 @@ export const lookName = ({ background }: Look): string => background === 'month'
 const CHOICES: readonly LookBackground[] = ['month', 'plain', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 const NIGHTS: ReadonlyArray<readonly [LookNight, name: string, words: string]> = [
-  ['auto', '晚上自動', '晚上 6 點到早上 6 點深色，其他時間白底'], ['system', '跟手機', '手機設成深色，這裡就跟著深色'],
-  ['dark', '一直深色', '一直是深色'], ['light', '一直白底', '一直是白底'],
+  ['light', '一直白底', '白天晚上都是白底'], ['auto', '晚上自動', '晚上 6 點到早上 6 點深色，其他時間白底'],
+  ['system', '跟手機', '手機設成深色，這裡就跟著深色'], ['dark', '一直深色', '一直是深色'],
 ];
 
 export function LookPage({ onBack, onClose }: { onBack: () => void; onClose: () => void }) {

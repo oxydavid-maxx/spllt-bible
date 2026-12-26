@@ -14,7 +14,9 @@ const SIZE: Record<Mote, number> = { petal: 15, leaf: 19, maple: 21, fan: 19, st
 const svg = (body: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">${body}</svg>`)}")`;
 const across = (from: string, to: string) => `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs>`;
 const glow = (middle: string, colour: string) => svg(`<defs><radialGradient id="g"><stop offset="0" stop-color="${middle}"/><stop offset=".16" stop-color="${colour}"/><stop offset=".4" stop-color="${colour}" stop-opacity=".4"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></radialGradient></defs><circle cx="20" cy="20" r="20" fill="url(#g)"/>`);
-const PETALS = ['M20 37C11 34 4 25 5 15C6 7 14 3 19 6Q20 7 21 6C27 3 35 8 35 16C35 26 28 34 20 37Z', 'M20 37C13 35 7 27 7 18C7 9 13 4 20 4C28 4 34 10 33 19C32 28 27 35 20 37Z'];
+/** The line down a petal's middle and one each side. */
+export const PETAL_VEINS = 'M20 35Q19 24 20 13M20 34Q14 25 12 17M20 34Q26 25 28 17';
+export const PETALS = ['M20 37C11 34 4 25 5 15C6 7 14 3 19 6Q20 7 21 6C27 3 35 8 35 16C35 26 28 34 20 37Z', 'M20 37C13 35 7 27 7 18C7 9 13 4 20 4C28 4 34 10 33 19C32 28 27 35 20 37Z'];
 const LEAVES: Record<'leaf' | 'maple' | 'fan', [outline: string, veins: string]> = {
   leaf: ['M20 38C10 30 9 14 20 2C31 14 30 30 20 38Z', 'M20 38L20 5M20 26L14 19M20 26L26 19M20 17L16 12M20 17L24 12'],
   maple: ['M20 38L20.6 29C25 31 28 31 31 30L29.5 26.5L37 21L34.5 19.5L36 13L30.5 14L29 11L24.5 16.5L26 7L23 8.5L20 2L17 8.5L14 7L15.5 16.5L11 11L9.5 14L4 13L5.5 19.5L3 21L10.5 26.5L9 30C12 31 15 31 19.4 29Z', 'M20 30L20 9M20 28L8 20M20 28L32 20M20 28L12 14M20 28L28 14'],
@@ -22,7 +24,7 @@ const LEAVES: Record<'leaf' | 'maple' | 'fan', [outline: string, veins: string]>
 };
 /** One small picture for each colour. */
 export function motePictures(mote: Mote, colours: readonly [string, string]): string[] {
-  if (mote === 'petal') return PETALS.map((d, i) => svg(`${across(colours[1 - i], colours[i])}<path d="${d}" fill="url(#g)"/><path d="M20 35Q19 24 20 13M20 34Q14 25 12 17M20 34Q26 25 28 17" stroke="#fff" stroke-width=".8" fill="none" opacity=".5"/>`));
+  if (mote === 'petal') return PETALS.map((d, i) => svg(`${across(colours[1 - i], colours[i])}<path d="${d}" fill="url(#g)"/><path d="${PETAL_VEINS}" stroke="#fff" stroke-width=".8" fill="none" opacity=".5"/>`));
   if (mote === 'leaf' || mote === 'maple' || mote === 'fan') return [0, 1].map((i) => svg(`${across(colours[i], colours[1 - i])}<path d="${LEAVES[mote][0]}" fill="url(#g)"/><path d="${LEAVES[mote][1]}" stroke="#fff" stroke-width=".8" fill="none" opacity=".45"/>`));
   if (mote === 'star') return colours.map((colour) => glow('#fff8dc', colour));
   if (mote === 'glint') return colours.map((colour) => glow('#ffffff', colour));

@@ -33,6 +33,7 @@ import { RewardPicker } from '../../src/ui/gamification/RewardPicker';
 import { useCongregation } from '../../src/ui/congregation/congregationStore';
 import { CongregationLineView } from '../../src/ui/congregation/CongregationLine';
 import { theme } from '../../src/ui/Theme';
+import { tierOf, useThanks } from '../../src/ui/thanks/thanks2026';
 import { createApiClient } from '../../src/services/apiClient';
 import { readReadingDays } from '../../src/services/readingDaysRead';
 import { readViewerCapabilities } from '../../src/services/viewerCapabilities';
@@ -104,7 +105,7 @@ function MyPoints({ onLists }: { onLists: () => void }) {
   // Covered in the app switcher, as the full page is.
   const [front, setFront] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
   useEffect(() => { const listener = AppState.addEventListener('change', (state) => setFront(state === 'active')); return () => listener.remove(); }, []);
-  return <View style={styles.wide} accessibilityElementsHidden={!front} importantForAccessibility={front ? 'auto' : 'no-hide-descendants'}><PointsBoard client={useQuizClient()} today={today} active={focused} checked={quiz.checked} gifts={gifts} onExport={card.open}
+  return <View style={styles.wide} accessibilityElementsHidden={!front} importantForAccessibility={front ? 'auto' : 'no-hide-descendants'}><PointsBoard client={useQuizClient()} today={today} active={focused} checked={quiz.checked} gifts={gifts} tier={tierOf(useThanks(session?.memberId), today)} onExport={card.open}
     onOpenDay={(date) => { setSelectedReadingDate(date); router.navigate('/reader'); }} />
     {card.sheet}
     <QuizGroupAsk quiz={quiz} />

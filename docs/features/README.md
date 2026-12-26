@@ -43,7 +43,7 @@
 | 當日章節 | 一排標籤對應當天每段經文，點哪段讀哪段 | 讀經頁日期列下方 | Android、iOS | [reading-plan.md](reading-plan.md) |
 | 自由閱讀 | 換到計畫以外的書卷和章 | 讀經頁「選擇其他章節」 | Android、iOS | [reader.md](reader.md) |
 | 譯本選擇 | 5 個譯本，中文和英文分組，每個帳號各記一份 | 更多閱讀工具 → 選擇譯本 | Android、iOS | [reader.md](reader.md) |
-| 外觀、夜間模式 | 經文後面的畫：跟著月份、固定一張、或素色；打開時的動畫可以關；晚上自動變深色，可改 | 更多閱讀工具 → 外觀 | Android、iOS | [reader.md](reader.md) |
+| 外觀、夜間模式 | 經文後面的畫：跟著月份、固定一張、或素色；打開時的動畫可以關；夜間模式自己選，預設白底 | 更多閱讀工具 → 外觀 | Android、iOS | [reader.md](reader.md) |
 | 字體設定 | 字級、字型、行距 | 更多閱讀工具 → 調整字體 | Android、iOS | [reader.md](reader.md) |
 | 經節複製 | 選經文後複製到剪貼簿 | 在經文上選取 | Android、iOS | [reader.md](reader.md) |
 | 沉浸模式 | 往下捲收起工具列，專心讀經；往上捲一段、捲到章首或章尾、按返回鍵、點收合的細條會叫回來 | 讀經頁捲動經文 | Android、iOS | [reader.md](reader.md) |

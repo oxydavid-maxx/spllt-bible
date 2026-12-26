@@ -11,6 +11,7 @@ import { BranchArt, ForestArt, TreeArt } from '../watercolor/Watercolor';
 import { boardCells, boardNumbers, fruitSizes, shiftBoardMonth, shortNumber, type BoardWho } from './pointsBoardModel';
 import { ClimbChart, MonthChart } from './ScoreCharts';
 import { ThanksCard, type GiftClient } from './ThanksCard';
+import { THANKS_COLOURS, type ThanksTier } from '../thanks/thanks2026';
 
 /**
  * 積分 (光佑 2026-12-24, 第十七版): 我, my small group and 全教會 in one shape. One number, 累積 or 每月, the month's squares,
@@ -27,13 +28,15 @@ export interface PointsBoardProps {
   onExport: () => void;
   /** 我, until 2027-02-01: the thank-you for 2026 (ThanksCard). */
   gifts?: { client: GiftClient; memberId: string } | null;
+  /** 我, all of 2027: a gold or silver edge on one's own score (thanks2026). */
+  tier?: ThanksTier | null;
 }
 interface Kept { client: PointsBoardProps['client']; months: Record<string, QuizPointsMonth> }
 const NOTHING: Record<string, QuizPointsMonth> = {};
 // The last numbers this member saw, kept while the app runs: the page opens with them and then reads again.
 let remembered: Kept = { client: null, months: {} };
 
-export function PointsBoard({ client, today, active, checked = 0, onOpenDay, onExport, gifts = null }: PointsBoardProps) {
+export function PointsBoard({ client, today, active, checked = 0, onOpenDay, onExport, gifts = null, tier = null }: PointsBoardProps) {
   const [who, setWho] = useState<BoardWho>('me');
   const [byMonth, setByMonth] = useState(false);
   const thisMonth = today.slice(0, 7);
@@ -62,7 +65,7 @@ export function PointsBoard({ client, today, active, checked = 0, onOpenDay, onE
   return <ScrollView style={styles.scroll} contentContainerStyle={styles.page}>
     <Segments label="看誰的" items={tabs} value={shown} onChange={setWho} />
     {shown === 'me' && gifts ? <ThanksCard key={gifts.memberId} client={gifts.client} memberId={gifts.memberId} today={today} points={latest.points2026} active={active} /> : null}
-    <Score view={latest} who={shown} byMonth={byMonth} onChange={setByMonth} />
+    <Score view={latest} who={shown} tier={shown === 'me' ? tier : null} byMonth={byMonth} onChange={setByMonth} />
     <Month month={month} today={today} who={shown} view={view} failed={failed && !view} onMonth={setMonth} onOpenDay={onOpenDay} />
     <Grown view={latest} who={shown} onExport={onExport} />
   </ScrollView>;
@@ -70,9 +73,9 @@ export function PointsBoard({ client, today, active, checked = 0, onOpenDay, onE
 
 
 const VIEWS = [['climb', '累積'], ['month', '每月']] as const;
-const Score = memo(function Score({ view, who, byMonth, onChange }: { view: QuizPointsMonth; who: BoardWho; byMonth: boolean; onChange: (byMonth: boolean) => void }) {
+const Score = memo(function Score({ view, who, tier, byMonth, onChange }: { view: QuizPointsMonth; who: BoardWho; tier: ThanksTier | null; byMonth: boolean; onChange: (byMonth: boolean) => void }) {
   const numbers = useMemo(() => boardNumbers(view, who), [view, who]);
-  return <View style={styles.card}>
+  return <View style={[styles.card, tier && [styles.thanked, { backgroundColor: THANKS_COLOURS[tier].soft, borderColor: THANKS_COLOURS[tier].line }]]}>
     <View style={styles.row}>
       <View accessible accessibilityLabel={`${numbers.label} ${numbers.value} ${numbers.unit}`} style={styles.total}>
         <Text style={styles.totalLabel}>{numbers.label}</Text>
@@ -135,7 +138,7 @@ const styles = StyleSheet.create({
   note: { color: theme.colors.muted, fontSize: 16, textAlign: 'center', padding: theme.spacing.lg },
   retry: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: theme.spacing.xl, borderRadius: theme.radius.button, backgroundColor: theme.colors.primaryFill },
   retryText: { color: theme.colors.white, fontSize: 16, fontWeight: '800' },
-  card: { backgroundColor: theme.colors.surface, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, gap: 4 },
+  card: { backgroundColor: theme.colors.surface, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, gap: 4 }, thanked: { borderWidth: 1.6, paddingVertical: 6.4, paddingHorizontal: 10.4 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
   total: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 7 }, totalLabel: { color: theme.colors.ink, fontSize: 15, fontWeight: '700' },
   totalValue: { flexShrink: 1, color: theme.colors.primaryText, fontSize: 34, lineHeight: 38, fontWeight: '800' }, totalUnit: { fontSize: 16 },
