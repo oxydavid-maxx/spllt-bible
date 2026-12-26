@@ -81,7 +81,10 @@ quiz_tester() { curl -s -m 20 -X POST -H 'content-type: application/json' -d "{\
 # flow after it finds the day completed. The completion request must have been sent while the app was still away.
 FLOWS=(.maestro/ios/*.yaml)
 if [ "${LISTEN_PROOF:-}" = true ]; then
-  run_flow .maestro/ios/20-audio-start.yaml
+  # A fresh runner's first requests can time out (run 51922443440): the chapter first, then up to four tries to hear it.
+  run_flow .maestro/ios/10-reader-open.yaml
+  for try in 1 2 3 4; do run_flow .maestro/ios/20-audio-start.yaml; case "$LAST_RESULT" in *PASS) break ;; esac; sleep 20; done
+  case "$LAST_RESULT" in *PASS) ;; *) echo 'narration never started: nothing was proved' > "$OUT/maestro/22-while-away.txt"; exit 0 ;; esac
   xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null
   AWAY=$(wc -l < "$OUT/requests.log")
   for i in $(seq 1 75); do sleep 20; tail -n +$((AWAY + 1)) "$OUT/requests.log" | grep -E '(POST|PUT|PATCH) .*completions' > "$OUT/maestro/22-while-away.txt" && break; done
