@@ -11,6 +11,8 @@ vi.mock('../../src/services/appVisibility', () => ({ subscribeAppActive: () => (
 vi.mock('../../src/ui/brandIcon', () => ({ GOLD_ICON: 1 }));
 vi.mock('../../src/services/authSession', () => ({ useAuthSnapshot: () => ({ status: 'signed-in', session: { memberId: 'x' } }) }));
 vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: {}, status: 'idle' }), useQuizClient: () => null }));
+const icon = vi.hoisted(() => ({ can: false, gold: false, stuck: false }));
+vi.mock('../../src/ui/thanks/appIcon', () => ({ iconCanChange: () => icon.can, iconIsGold: () => icon.gold, changeIcon: async (gold: boolean) => { if (!icon.stuck) icon.gold = gold; return icon.gold; } }));
 import { closeThanks, tierOf } from '../../src/ui/thanks/thanks2026';
 import { ThanksHost } from '../../src/ui/thanks/ThanksHost';
 import { ThanksSection } from '../../src/ui/thanks/ThanksSection';
@@ -31,14 +33,13 @@ afterEach(async () => { await act(async () => { tree?.unmount(); closeThanks(); 
 
 describe('謝謝你 2026, all of 2027', () => {
   it('is gold from 8 points and silver below, for nobody without points, until the year ends', () => {
-    expect([70, 8, 7, 1, 0, null].map((points) => tierOf({ points, early: false }, '2027-06-01'))).toEqual(['gold', 'gold', 'silver', 'silver', null, null]);
-    const at = (day: string, early = false) => tierOf({ points: 70, early }, day);
-    expect([at('2026-12-31'), at('2026-12-31', true), at('2027-01-01'), at('2027-12-31'), at('2028-01-01', true)]).toEqual([null, 'gold', 'gold', 'gold', null]);
+    expect([70, 8, 7, 1, 0, null].map((points) => tierOf({ points }, '2027-06-01'))).toEqual(['gold', 'gold', 'silver', 'silver', null, null]);
+    expect(['2026-12-26', '2027-12-31', '2028-01-01'].map((day) => tierOf({ points: 70 }, day))).toEqual(['gold', 'gold', null]);
   });
   it('says thank you once, in the member\'s own colour and days', async () => {
     await open(client(43)); expect(text()).toContain('你讀了 43 天'); expect(text()).toContain('你的名字有一圈金邊'); expect(back).toHaveLength(1);
     await press('開始讀經'); expect(text()).not.toContain('你的名字有'); expect(back).toHaveLength(0);
-    await open(client(43)); expect(text()).not.toContain('你的名字有'); expect(text()).toContain('你讀了 43 天，這一年都有金邊');
+    await open(client(43)); expect(text()).not.toContain('你的名字有'); expect(text()).toContain('你讀了 43 天，2027 年底前都有金邊');
     await open(client(3), 'other'); expect(text()).toContain('你的名字有一圈銀邊');
   });
   it('shows nothing to a member without 2026 points', async () => { await open(client(0)); expect(tree!.toJSON()).toBeNull(); });
@@ -73,6 +74,12 @@ describe('謝謝你 2026, all of 2027', () => {
     stop.mockClear(); act(() => app[0]!('background')); expect(stop).toHaveBeenCalledTimes(1);
     const before = clock.mock.calls.length; act(() => app[0]!('active')); expect(clock.mock.calls.length).toBe(before + 1);
     await press('停下來'); expect(app).toHaveLength(0); clock.mockRestore(); stop.mockRestore();
+  });
+  it('the gold picture goes on and comes off again, and there is no button where the installer has none', async () => {
+    await open(client(3)); expect(text()).not.toContain('金色圖示');
+    icon.can = true; await open(client(3)); await press('換成金色'); expect(icon.gold).toBe(true);
+    await press('換回原本的'); expect(icon.gold).toBe(false);
+    icon.stuck = true; await press('換成金色'); expect(text()).toContain('沒有換成'); expect(text()).toContain('換成金色');
   });
   it('every petal is gone within five seconds', () => { for (let i = 0; i < 200; i += 1) { const way = petalWay(i, 390, 844); expect(way.wait + way.life).toBeLessThanOrEqual(PETAL_MS); expect(way.seen[0]).toBe(0); expect(way.seen.at(-1)).toBeCloseTo(0); } });
   it('puts no ring on anybody else', () => { act(() => { tree = TestRenderer.create(React.createElement(ThanksRing, { tier: null, size: 34, children: 'A' })); }); expect(tree!.toJSON()).toBe('A'); });

@@ -23,16 +23,17 @@ export function ThanksCard({ client, memberId, today, points, active }: { client
   const [gifts, setGifts] = useState<Gifts | null>(remembered?.memberId === memberId ? remembered.gifts : null);
   const [saving, setSaving] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const busy = useRef(false), live = useRef(true);
+  const busy = useRef(false), live = useRef(true), picks = useRef(0);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const due = today < THANKS_ENDS && points !== null && points > 0;
   const keep = (next: Gifts) => { remembered = { memberId, gifts: next }; if (live.current) setGifts(next); };
   useEffect(() => {
     if (!due || !active) return;
     let current = true;
+    const before = picks.current;
     Promise.all([client.getRewards(), client.getProfile(memberId, 'me', today.slice(0, 7))]).then(([list, profile]) => {
-      // A pick being saved knows better than an answer read before it.
-      if (current && !busy.current) keep({ list, picked: profile.private?.targetReward?.rewardId ?? null });
+      // A pick made since this was asked knows better than the answer.
+      if (current && picks.current === before) keep({ list, picked: profile.private?.targetReward?.rewardId ?? null });
     }, () => undefined);
     return () => { current = false; };
   }, [client, memberId, due, active, today]);
@@ -42,7 +43,7 @@ export function ThanksCard({ client, memberId, today, points, active }: { client
   const chosen = rows.some((row) => row.id === gifts.picked);
   const pick = async (id: string) => {
     if (busy.current || id === gifts.picked) return;
-    busy.current = true; setSaving(id); setFailed(false);
+    busy.current = true; picks.current += 1; setSaving(id); setFailed(false);
     try { await client.setRewardTarget(id); keep({ ...gifts, picked: id }); }
     catch { if (live.current) setFailed(true); }
     finally { busy.current = false; if (live.current) setSaving(null); }

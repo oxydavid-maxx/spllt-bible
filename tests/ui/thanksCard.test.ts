@@ -36,6 +36,13 @@ describe('謝謝你 2026 一起讀經', () => {
   });
   it('is still there on 31 January', async () => { await draw(server(), { today: '2027-01-31' }); expect(labels()).toHaveLength(2); });
   it('waits until both gifts are on the sheet', async () => { await draw(server(null, [film])); expect(tree!.toJSON()).toBeNull(); });
+  it('keeps a pick made while an older answer was still on its way', async () => {
+    const client = server(film); await draw(client, { memberId: 'quick' }); act(() => tree!.unmount());
+    let late!: (value: unknown) => void; client.getProfile.mockImplementationOnce(() => new Promise((done) => { late = done as never; }) as never);
+    await draw(client, { memberId: 'quick' }); await tap(1);
+    await act(async () => { late({ private: { redeemableBalance: 5, targetReward: film } }); });
+    expect(labels()).toEqual(['一起看電影，改選', '精美小禮物，已加入']);
+  });
   it('says so when a pick was not saved, and keeps the one before', async () => {
     const client = server(film); client.setRewardTarget.mockRejectedValueOnce(new Error('offline')); await draw(client);
     await tap(1);

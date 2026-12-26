@@ -2,7 +2,7 @@
   "expo": {
     "name": "竹科聖經",
     "slug": "qingmu-youth",
-    "version": "0.5.35",
+    "version": "0.5.36",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "org.qingmu.youth",
@@ -43,6 +43,19 @@
           "faceIDPermission": "允許竹科聖經用 Face ID 解鎖管理功能"
         }
       ],
+      [
+        "expo-alternate-app-icons",
+        [
+          {
+            "name": "Gold",
+            "ios": "./assets/icon-gold.png",
+            "android": {
+              "foregroundImage": "./assets/adaptive-icon-gold.png",
+              "backgroundColor": "#FFFBEF"
+            }
+          }
+        ]
+      ],
       "expo-font",
       "expo-status-bar",
       [
@@ -56,7 +69,7 @@
     ],
     "android": {
       "package": "org.qingmu.youth",
-      "versionCode": 60,
+      "versionCode": 67,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"
