@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View, type ImageSourcePropType } from 'react-native';
 import { PanelModal } from '../PanelModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,6 +6,7 @@ import type { BulletinWeek } from '../../services/bulletinClient';
 import { theme } from '../Theme';
 import { useAutoUpdateHold } from '../useAutoUpdateHold';
 import { ZoomablePage } from './ZoomablePage';
+import { pageAfterDrag } from './zoomMath';
 
 /**
  * A 週刊 page full screen on black (維護者 2026-10-17, mock 4): two fingers zoom, swipe turns the page, × closes.
@@ -32,10 +33,16 @@ export function BulletinViewer({ week, startIndex, sourceFor, previewFor, onClos
   const [stage, setStage] = useState<{ width: number; height: number } | null>(null);
   const view = stage ?? { width: window.width, height: window.height - insets.top };
   const [current, setCurrent] = useState(startIndex);
-  const [zoomed, setZoomed] = useState(false);
   const [hint, setHint] = useState(true);
   // Full screen over the app, like a panel: a downloaded update waits until it is closed (2026-10-21).
   useAutoUpdateHold(true, '週刊全螢幕');
+  // The page under the finger drags the row and lets it come to rest; the list itself never takes a touch (ZoomablePage).
+  const row = useRef<FlatList<BulletinWeek['pages'][number]>>(null);
+  const drag = (dx: number) => row.current?.scrollToOffset({ offset: Math.min(view.width * (week.pages.length - 1), Math.max(0, view.width * current - dx)), animated: false });
+  const rest = (dx: number, vx: number) => {
+    const next = pageAfterDrag(current, week.pages.length, dx, vx, view.width);
+    setCurrent(next); row.current?.scrollToOffset({ offset: view.width * next, animated: true });
+  };
   const [, month, day] = week.date.split('-').map(Number);
   return <PanelModal visible animationType="fade" statusBarTranslucent onRequestClose={onClose}>
     <View style={styles.screen}>
@@ -49,23 +56,23 @@ export function BulletinViewer({ week, startIndex, sourceFor, previewFor, onClos
       >
         <FlatList
           key={view.width}
+          ref={row}
           horizontal
-          pagingEnabled
-          scrollEnabled={!zoomed}
+          scrollEnabled={false}
           data={week.pages}
           keyExtractor={(page) => String(page.index)}
           initialScrollIndex={current}
           getItemLayout={(_, index) => ({ length: view.width, offset: view.width * index, index })}
           showsHorizontalScrollIndicator={false}
-          onScrollBeginDrag={() => setHint(false)}
-          onMomentumScrollEnd={(event) => setCurrent(Math.round(event.nativeEvent.contentOffset.x / view.width))}
           renderItem={({ item }) => <ZoomablePage
             source={sourceFor(item.index)}
             preview={previewFor?.(item.index)}
             page={item}
             view={view}
             label={`${month}/${day} 週刊第 ${item.index} 頁`}
-            onZoomChange={(next) => { setZoomed(next); setHint(false); }}
+            onTouched={() => setHint(false)}
+            onDrag={drag}
+            onDragEnd={rest}
           />}
         />
         <View testID="bulletin-viewer-bar" style={styles.bar}>

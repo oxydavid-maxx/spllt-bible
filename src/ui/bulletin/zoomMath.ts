@@ -28,6 +28,12 @@ export function fitSize(view: { width: number; height: number }, page: { width: 
   return { width: page.width * ratio, height: page.height * ratio };
 }
 
+/** The page to rest on after a drag: the next one after a fifth of the width or a flick, never past either end. */
+export function pageAfterDrag(current: number, pages: number, dx: number, vx: number, width: number): number {
+  const step = dx < -width / 5 || (dx < 0 && vx < -0.4) ? 1 : dx > width / 5 || (dx > 0 && vx > 0.4) ? -1 : 0;
+  return Math.min(pages - 1, Math.max(0, current + step));
+}
+
 export interface Tap { x: number; y: number; at: number }
 /** Two taps on nearly the same spot within a third of a second. */
 export const isDoubleTap = (before: Tap | null, now: Tap): boolean => before !== null && now.at - before.at <= 330 && distance(before, now) <= 40;
