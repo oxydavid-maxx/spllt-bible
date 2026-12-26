@@ -33,7 +33,7 @@ import { taipeiDate } from '../domain/gamificationV1';
 // Layout A (docs/design/reader-page.md §5, §5.1), in dp. Every tool floats over the scripture, so the
 // reader never changes size between normal and collapsed; the canvas keeps room under the tools.
 const ROW = 48; // the collapsed bar
-// The header as approved (第十七版 b2): a date row and a chips row; what is tapped in them reaches past the row (hitSlop).
+// A date row and a row of chapters, every word one size and no frames (光佑 2026-12-26 「A」: 「字體還是不一樣大，而且還是不夠美觀」); what is tapped in them reaches past the row (hitSlop).
 const DATE_ROW = 42, CHIPS_ROW = 45, HEADER = DATE_ROW + CHIPS_ROW;
 const TAB_BAR = 49; // bottom tabs above the system inset (expo-router's tab bar height)
 const ACTION = 53; // ○ and ▶
@@ -376,7 +376,7 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
           </ScrollView>
           {/* Outside the scroller: three chapters and 靈修 already fill the row, and 答題 must be in sight. */}
           {quiz ? <View style={restDay ? undefined : styles.quizChip}><ReaderChip
-            pencil label={quiz.looking ? '查分數中' : quiz.status === 'answered' && quiz.score !== null ? `${quiz.score}分` : '答題'}
+            label={quiz.looking ? '查分數中' : quiz.status === 'answered' && quiz.score !== null ? `${quiz.score}分` : '答題'}
             accessibilityLabel={quiz.status === 'answered' ? `答題，已經答了${quiz.score === null ? '' : `，${quiz.score}分`}` : quiz.looking ? '答題，正在查你的分數' : quiz.status === 'open' ? '答題，還沒答' : '答題，題目還沒放上來'}
             accessibilityHint={quiz.status === 'none' ? undefined : '打開教會的表單'}
             selected={false} done={quiz.status === 'answered'} tick={quiz.score === null} onPress={quiz.onPress} /></View> : null}
@@ -527,9 +527,9 @@ export function FullscreenReaderLayout({ reader, controls, chrome, audioOwnerAct
 }
 
 const CHIP_REACH = { top: 5, bottom: 5 };
-function ReaderChip({ label, accessibilityLabel, accessibilityHint, selected, onPress, leaf = false, pencil = false, done = false, tick = true }: { pencil?: boolean; done?: boolean; /** Shows ✓ when done; 答題 shows its score instead. */ tick?: boolean; label: string; accessibilityLabel: string; accessibilityHint?: string; selected: boolean; onPress: () => void; leaf?: boolean }) {
+function ReaderChip({ label, accessibilityLabel, accessibilityHint, selected, onPress, leaf = false, done = false, tick = true }: { done?: boolean; /** Shows ✓ when done; 答題 shows its score instead. */ tick?: boolean; label: string; accessibilityLabel: string; accessibilityHint?: string; selected: boolean; onPress: () => void; leaf?: boolean }) {
   return <Pressable hitSlop={CHIP_REACH} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint} accessibilityState={{ selected }} accessibilityValue={done ? { text: '已完成' } : undefined} onPress={onPress} style={styles.chipTouch}>
-    <View style={[styles.chip, (leaf || pencil) && styles.chipLeaf, pencil && !done && styles.chipCalls, done && styles.chipDone, selected && styles.chipSelected]}>{leaf ? <LeafGlyph size={15} color={theme.colors.ink} /> : null}{pencil ? <PenGlyph size={14} color={theme.colors.primaryText} /> : null}<Text numberOfLines={1} style={[styles.chipText, selected && styles.chipTextSelected]}>{done && tick ? `${label} ✓` : label}</Text></View>
+    <View style={[styles.chip, leaf && styles.chipLeaf, selected && styles.chipSelected]}>{leaf ? <LeafGlyph size={15} color={theme.colors.ink} /> : null}<Text numberOfLines={1} style={[styles.chipText, selected && styles.chipTextSelected]}>{done && tick ? `${label} ✓` : label}</Text></View>
   </Pressable>;
 }
 
@@ -601,26 +601,25 @@ const styles = StyleSheet.create({
   restAlone: { paddingBottom: 28 },
   rest: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', paddingBottom: 20, backgroundColor: theme.colors.surface }, restTitle: { color: theme.colors.ink, fontSize: 20, lineHeight: 28, fontWeight: '800' }, restBody: { color: theme.colors.muted, fontSize: 16, lineHeight: 24, marginTop: 7 },
   dateRow: { minHeight: DATE_ROW, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: theme.spacing.xxs, paddingHorizontal: theme.spacing.xxs },
-  dateTitle: { flexShrink: 1, color: theme.colors.ink, fontSize: 19, lineHeight: 26, fontWeight: '800', textAlign: 'center' },
+  dateTitle: { flexShrink: 1, color: theme.colors.ink, fontSize: 17, lineHeight: 24, fontWeight: '700', textAlign: 'center' },
   headerSide: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
   planDate: { flexShrink: 0, maxWidth: '64%', minHeight: DATE_ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   dateCaret: { color: theme.colors.primaryText, fontSize: theme.type.micro.size, paddingLeft: theme.spacing.xxs },
   trailingSide: { justifyContent: 'flex-end' },
   dateStep: { minWidth: 48, minHeight: DATE_ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 0, paddingHorizontal: theme.spacing.xxs },
   nextDateStep: { justifyContent: 'flex-end' },
-  sideDateText: { color: theme.colors.primaryText, fontSize: 14, lineHeight: 20, fontWeight: '700' },
-  chipsRow: { minHeight: CHIPS_ROW, paddingBottom: 6, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, paddingLeft: theme.spacing.sm, paddingRight: theme.spacing.xs },
+  sideDateText: { color: theme.colors.muted, fontSize: 17, lineHeight: 24, fontWeight: '500' },
+  chipsRow: { minHeight: CHIPS_ROW, paddingBottom: 6, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, paddingLeft: theme.spacing.md, paddingRight: theme.spacing.xs },
   chipsNone: { minHeight: 27, paddingBottom: 9 }, moreSmall: { minHeight: 27 },
   chipsScroller: { flexGrow: 0, flexShrink: 1, minWidth: 0 }, chipsGap: { flex: 1 },
-  chipsContent: { alignItems: 'center', gap: 4 },
+  chipsContent: { alignItems: 'center', gap: 20 },
   chipTouch: { minHeight: CHIPS_ROW - 6, justifyContent: 'center' },
-  chip: { height: roomFor(33), justifyContent: 'center', paddingHorizontal: 7, borderRadius: 17, borderWidth: theme.control.hairline, borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
-  chipSelected: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primarySoft },
-  quizChip: {},
-  chipDone: { borderColor: 'transparent', backgroundColor: `${theme.colors.primarySoft}70` }, chipCalls: { borderColor: theme.colors.primary, borderWidth: 1.8 },
+  chip: { height: roomFor(33), justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: 'transparent' },
+  chipSelected: { borderBottomColor: theme.colors.primary },
+  quizChip: { marginLeft: 20 - theme.spacing.xs }, // as far from the last chapter as the chapters are from each other
   chipLeaf: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  chipText: { color: theme.colors.ink, fontSize: 14, lineHeight: 20, fontWeight: '700' },
-  chipTextSelected: { color: theme.colors.ink, fontWeight: '800' },
+  chipText: { color: theme.colors.muted, fontSize: 17, lineHeight: 24, fontWeight: '500' },
+  chipTextSelected: { color: theme.colors.ink, fontWeight: '700' },
   noPlanText: { maxWidth: 240, color: theme.colors.muted, fontSize: theme.type.micro.size, lineHeight: theme.type.micro.line },
   iconButton: { minHeight: CHIPS_ROW - 6, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
   collapsedBar: { position: 'absolute', top: 0, left: 0, right: 0, height: ROW, zIndex: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: theme.colors.surface, borderBottomWidth: theme.control.hairline, borderBottomColor: theme.colors.border },

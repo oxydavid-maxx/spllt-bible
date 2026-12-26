@@ -10,5 +10,5 @@ export function Segments<T extends string>({ label, items, value, onChange, smal
 const styles = StyleSheet.create({
   switch: { flexDirection: 'row', backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, borderWidth: 1, borderColor: theme.colors.border, padding: 3 }, switchSmall: { borderRadius: 12, width: 142 },
   side: { flex: 1, minHeight: 37, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }, sideSmall: { minHeight: 28, borderRadius: 9 }, sideOn: { backgroundColor: theme.colors.primarySoft },
-  sideText: { color: theme.colors.muted, fontSize: 16, fontWeight: '700' }, sideTextSmall: { fontSize: 14 }, sideTextOn: { color: theme.colors.primaryText, fontWeight: '800' },
+  sideText: { color: theme.colors.muted, fontSize: 17, fontWeight: '700' }, sideTextSmall: { fontSize: 14 }, sideTextOn: { color: theme.colors.primaryText, fontWeight: '800' },
 });

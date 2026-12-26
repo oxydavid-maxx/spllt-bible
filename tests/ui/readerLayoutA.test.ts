@@ -125,7 +125,7 @@ describe('reader layout A', () => {
     expect(texts()).toContain('今天・9/24 (四)');
     expect(pressable('更多閱讀工具')).toBeDefined();
     const dateTitle = all('Text').find(node => node.props.children === '今天・9/24 (四)')!;
-    expect(styleOf(dateTitle)).toMatchObject({ fontSize: 19 });
+    expect(styleOf(dateTitle)).toMatchObject({ fontSize: 17 });
   });
 
   it('puts completion and play at the bottom-right, both 53dp, 11dp apart on one line', async () => {
