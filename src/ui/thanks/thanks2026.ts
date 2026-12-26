@@ -9,18 +9,19 @@ import { STARTED_NIGHT } from '../look';
  */
 export type ThanksTier = 'gold' | 'silver';
 export const GOLD_FROM = 8;
+/** From the evening it was given (光佑 2026-12-26 「今天晚上就可以一起上了」) to the end of 2027. */
 export const THANKS_YEAR_ENDS = '2028-01-01';
 /** The last days of December can be made up until 6 January; from here on the points no longer move. */
 export const POINTS_SETTLED = '2027-01-08';
-export const tierOf = (points: number | null, today: string): ThanksTier | null => points === null || points <= 0 || today >= THANKS_YEAR_ENDS ? null : points >= GOLD_FROM ? 'gold' : 'silver';
+export const tierOf = ({ points }: Pick<Thanks, 'points'>, today: string): ThanksTier | null => points === null || points <= 0 || today >= THANKS_YEAR_ENDS ? null : points >= GOLD_FROM ? 'gold' : 'silver';
 /** `line` is a watercolour ring and an edge, never words; words on `soft` stay ink and muted. */
 export const THANKS_COLOURS: Record<ThanksTier, { line: string; light: string; soft: string }> = {
   gold: { line: '#D2952B', light: '#F0CB7A', soft: STARTED_NIGHT ? '#2C2615' : '#FFF8E6' },
   silver: { line: '#8398A6', light: '#C3CFD7', soft: STARTED_NIGHT ? '#22292D' : '#EFF4F6' },
 };
 
-export interface Thanks { memberId: string | null; points: number | null; /** The thank-you was seen on this phone. */ welcomed: boolean; /** The day 今天飄花 was pressed. */ fall: string | null }
-const NOTHING: Thanks = { memberId: null, points: null, welcomed: true, fall: null };
+export interface Thanks { memberId: string | null; points: number | null; /** Asked and answered since they settled: never asked again. */ settled: boolean; /** The thank-you seen on this phone; one who was silver then is thanked again when the last days make it gold. */ welcomed: ThanksTier | null; /** The day 今天飄花 was pressed. */ fall: string | null }
+const NOTHING: Thanks = { memberId: null, points: null, settled: false, welcomed: null, fall: null };
 let state = NOTHING;
 const listeners = new Set<() => void>();
 const publish = (next: Thanks) => { state = next; listeners.forEach((listener) => listener()); };
@@ -32,7 +33,7 @@ const storage = async (): Promise<Storage | null> => { try { return await import
 function save(change: Partial<Thanks>): void {
   const next = { ...state, ...change };
   publish(next);
-  if (next.memberId) void storage().then((phone) => phone?.setItemAsync(key(next.memberId!), JSON.stringify({ points: next.points, welcomed: next.welcomed, fall: next.fall }))).catch(() => undefined);
+  if (next.memberId) void storage().then((phone) => phone?.setItemAsync(key(next.memberId!), JSON.stringify({ points: next.points, settled: next.settled, welcomed: next.welcomed, fall: next.fall }))).catch(() => undefined);
 }
 
 /** What this phone remembers of the member; null points: not asked yet. */
@@ -40,13 +41,13 @@ export async function openThanks(memberId: string): Promise<Thanks> {
   if (state.memberId === memberId) return state;
   let kept: Partial<Thanks> = {};
   try { kept = JSON.parse((await (await storage())?.getItemAsync(key(memberId))) ?? '{}') as Partial<Thanks>; } catch { /* asked again */ }
-  publish({ memberId, points: typeof kept.points === 'number' ? kept.points : null, welcomed: kept.welcomed === true, fall: typeof kept.fall === 'string' ? kept.fall : null });
+  publish({ memberId, points: typeof kept.points === 'number' ? kept.points : null, settled: kept.settled === true, welcomed: kept.welcomed === 'gold' || kept.welcomed === 'silver' ? kept.welcomed : null, fall: typeof kept.fall === 'string' ? kept.fall : null });
   return state;
 }
 export const closeThanks = (): void => { if (state !== NOTHING) publish(NOTHING); };
-export const keepPoints = (memberId: string, points: number): void => { if (state.memberId === memberId && state.points !== points) save({ points }); };
-export const welcomed = (): void => save({ welcomed: true });
-export const fallToday = (today: string): void => save({ fall: today });
+export const keepPoints = (memberId: string, points: number, today: string): void => { const settled = today >= POINTS_SETTLED; if (state.memberId === memberId && (state.points !== points || state.settled !== settled)) save({ points, settled }); };
+export const welcomed = (tier: ThanksTier): void => save({ welcomed: tier });
+export const fallToday = (today: string | null): void => save({ fall: today });
 
 /** The signed-in member's; nothing for anybody else's id. */
 export function useThanks(memberId: string | null | undefined): Thanks {

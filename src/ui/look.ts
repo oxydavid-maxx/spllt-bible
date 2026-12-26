@@ -5,11 +5,13 @@ import { useSyncExternalStore } from 'react';
  * the app opens. On this phone only, whoever signs in. Read once before anything is drawn, because the app's colours follow it.
  */
 export type LookBackground = 'month' | 'plain' | number;
-/** 夜間模式 (光佑 2026-11-04, the four choices he approved): 晚上自動 (18:00 to 06:00 on the phone's clock), 跟手機, 一直深色, 一直白底. */
+/** 夜間模式 (光佑 2026-11-04, the four choices he approved): 晚上自動 (18:00 to 06:00 on the phone's clock), 跟手機, 一直深色, 一直白底. White until somebody chooses (光佑 2026-12-26). */
 export type LookNight = 'auto' | 'system' | 'dark' | 'light';
 export interface Look { background: LookBackground; motion: boolean; night: LookNight }
-export const DEFAULT_LOOK: Look = { background: 'month', motion: true, night: 'auto' };
+export const DEFAULT_LOOK: Look = { background: 'month', motion: true, night: 'light' };
 export const LOOK_KEY = 'qingmu.look.v1';
+/** Until 2026-12-26 晚上自動 was what everybody had, and was written down with any other choice: without this mark it was nobody's own. */
+const CHOSEN = 2;
 const MOVED_KEY = 'qingmu.look.moved.v1';
 /** 素色 wears one quiet colour all year: January's grey blue. */
 export const PLAIN_MONTH = 1;
@@ -18,8 +20,8 @@ const NIGHTS: readonly unknown[] = ['auto', 'system', 'dark', 'light'];
 const isBackground = (value: unknown): value is LookBackground => value === 'month' || value === 'plain' || (Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 12);
 export function parseLook(stored: unknown): Look {
   try {
-    const value = JSON.parse(String(stored)) as Partial<Look> | null;
-    return { background: isBackground(value?.background) ? value.background : DEFAULT_LOOK.background, motion: typeof value?.motion === 'boolean' ? value.motion : DEFAULT_LOOK.motion, night: NIGHTS.includes(value?.night) ? value!.night! : DEFAULT_LOOK.night };
+    const value = JSON.parse(String(stored)) as (Partial<Look> & { v?: number }) | null, night = value?.night === 'auto' && value.v !== CHOSEN ? undefined : value?.night;
+    return { background: isBackground(value?.background) ? value.background : DEFAULT_LOOK.background, motion: typeof value?.motion === 'boolean' ? value.motion : DEFAULT_LOOK.motion, night: NIGHTS.includes(night) ? night! : DEFAULT_LOOK.night };
   } catch { return DEFAULT_LOOK; }
 }
 /** The month whose colours the app wears. */
@@ -69,7 +71,7 @@ export function setLook(change: Partial<Look>): Promise<void> {
   if (change.night === 'system') dressPhone(false); // so that the phone says its own light, not the one put on it
   listeners.forEach((listener) => listener());
   // Seen at once; a failed write only means it is not remembered at the next start.
-  try { return Promise.resolve(storage()?.setItemAsync(LOOK_KEY, JSON.stringify(current))).catch(() => undefined); } catch { return Promise.resolve(); }
+  try { return Promise.resolve(storage()?.setItemAsync(LOOK_KEY, JSON.stringify({ ...current, v: CHOSEN }))).catch(() => undefined); } catch { return Promise.resolve(); }
 }
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export const useLook = (): Look => useSyncExternalStore(subscribe, getLook, getLook);

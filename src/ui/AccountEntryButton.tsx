@@ -16,16 +16,16 @@ export function AccountEntryButton() {
   // google:1234567, so it would have shown '1' - inventing an identity, which C9 forbids. The neutral
   // placeholder stays, and the account surface now reports a real error instead of spinning.
   const label = profile?.displayName.trim().slice(0, 1) || '人';
-  const tier = tierOf(useThanks(auth.status === 'signed-in' ? auth.session?.memberId : null).points, taipeiDate()), photo = Boolean(profile?.avatarUrl?.trim());
+  const tier = tierOf(useThanks(auth.status === 'signed-in' ? auth.session?.memberId : null), taipeiDate()), photo = Boolean(profile?.avatarUrl?.trim());
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="開啟帳戶" onPress={() => router.push('/account')} style={styles.button}>
+    <Pressable accessibilityRole="button" accessibilityLabel="開啟帳戶" onPress={() => router.push('/account')} style={[styles.button, tier !== null && styles.ringed]}>
       <ThanksRing tier={tier} size={photo ? 34 : roomFor(34)}>{profile?.avatarUrl?.trim() ? <Image accessibilityLabel={`帳戶頭像：${profile.displayName}`} source={{ uri: profile.avatarUrl }} style={styles.image} /> : <Text style={styles.label}>{label}</Text>}</ThanksRing>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center' },
+  button: { minWidth: theme.control.tap, minHeight: theme.control.tap, alignItems: 'center', justifyContent: 'center' }, ringed: { marginRight: 5 }, // the ring reaches past the letter
   label: { width: roomFor(34), height: roomFor(34), borderRadius: roomFor(17), backgroundColor: theme.colors.primaryFill, color: theme.colors.white, fontSize: theme.type.heading.size, fontWeight: '800', textAlign: 'center', textAlignVertical: 'center' },
   image: { width: 34, height: 34, borderRadius: 17, borderColor: theme.colors.borderStrong, borderWidth: theme.control.hairline },
 });

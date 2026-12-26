@@ -13,11 +13,23 @@ export const lookName = ({ background }: Look): string => background === 'month'
 const CHOICES: readonly LookBackground[] = ['month', 'plain', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 const NIGHTS: ReadonlyArray<readonly [LookNight, name: string, words: string]> = [
-  ['auto', '晚上自動', '晚上 6 點到早上 6 點深色，其他時間白底'], ['system', '跟手機', '手機設成深色，這裡就跟著深色'],
-  ['dark', '一直深色', '一直是深色'], ['light', '一直白底', '一直是白底'],
+  ['light', '一直白底', '白天晚上都是白底'], ['auto', '晚上自動', '晚上 6 點到早上 6 點深色，其他時間白底'],
+  ['system', '跟手機', '手機設成深色，這裡就跟著深色'], ['dark', '一直深色', '一直是深色'],
 ];
 
+/** 外觀 inside the reader's ⋯ sheet. The same choices have a page of their own on 我的帳戶 (app/look.tsx, 光佑 2026-12-26: they change the whole app). */
 export function LookPage({ onBack, onClose }: { onBack: () => void; onClose: () => void }) {
+  return <>
+    <View style={styles.header}>
+      <Pressable accessibilityRole="button" accessibilityLabel="返回更多閱讀工具" onPress={onBack} style={styles.side}><Text style={styles.link}>返回</Text></Pressable>
+      <Text accessibilityRole="header" style={styles.heading}>外觀</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="關閉外觀" onPress={onClose} style={styles.side}><Text style={styles.link}>關閉</Text></Pressable>
+    </View>
+    <LookChoices />
+  </>;
+}
+
+export function LookChoices() {
   const look = useLook();
   // From dark to 跟手機 the phone needs a moment to say its own light again, so the app simply starts again and asks then.
   const chooseNight = (night: LookNight) => { if (night !== look.night) void setLook({ night }).then(() => { if (lightChanged() || (night === 'system' && STARTED_NIGHT)) return restartInNewLight(); }); };
@@ -27,13 +39,7 @@ export function LookPage({ onBack, onClose }: { onBack: () => void; onClose: () 
     setSizing(true);
     await keepTextSize(id); await restartInNewLight(); setSizing(false);
   };
-  return <>
-    <View style={styles.header}>
-      <Pressable accessibilityRole="button" accessibilityLabel="返回更多閱讀工具" onPress={onBack} style={styles.side}><Text style={styles.link}>返回</Text></Pressable>
-      <Text accessibilityRole="header" style={styles.heading}>外觀</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="關閉外觀" onPress={onClose} style={styles.side}><Text style={styles.link}>關閉</Text></Pressable>
-    </View>
-    <ScrollView style={styles.scroller} contentContainerStyle={styles.content}>
+  return <ScrollView style={styles.scroller} contentContainerStyle={styles.content}>
       <Text style={styles.note}>只改這支手機。讀經頁馬上換，其他頁下次打開 App 換。</Text>
       <Text accessibilityRole="header" style={styles.heading}>字的大小</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel="字的大小" style={styles.sizes}>
@@ -69,8 +75,7 @@ export function LookPage({ onBack, onClose }: { onBack: () => void; onClose: () 
         })}
       </View>
       <Text accessibilityLiveRegion="polite" style={styles.note}>{NIGHTS.find(([night]) => night === look.night)![2]}。變色時 App 會重新打開一下。</Text>
-    </ScrollView>
-  </>;
+    </ScrollView>;
 }
 
 const styles = StyleSheet.create({
