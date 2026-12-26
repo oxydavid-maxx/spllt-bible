@@ -1,0 +1,53 @@
+import { useEffect } from 'react';
+import { BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { taipeiDate } from '../../domain/gamificationV1';
+import type { QuizClient } from '../../services/quizClient';
+import { GOLD_ICON } from '../brandIcon';
+import { theme } from '../Theme';
+import { useAuthSnapshot } from '../../services/authSession';
+import { useAccessSnapshot, useQuizClient } from '../quiz/accessStore';
+import { useAutoUpdateHold } from '../useAutoUpdateHold';
+import { closeThanks, keepPoints, openThanks, POINTS_SETTLED, THANKS_COLOURS, THANKS_YEAR_ENDS, tierOf, useThanks, welcomed } from './thanks2026';
+
+/** In the root layout: for a member who has 答題, once the server has said so. */
+export function ThanksGate() {
+  const { access, status } = useAccessSnapshot(), client = useQuizClient(), auth = useAuthSnapshot();
+  return <ThanksHost client={status === 'ready' && access.quiz ? client : null} memberId={auth.status === 'signed-in' ? auth.session?.memberId ?? null : null} />;
+}
+
+/**
+ * Asks for the member's 2026 points once each start (once and for all after they have settled), and says the thank-you the first time
+ * the app opens with them. Drawn in the app's own window, not as a Modal: a question the app must ask (MemberGates) opens over it.
+ */
+export function ThanksHost({ client, memberId }: { client: Pick<QuizClient, 'getPoints'> | null; memberId: string | null }) {
+  const today = taipeiDate(), thanks = useThanks(memberId), tier = tierOf(thanks.points, today);
+  useEffect(() => {
+    if (!memberId || today >= THANKS_YEAR_ENDS) { closeThanks(); return; }
+    let current = true;
+    void openThanks(memberId).then((kept) => {
+      if (!current || !client || (kept.points !== null && today >= POINTS_SETTLED)) return;
+      client.getPoints(today.slice(0, 7)).then((view) => { if (current && view.points2026 !== null) keepPoints(memberId, view.points2026); }, () => undefined);
+    });
+    return () => { current = false; };
+  }, [client, memberId]);
+  const shown = tier !== null && !thanks.welcomed;
+  useAutoUpdateHold(shown, '謝謝你 2026');
+  useEffect(() => { if (!shown) return undefined; const back = BackHandler.addEventListener('hardwareBackPress', () => { welcomed(); return true; }); return () => back.remove(); }, [shown]);
+  if (!shown) return null;
+  const colours = THANKS_COLOURS[tier], name = tier === 'gold' ? '金色' : '銀色';
+  return <View accessibilityViewIsModal style={styles.cover}><ScrollView style={styles.scroll} contentContainerStyle={styles.middle}><View style={[styles.card, { backgroundColor: colours.soft, borderColor: colours.line }]}>
+    <Image source={GOLD_ICON} accessibilityIgnoresInvertColors style={styles.icon} />
+    <Text accessibilityRole="header" style={styles.title}>{'謝謝你 2026\n一起讀經'}</Text>
+    <Text style={styles.days}>{`你讀了 ${thanks.points} 天`}</Text>
+    <Text style={styles.words}>{`2027 這一整年，\n你的頭像是${name}的。`}</Text>
+    <Text style={styles.note}>點右上角的頭像，隨時看得到。</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel="開始讀經" onPress={welcomed} style={styles.button}><Text style={styles.buttonText}>開始讀經</Text></Pressable>
+  </View></ScrollView></View>;
+}
+const styles = StyleSheet.create({
+  cover: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 30, elevation: 30, backgroundColor: 'rgba(20,24,27,0.6)' }, scroll: { flex: 1 }, middle: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  card: { width: '100%', maxWidth: 400, borderRadius: 20, borderWidth: 3, backgroundColor: theme.colors.surface, alignItems: 'center', paddingHorizontal: 20, paddingVertical: 24, gap: 10 },
+  icon: { width: 88, height: 88, borderRadius: 20 }, title: { color: theme.colors.primaryText, fontSize: 25, lineHeight: 35, fontWeight: '800', textAlign: 'center', marginTop: 4 },
+  days: { color: theme.colors.ink, fontSize: 21, lineHeight: 30, fontWeight: '800' }, words: { color: theme.colors.ink, fontSize: 17, lineHeight: 26, textAlign: 'center' }, note: { color: theme.colors.muted, fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  button: { alignSelf: 'stretch', minHeight: 50, borderRadius: 13, backgroundColor: theme.colors.primaryFill, alignItems: 'center', justifyContent: 'center', marginTop: 8 }, buttonText: { color: theme.colors.white, fontSize: 18, fontWeight: '800' },
+});

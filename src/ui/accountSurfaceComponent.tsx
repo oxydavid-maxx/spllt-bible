@@ -9,6 +9,9 @@ import { GoogleLoginCard } from './GoogleLoginCard';
 import { appVersionLabel, buildAccountSurfaceModel } from './accountSurface';
 import { theme } from './Theme';
 import { roomFor } from './textSize';
+import { taipeiDate } from '../domain/gamificationV1';
+import { ThanksRing } from './thanks/ThanksRing';
+import { tierOf, useThanks } from './thanks/thanks2026';
 import { ReminderSettings } from './ReminderSettings';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { getReminderRuntimeOwner, useReminderRuntimeSnapshot } from '../services/reminderRuntime';
@@ -17,10 +20,11 @@ import { getReminderRuntimeOwner, useReminderRuntimeSnapshot } from '../services
  * 我的帳戶 as approved (光佑 2026-12-24, 第十七版 f2): me, 提醒, 其他, 管理者, 登出. The route hands in what has its own storage
  * and requests, and where 個人資料 is, so this surface stays free of navigation.
  */
-export function AccountSurface({ adminEntry, answerReminder, others, onOpenProfile, subtitle }: { /** 「豐盛小組・主堂」 under the name. */ subtitle?: string | null; adminEntry?: ReactNode; answerReminder?: ReactNode; others?: ReactNode; onOpenProfile?: () => void } = {}) {
+export function AccountSurface({ thanks, adminEntry, answerReminder, others, onOpenProfile, subtitle }: { /** 「豐盛小組・主堂」 under the name. */ subtitle?: string | null; /** 謝謝你 2026, under the name. */ thanks?: ReactNode; adminEntry?: ReactNode; answerReminder?: ReactNode; others?: ReactNode; onOpenProfile?: () => void } = {}) {
   const auth = useAuthSnapshot();
   const session = auth.session;
   const profile = session && auth.profile?.memberId === session.memberId ? auth.profile : null;
+  const tier = tierOf(useThanks(session?.memberId).points, taipeiDate());
   const runtime = getReminderRuntimeOwner();
   const reminders = useReminderRuntimeSnapshot();
   const [profileRetrying, setProfileRetrying] = useState(false);
@@ -60,10 +64,11 @@ export function AccountSurface({ adminEntry, answerReminder, others, onOpenProfi
     <View style={styles.card}>
       {model.mode === 'signed-in' && profile ? <>
         <Pressable accessibilityRole="button" accessibilityLabel={`${profile.displayName}，改名字、小組、在哪裡聚會`} onPress={onOpenProfile} style={styles.me}>
-          {model.avatarUrl ? <Image accessibilityLabel={`帳戶頭像：${profile.displayName}`} source={{ uri: model.avatarUrl }} style={styles.avatarImage} /> : <Text style={styles.avatar}>{model.avatarLabel}</Text>}
+          <ThanksRing tier={tier} size={model.avatarUrl ? 50 : roomFor(50)}>{model.avatarUrl ? <Image accessibilityLabel={`帳戶頭像：${profile.displayName}`} source={{ uri: model.avatarUrl }} style={styles.avatarImage} /> : <Text style={styles.avatar}>{model.avatarLabel}</Text>}</ThanksRing>
           <View style={styles.meText}><Text numberOfLines={1} style={styles.name}>{profile.displayName}</Text>{subtitle ? <Text numberOfLines={1} style={styles.where}>{subtitle}</Text> : null}</View>
           {onOpenProfile ? <MaterialCommunityIcons name="chevron-right" size={22} color={theme.colors.borderStrong} /> : null}
         </Pressable>
+        {thanks}
         <ReminderSettings
           {...reminders}
           onRetry={async () => { if (reminders.error === 'save') await runtime?.retrySave(); else await runtime?.retryLoad(); }}

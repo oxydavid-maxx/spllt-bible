@@ -3,6 +3,9 @@ import { router } from 'expo-router';
 import { useAuthSnapshot } from '../services/authSession';
 import { theme } from './Theme';
 import { roomFor } from './textSize';
+import { taipeiDate } from '../domain/gamificationV1';
+import { ThanksRing } from './thanks/ThanksRing';
+import { tierOf, useThanks } from './thanks/thanks2026';
 
 export function AccountEntryButton() {
   const auth = useAuthSnapshot();
@@ -13,9 +16,10 @@ export function AccountEntryButton() {
   // google:1234567, so it would have shown '1' - inventing an identity, which C9 forbids. The neutral
   // placeholder stays, and the account surface now reports a real error instead of spinning.
   const label = profile?.displayName.trim().slice(0, 1) || '人';
+  const tier = tierOf(useThanks(auth.status === 'signed-in' ? auth.session?.memberId : null).points, taipeiDate()), photo = Boolean(profile?.avatarUrl?.trim());
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="開啟帳戶" onPress={() => router.push('/account')} style={styles.button}>
-      {profile?.avatarUrl?.trim() ? <Image accessibilityLabel={`帳戶頭像：${profile.displayName}`} source={{ uri: profile.avatarUrl }} style={styles.image} /> : <Text style={styles.label}>{label}</Text>}
+      <ThanksRing tier={tier} size={photo ? 34 : roomFor(34)}>{profile?.avatarUrl?.trim() ? <Image accessibilityLabel={`帳戶頭像：${profile.displayName}`} source={{ uri: profile.avatarUrl }} style={styles.image} /> : <Text style={styles.label}>{label}</Text>}</ThanksRing>
     </Pressable>
   );
 }

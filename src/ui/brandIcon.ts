@@ -5,3 +5,6 @@ export const BRAND_ICON: number = require('../../assets/icon.png');
  * decoded copy (playback service, media3, system UI) is a quarter of the 1024 x 1024 icon's 4 MB. */
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 export const MEDIA_ARTWORK: number = require('../../assets/media-artwork.png');
+/** The same mark in gold, for the members thanked for 2026 (src/ui/thanks); drawn at most 88 points wide. */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+export const GOLD_ICON: number = require('../../assets/icon-gold-small.png');

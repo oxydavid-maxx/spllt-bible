@@ -21,6 +21,7 @@ import { useAuthSnapshot } from '../../src/services/authSession';
 import * as SecureStore from 'expo-secure-store';
 import { isWithinCompletionWindow, taipeiDate } from '../../src/domain/gamificationV1';
 import { AccountEntryButton } from '../../src/ui/AccountEntryButton';
+import { ReaderPetals } from '../../src/ui/thanks/PetalFall';
 import { TodayAuthGate } from '../../src/ui/TodayAuthGate';
 import { UpdateBanner } from '../../src/ui/UpdateBanner';
 import { AppStoreMoveBanner } from '../../src/ui/AppStoreMoveBanner';
@@ -481,6 +482,7 @@ export default function ReaderScreen() {
         />
       )}
     />
+    <ReaderPetals memberId={memberId} focused={chrome.focused} />
     <QuizGroupAsk quiz={quiz} />
     <QuizFormSheet quiz={quiz} />
     <ReadingPlanSheet visible={planOpen && chrome.focused} onClose={() => setPlanOpen(false)} onSelectDate={(date, left) => { setPlanLeft(left); setSelectedReadingDate(date); }} startLeft={planLeft} quizDays={access.quiz ? quizDays : undefined} since={since} />
