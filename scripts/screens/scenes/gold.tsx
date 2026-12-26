@@ -2,6 +2,7 @@
 import { createRoot } from 'react-dom/client';
 import { Text, View } from 'react-native';
 import AccountScreen from '@app/app/account';
+import LookScreen from '@app/app/look';
 import { AccountEntryButton } from '@app/src/ui/AccountEntryButton';
 import { PointsBoard } from '@app/src/ui/gamification/PointsBoard';
 import { PetalFall } from '@app/src/ui/thanks/PetalFall';
@@ -19,4 +20,4 @@ const Points = () => <View style={{ height: 844 }}>
   <PointsBoard client={{ getPoints: async () => view }} today={today} active tier={tier as never} onOpenDay={() => undefined} onExport={() => undefined} /></View>;
 const root = document.getElementById('root')!; root.style.width = '390px';
 void openThanks('me').then(() => { keepPoints('me', points, today); if (page !== 'hello') welcomed(tier as never);
-  createRoot(root).render(page === 'account' ? <View style={{ height: 844 }}><AccountScreen /></View> : <View style={{ height: 844 }}><Points />{page === 'hello' ? <ThanksHost client={null} memberId="me" /> : page === 'petals' ? <PetalFall run={1} /> : null}</View>); });
+  createRoot(root).render(page === 'look' ? <View style={{ height: 844 }}><LookScreen /></View> : page === 'account' ? <View style={{ height: 844 }}><AccountScreen /></View> : <View style={{ height: 844 }}><Points />{page === 'hello' ? <ThanksHost client={null} memberId="me" /> : page === 'petals' ? <PetalFall run={1} /> : null}</View>); });

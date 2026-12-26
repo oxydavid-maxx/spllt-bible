@@ -34,6 +34,7 @@ export default function AccountScreen() {
       onOpenProfile={() => router.push('/profile')}
       answerReminder={<AnswerReminderSetting />}
       others={<SettingGroup title="其他">
+        <SettingRow testID="look" icon="palette-outline" title="外觀" detail="字的大小、背景、夜間模式" onPress={() => router.push('/look')} />
         <ShareRow />
         <ListenCompletionSetting />
         {points2026 === null || thanked ? null : <SettingRow icon="history" title="2026 年的積分" value={`${points2026} 分`} />}

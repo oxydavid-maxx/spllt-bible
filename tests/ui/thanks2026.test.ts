@@ -31,14 +31,13 @@ afterEach(async () => { await act(async () => { tree?.unmount(); closeThanks(); 
 
 describe('謝謝你 2026, all of 2027', () => {
   it('is gold from 8 points and silver below, for nobody without points, until the year ends', () => {
-    expect([70, 8, 7, 1, 0, null].map((points) => tierOf({ points, early: false }, '2027-06-01'))).toEqual(['gold', 'gold', 'silver', 'silver', null, null]);
-    const at = (day: string, early = false) => tierOf({ points: 70, early }, day);
-    expect([at('2026-12-31'), at('2026-12-31', true), at('2027-01-01'), at('2027-12-31'), at('2028-01-01', true)]).toEqual([null, 'gold', 'gold', 'gold', null]);
+    expect([70, 8, 7, 1, 0, null].map((points) => tierOf({ points }, '2027-06-01'))).toEqual(['gold', 'gold', 'silver', 'silver', null, null]);
+    expect(['2026-12-26', '2027-12-31', '2028-01-01'].map((day) => tierOf({ points: 70 }, day))).toEqual(['gold', 'gold', null]);
   });
   it('says thank you once, in the member\'s own colour and days', async () => {
     await open(client(43)); expect(text()).toContain('你讀了 43 天'); expect(text()).toContain('你的名字有一圈金邊'); expect(back).toHaveLength(1);
     await press('開始讀經'); expect(text()).not.toContain('你的名字有'); expect(back).toHaveLength(0);
-    await open(client(43)); expect(text()).not.toContain('你的名字有'); expect(text()).toContain('你讀了 43 天，這一年都有金邊');
+    await open(client(43)); expect(text()).not.toContain('你的名字有'); expect(text()).toContain('你讀了 43 天，2027 年底前都有金邊');
     await open(client(3), 'other'); expect(text()).toContain('你的名字有一圈銀邊');
   });
   it('shows nothing to a member without 2026 points', async () => { await open(client(0)); expect(tree!.toJSON()).toBeNull(); });
