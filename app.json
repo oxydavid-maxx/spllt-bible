@@ -43,6 +43,19 @@
           "faceIDPermission": "允許竹科聖經用 Face ID 解鎖管理功能"
         }
       ],
+      [
+        "expo-alternate-app-icons",
+        [
+          {
+            "name": "Gold",
+            "ios": "./assets/icon-gold.png",
+            "android": {
+              "foregroundImage": "./assets/adaptive-icon-gold.png",
+              "backgroundColor": "#FFFBEF"
+            }
+          }
+        ]
+      ],
       "expo-font",
       "expo-status-bar",
       [

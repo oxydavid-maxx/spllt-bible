@@ -10,6 +10,8 @@ vi.mock('expo-secure-store', () => ({ getItem: () => null, getItemAsync: async (
 vi.mock('../../src/ui/brandIcon', () => ({ GOLD_ICON: 1 }));
 vi.mock('../../src/services/authSession', () => ({ useAuthSnapshot: () => ({ status: 'signed-in', session: { memberId: 'x' } }) }));
 vi.mock('../../src/ui/quiz/accessStore', () => ({ useAccessSnapshot: () => ({ access: {}, status: 'idle' }), useQuizClient: () => null }));
+const icon = vi.hoisted(() => ({ can: false, gold: false, stuck: false }));
+vi.mock('../../src/ui/thanks/appIcon', () => ({ iconCanChange: () => icon.can, iconIsGold: () => icon.gold, changeIcon: async (gold: boolean) => { if (!icon.stuck) icon.gold = gold; return icon.gold; } }));
 import { closeThanks, tierOf } from '../../src/ui/thanks/thanks2026';
 import { ThanksHost } from '../../src/ui/thanks/ThanksHost';
 import { ThanksSection } from '../../src/ui/thanks/ThanksSection';
@@ -51,6 +53,12 @@ describe('謝謝你 2026, all of 2027', () => {
     await open(client(5), 'me', false); expect(pieces()).toBe(0);
     await open(client(5)); expect(pieces()).toBe(16);
     day('2026-12-29'); await open(client(5)); expect(pieces()).toBe(0); expect(text()).toContain('飄一天');
+  });
+  it('the gold picture goes on and comes off again, and there is no button where the installer has none', async () => {
+    await open(client(3)); expect(text()).not.toContain('金色圖示');
+    icon.can = true; await open(client(3)); await press('換成金色'); expect(icon.gold).toBe(true);
+    await press('換回原本的'); expect(icon.gold).toBe(false);
+    icon.stuck = true; await press('換成金色'); expect(text()).toContain('沒有換成'); expect(text()).toContain('換成金色');
   });
   it('every petal is gone within five seconds', () => { for (let i = 0; i < 200; i += 1) { const way = petalWay(i, 390, 844); expect(way.wait + way.life).toBeLessThanOrEqual(PETAL_MS); expect(way.seen[0]).toBe(0); expect(way.seen.at(-1)).toBeCloseTo(0); } });
   it('puts no ring on anybody else', () => { act(() => { tree = TestRenderer.create(React.createElement(ThanksRing, { tier: null, size: 34, children: 'A' })); }); expect(tree!.toJSON()).toBe('A'); });
