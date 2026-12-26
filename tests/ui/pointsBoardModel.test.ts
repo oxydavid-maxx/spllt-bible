@@ -38,6 +38,19 @@ describe('積分 第十七版 (光佑 2026-12-24)', () => {
     expect(ys.every((y, index) => index === 0 || y <= ys[index - 1])).toBe(true);
     expect(line.ticks.map((tick) => tick.label)).toEqual(['0', '15', '30']);
     expect(climbLine([], view.today)).toBeNull();
+    // 光佑 2026-12-26: three days in December fill the picture, a dot and a date each, instead of a stroke at the right edge.
+    const few = climbLine([{ date: '2026-12-23', value: 8 }, { date: '2026-12-24', value: 11 }, { date: '2026-12-25', value: 14 }], '2026-12-26')!;
+    expect(few.dots).toHaveLength(3); expect(few.months.map((month) => month.label)).toEqual(['12/23', '12/24', '12/25']);
+    expect(few.dots[0].x).toBeLessThan(150); expect(few.line.startsWith('40,')).toBe(true);
+    // A year later: month names, no dots, nothing outside.
+    const year = climbLine([...Array.from({ length: 20 }, (_, at) => ({ date: `2027-03-${10 + at}`, value: 5 + at })), { date: '2027-12-30', value: 900 }], '2027-12-31')!;
+    expect(year.dots).toEqual([]); expect(year.months[0].label).toBe('3/10'); expect(year.months.slice(1).every((month) => month.label.endsWith('/1'))).toBe(true); expect(year.months.length).toBeLessThanOrEqual(5);
+    // Three days, then nothing until the 20th: no date over another. And just past a month: the first day is still named.
+    const crowded = climbLine(['01', '02', '03'].map((day, at) => ({ date: `2027-01-${day}`, value: 5 + at })), '2027-01-20', 15)!.months;
+    crowded.slice(1).forEach((month, at) => expect(month.x - crowded[at].x).toBeGreaterThan(30));
+    expect(climbLine([{ date: '2027-01-02', value: 5 }], '2027-02-03')!.months.map((month) => month.label)).toEqual(['1/2']);
+    // The first day of all: a line up from nothing.
+    expect(climbLine([{ date: '2027-01-01', value: 10 }], '2027-01-01')!.line.split(' ').length).toBeGreaterThanOrEqual(2);
     expect([1, 29, 401, 2539, 7598].map(niceTop)).toEqual([2, 30, 500, 3000, 8000]);
   });
   it('keeps a place for every month, one width, and says each fruit’s size', () => {

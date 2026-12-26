@@ -29,6 +29,8 @@ export const putOn = (): void => { try { void storage()?.setItemAsync(SCRIPTURE_
 const scale = STARTED_SIZE.app;
 /** A box that holds words grows with them, never smaller than drawn. */
 export const roomFor = (points: number): number => Math.round(points * Math.max(1, scale));
+/** Words no StyleSheet writes (a chart's numbers, the tab bar's names); `most` keeps them in the room they have. */
+export const drawnText = (points: number, most = Infinity): number => Math.min(most, points * scale);
 /** Every StyleSheet.create after this module writes its words at the chosen size (Theme.ts imports it first). */
 if (scale !== 1) {
   const StyleSheet = (require('react-native') as unknown as { StyleSheet: { create(styles: unknown): unknown } }).StyleSheet, plain = StyleSheet.create;

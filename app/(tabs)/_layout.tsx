@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { ComponentRef, Ref } from 'react';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { theme } from '../../src/ui/Theme';
+import { drawnText } from '../../src/ui/textSize';
 import { useListsOpen } from '../../src/ui/gamification/listsOpen';
 import { requestOpenFriendsList } from '../../src/services/friendPush';
 import { ReadAnswerIcon } from '../../src/ui/quiz/ReadAnswerIcon';
@@ -57,11 +58,12 @@ export default function TabsLayout() {
       })}
       screenOptions={{
         headerShown: true,
-        headerTitleStyle: { fontSize: 20, fontWeight: '800', color: theme.colors.ink },
+        headerTitleStyle: { fontSize: drawnText(20, 26), fontWeight: '800', color: theme.colors.ink },
         headerRight: accountEntry,
         tabBarActiveTintColor: theme.colors.primaryText,
         tabBarInactiveTintColor: theme.colors.muted,
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
+        tabBarLabelStyle: { fontSize: drawnText(12, 14), // the bar's height is fixed
+          fontWeight: '700' },
         // Without the code the invitation line below stands where the tab bar was.
         ...(onlyReading ? { tabBarStyle: { display: 'none' as const } } : {}),
       }}
@@ -83,7 +85,7 @@ export default function TabsLayout() {
             />
           );
         },
-        tabBarLabel: ({ color }) => <Text style={{ color: readerRouteSelected ? theme.colors.primaryText : color, fontSize: 12, fontWeight: '700' }}>{withQuiz ? '讀經答題' : '讀經'}</Text>,
+        tabBarLabel: ({ color }) => <Text style={{ color: readerRouteSelected ? theme.colors.primaryText : color, fontSize: drawnText(12, 14), fontWeight: '700' }}>{withQuiz ? '讀經答題' : '讀經'}</Text>,
         tabBarIcon: ({ color, size }) => withQuiz ? <ReadAnswerIcon color={readerRouteSelected ? theme.colors.primaryText : String(color)} size={size} /> : <MaterialCommunityIcons name="book-open-page-variant-outline" color={readerRouteSelected ? theme.colors.primaryText : color} size={size} />,
       }} />
       <Tabs.Screen name="progress" options={{ ...hiddenWhenReading, title: '積分', headerShown: !(access.quiz && listsOpen), ...(access.quiz ? { headerRight: () => <View style={{ flexDirection: 'row', alignItems: 'center' }}><Pressable accessibilityRole="button" accessibilityLabel="好友" onPress={requestOpenFriendsList} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><MaterialCommunityIcons name="account-multiple-outline" size={27} color={theme.colors.primaryText} /></Pressable><AccountEntryButton /></View> } : {}), tabBarAccessibilityLabel: '積分', tabBarIcon: ({ color, size }) => <MaterialCommunityIcons name="chart-line" color={color} size={size} /> }} />

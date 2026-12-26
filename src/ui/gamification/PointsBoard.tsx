@@ -76,9 +76,9 @@ const VIEWS = [['climb', '累積'], ['month', '每月']] as const;
 const Score = memo(function Score({ view, who, tier, byMonth, onChange }: { view: QuizPointsMonth; who: BoardWho; tier: ThanksTier | null; byMonth: boolean; onChange: (byMonth: boolean) => void }) {
   const numbers = useMemo(() => boardNumbers(view, who), [view, who]);
   return <View style={[styles.card, tier && [styles.thanked, { backgroundColor: THANKS_COLOURS[tier].soft, borderColor: THANKS_COLOURS[tier].line }]]}>
-    <View style={styles.row}>
+    <View style={[styles.row, styles.scoreRow]}>
       <View accessible accessibilityLabel={`${numbers.label} ${numbers.value} ${numbers.unit}`} style={styles.total}>
-        <Text style={styles.totalLabel}>{numbers.label}</Text>
+        <Text numberOfLines={1} style={styles.totalLabel}>{numbers.label}</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit style={styles.totalValue}>{shortNumber(numbers.value)}<Text style={styles.totalUnit}>{` ${numbers.unit}`}</Text></Text>
       </View>
       {numbers.climb.length === 0 ? null : <Segments small label="累積或每月" items={VIEWS} value={byMonth ? 'month' : 'climb'} onChange={(value) => onChange(value === 'month')} />}
@@ -140,7 +140,8 @@ const styles = StyleSheet.create({
   retryText: { color: theme.colors.white, fontSize: 16, fontWeight: '800' },
   card: { backgroundColor: theme.colors.surface, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, gap: 4 }, thanked: { borderWidth: 1.6, paddingVertical: 6.4, paddingHorizontal: 10.4 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
-  total: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 7 }, totalLabel: { color: theme.colors.ink, fontSize: 15, fontWeight: '700' },
+  scoreRow: { flexWrap: 'wrap' }, // at the largest text 累積 | 每月 goes under the total
+  total: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'baseline', gap: 7 }, totalLabel: { flexShrink: 0, color: theme.colors.ink, fontSize: 15, fontWeight: '700' },
   totalValue: { flexShrink: 1, color: theme.colors.primaryText, fontSize: 34, lineHeight: 38, fontWeight: '800' }, totalUnit: { fontSize: 16 },
   empty: { color: theme.colors.muted, fontSize: 16, lineHeight: 25, textAlign: 'center', paddingTop: 14, paddingBottom: 32 },
   title: { flexShrink: 1, color: theme.colors.primaryText, fontSize: 18, fontWeight: '800' }, link: { minHeight: 32, justifyContent: 'center' }, linkText: { color: theme.colors.primaryText, fontSize: 15, fontWeight: '800' },
