@@ -1,0 +1,432 @@
+{
+  "week": "2026-12-27",
+  "generatedAt": "2026-12-28T15:08:12.748Z",
+  "sermon": {
+    "label": "第一堂",
+    "title": "大堂參加受洗典禮",
+    "speaker": "中亮",
+    "passage": null,
+    "audio": null,
+    "slides": "https://drive.google.com/file/d/1Kt-rrOw8_3gkWotxm8TVNBb-4yGDOqp9/view",
+    "sermonSlides": null,
+    "transcript": null,
+    "youtube": null,
+    "materials": [
+      {
+        "name": "20261227青崇報告PPT.pptx",
+        "role": "slides",
+        "url": "https://drive.google.com/file/d/1Kt-rrOw8_3gkWotxm8TVNBb-4yGDOqp9/view"
+      }
+    ]
+  },
+  "sessions": [
+    {
+      "label": "第一堂",
+      "title": "大堂參加受洗典禮",
+      "speaker": "中亮",
+      "passage": null,
+      "audio": null,
+      "slides": "https://drive.google.com/file/d/1Kt-rrOw8_3gkWotxm8TVNBb-4yGDOqp9/view",
+      "sermonSlides": null,
+      "transcript": null,
+      "youtube": null,
+      "materials": [
+        {
+          "name": "20261227青崇報告PPT.pptx",
+          "role": "slides",
+          "url": "https://drive.google.com/file/d/1Kt-rrOw8_3gkWotxm8TVNBb-4yGDOqp9/view"
+        }
+      ]
+    },
+    {
+      "label": "第二堂",
+      "title": "吃喝玩樂躺平系列: 出遊或桌遊",
+      "speaker": null,
+      "passage": null,
+      "audio": null,
+      "slides": null,
+      "sermonSlides": null,
+      "transcript": null,
+      "youtube": null
+    }
+  ],
+  "next": {
+    "date": "1/3",
+    "topic": "所多瑪/蛾摩拉、羅得妻子變鹽柱、摩押人/亞們人",
+    "owner": "玉㺸",
+    "signup": null,
+    "sessions": [
+      {
+        "label": "第一堂",
+        "kind": "信息",
+        "title": "所多瑪/蛾摩拉、羅得妻子變鹽柱、摩押人/亞們人",
+        "owner": "玉㺸"
+      },
+      {
+        "label": "第二堂",
+        "kind": null,
+        "title": "團契小組",
+        "owner": null
+      }
+    ]
+  },
+  "standing": null,
+  "past": [
+    {
+      "week": "2026-12-20",
+      "title": "聖誕節交換party",
+      "speaker": "聖誕主日：第一堂參加成人崇拜",
+      "sessions": [
+        {
+          "label": "第一堂",
+          "title": "聖誕節交換party",
+          "speaker": "聖誕主日：第一堂參加成人崇拜",
+          "passage": null,
+          "audio": null,
+          "slides": "https://drive.google.com/file/d/1ppst44X7WOgX7H2iwsR0233p9Tuhy8Z3/view",
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null,
+          "materials": [
+            {
+              "name": "20261220青崇報告PPT.pptx",
+              "role": "slides",
+              "url": "https://drive.google.com/file/d/1ppst44X7WOgX7H2iwsR0233p9Tuhy8Z3/view"
+            }
+          ]
+        },
+        {
+          "label": "第二堂",
+          "title": "聖誕節交換party",
+          "speaker": null,
+          "passage": null,
+          "audio": null,
+          "slides": null,
+          "sermonSlides": "https://home.luminexhealthbiohack.com/public/xmas-talk-20261220/",
+          "transcript": null,
+          "youtube": null
+        }
+      ],
+      "audio": null,
+      "slides": "https://drive.google.com/file/d/1ppst44X7WOgX7H2iwsR0233p9Tuhy8Z3/view",
+      "transcript": null
+    },
+    {
+      "week": "2026-12-13",
+      "title": "跟隨：神怎樣指引我們？",
+      "speaker": "中亮",
+      "sessions": [
+        {
+          "label": "第一堂",
+          "title": "跟隨：神怎樣指引我們？",
+          "speaker": "中亮",
+          "passage": null,
+          "audio": null,
+          "slides": "https://drive.google.com/file/d/187nN8sXq_aC4qqs8dPFechG2GCsPoHKm/view",
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null,
+          "materials": [
+            {
+              "name": "20261213青崇報告PPT.pptx",
+              "role": "slides",
+              "url": "https://drive.google.com/file/d/187nN8sXq_aC4qqs8dPFechG2GCsPoHKm/view"
+            }
+          ]
+        },
+        {
+          "label": "第二堂",
+          "title": "送禮自用兩相宜系列: 聖誕節餅乾",
+          "speaker": null,
+          "passage": null,
+          "audio": null,
+          "slides": null,
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null
+        }
+      ],
+      "audio": null,
+      "slides": "https://drive.google.com/file/d/187nN8sXq_aC4qqs8dPFechG2GCsPoHKm/view",
+      "transcript": null
+    },
+    {
+      "week": "2026-12-06",
+      "title": "神和亞伯拉罕立約，以實瑪利，應許生以撒",
+      "speaker": "中亮",
+      "sessions": [
+        {
+          "label": "第一堂",
+          "title": "神和亞伯拉罕立約，以實瑪利，應許生以撒",
+          "speaker": "中亮",
+          "passage": "創15-18:15",
+          "audio": null,
+          "slides": "https://drive.google.com/file/d/1bDhAltXUzTX4-5vJfGlgX6t5c7XKHUw3/view",
+          "sermonSlides": "https://drive.google.com/file/d/1dN3mRQNZT51qS25ik4Zk2eyL0g7E11sn/view",
+          "transcript": null,
+          "youtube": null,
+          "materials": [
+            {
+              "name": "20261206聖餐and青崇報告PPT.pptx",
+              "role": "slides",
+              "url": "https://drive.google.com/file/d/1bDhAltXUzTX4-5vJfGlgX6t5c7XKHUw3/view"
+            },
+            {
+              "name": "青崇信息1206.pptx",
+              "role": "sermonSlides",
+              "url": "https://drive.google.com/file/d/1dN3mRQNZT51qS25ik4Zk2eyL0g7E11sn/view"
+            }
+          ]
+        },
+        {
+          "label": "第二堂",
+          "title": "創世記9~10章",
+          "speaker": null,
+          "passage": null,
+          "audio": null,
+          "slides": null,
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null
+        }
+      ],
+      "audio": null,
+      "slides": "https://drive.google.com/file/d/1bDhAltXUzTX4-5vJfGlgX6t5c7XKHUw3/view",
+      "transcript": null,
+      "sermonSlides": "https://drive.google.com/file/d/1dN3mRQNZT51qS25ik4Zk2eyL0g7E11sn/view"
+    },
+    {
+      "week": "2026-11-29",
+      "title": "原來，我一直都被愛著",
+      "speaker": "德馨",
+      "sessions": [
+        {
+          "label": "第一堂",
+          "title": "原來，我一直都被愛著",
+          "speaker": "德馨",
+          "passage": null,
+          "audio": null,
+          "slides": "https://drive.google.com/file/d/1z-Uv7aLKI1x0uLhaKPkTBdNRSzOxTxGe/view",
+          "sermonSlides": "https://drive.google.com/file/d/1_HDf4pXEm2gy-hjBS_nRdcze0nZVMuV8/view",
+          "transcript": null,
+          "youtube": null,
+          "materials": [
+            {
+              "name": "青崇感恩節信息1129.pptx",
+              "role": "sermonSlides",
+              "url": "https://drive.google.com/file/d/1_HDf4pXEm2gy-hjBS_nRdcze0nZVMuV8/view"
+            },
+            {
+              "name": "青年崇拜1129.pptx",
+              "role": "slides",
+              "url": "https://drive.google.com/file/d/1z-Uv7aLKI1x0uLhaKPkTBdNRSzOxTxGe/view"
+            }
+          ]
+        },
+        {
+          "label": "第二堂",
+          "title": "感恩節特別活動",
+          "speaker": null,
+          "passage": null,
+          "audio": null,
+          "slides": null,
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null
+        }
+      ],
+      "audio": null,
+      "slides": "https://drive.google.com/file/d/1z-Uv7aLKI1x0uLhaKPkTBdNRSzOxTxGe/view",
+      "transcript": null,
+      "sermonSlides": "https://drive.google.com/file/d/1_HDf4pXEm2gy-hjBS_nRdcze0nZVMuV8/view"
+    },
+    {
+      "week": "2026-11-22",
+      "title": "聖經：為什麼要讀聖經？怎樣讀聖經？",
+      "speaker": "中亮",
+      "sessions": [
+        {
+          "label": "第一堂",
+          "title": "聖經：為什麼要讀聖經？怎樣讀聖經？",
+          "speaker": "中亮",
+          "passage": null,
+          "audio": null,
+          "slides": "https://drive.google.com/file/d/1Je4XLLYaLggPT7St_GxY_9ztlb416rYC/view",
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null,
+          "materials": [
+            {
+              "name": "20261122青崇報告PPT.pptx",
+              "role": "slides",
+              "url": "https://drive.google.com/file/d/1Je4XLLYaLggPT7St_GxY_9ztlb416rYC/view"
+            },
+            {
+              "name": "20261122 青年牧區 異象、進展、需要",
+              "role": "slides",
+              "url": "https://docs.google.com/presentation/d/14JVTZOeL49q82Iujv_mYWjfxjmdKgThz5PtIfsHt3H0/preview"
+            },
+            {
+              "name": "20261122 青年牧區 異象、進展、需要 9頁.pptx",
+              "role": "slides",
+              "url": "https://drive.google.com/file/d/1ZeH-UPBAfWAJxr8zeuW5yHzt39lFP40i/view"
+            }
+          ]
+        },
+        {
+          "label": "第二堂",
+          "title": "爸媽不在家，我要活下去系列: 義大利麵/馬鈴薯泥",
+          "speaker": null,
+          "passage": null,
+          "audio": null,
+          "slides": null,
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null
+        }
+      ],
+      "audio": null,
+      "slides": "https://drive.google.com/file/d/1Je4XLLYaLggPT7St_GxY_9ztlb416rYC/view",
+      "transcript": null
+    },
+    {
+      "week": "2026-11-15",
+      "title": "神呼召亞伯拉罕，羅得",
+      "speaker": "淑君",
+      "sessions": [
+        {
+          "label": "第一堂",
+          "title": "神呼召亞伯拉罕，羅得",
+          "speaker": "淑君",
+          "passage": "創12-15",
+          "audio": "https://drive.google.com/file/d/1LT4x4HSo6we6alQGjWqWFJdEpGeio4sN/view",
+          "slides": "https://drive.google.com/file/d/1FdnHTs9OQALH2BDZv1ujeV9xPowKWEk1/view",
+          "sermonSlides": "https://drive.google.com/file/d/1fuZlfUDJq8S3LvIJDcc22lYAd451qlJP/view",
+          "transcript": "https://drive.google.com/file/d/1HJS833jqGxyla0Mr7FLXJymF8NFx4POa/view",
+          "youtube": null,
+          "materials": [
+            {
+              "name": "20261115青崇報告PPT.pptx",
+              "role": "slides",
+              "url": "https://drive.google.com/file/d/1FdnHTs9OQALH2BDZv1ujeV9xPowKWEk1/view"
+            },
+            {
+              "name": "20261115 第一堂 逐字稿 11-15 主日信息：創世紀系列第五週—帳篷下的掙扎.pdf",
+              "role": "transcript",
+              "url": "https://drive.google.com/file/d/1HJS833jqGxyla0Mr7FLXJymF8NFx4POa/view"
+            },
+            {
+              "name": "20261115 第一堂 錄音 11-15 主日信息：創世紀系列第五週—帳篷下的掙扎.mp4",
+              "role": "audio",
+              "url": "https://drive.google.com/file/d/1LT4x4HSo6we6alQGjWqWFJdEpGeio4sN/view"
+            },
+            {
+              "name": "淑君 青年館1115.pdf",
+              "role": "sermonSlides",
+              "url": "https://drive.google.com/file/d/1fuZlfUDJq8S3LvIJDcc22lYAd451qlJP/view"
+            }
+          ]
+        },
+        {
+          "label": "第二堂",
+          "title": "做傷心人的朋友2",
+          "speaker": null,
+          "passage": null,
+          "audio": null,
+          "slides": null,
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null
+        }
+      ],
+      "audio": "https://drive.google.com/file/d/1LT4x4HSo6we6alQGjWqWFJdEpGeio4sN/view",
+      "slides": "https://drive.google.com/file/d/1FdnHTs9OQALH2BDZv1ujeV9xPowKWEk1/view",
+      "transcript": "https://drive.google.com/file/d/1HJS833jqGxyla0Mr7FLXJymF8NFx4POa/view",
+      "sermonSlides": "https://drive.google.com/file/d/1fuZlfUDJq8S3LvIJDcc22lYAd451qlJP/view"
+    },
+    {
+      "week": "2026-11-08",
+      "title": "禱告：為什麼要禱告？怎樣禱告？",
+      "speaker": "中亮",
+      "sessions": [
+        {
+          "label": "第一堂",
+          "title": "禱告：為什麼要禱告？怎樣禱告？",
+          "speaker": "中亮",
+          "passage": null,
+          "audio": null,
+          "slides": "https://drive.google.com/file/d/1WYePqmBofzrmMuiSIzLXj_xz_cFgzKNu/view",
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null,
+          "materials": [
+            {
+              "name": "20261108青崇報告PPT.pptx",
+              "role": "slides",
+              "url": "https://drive.google.com/file/d/1WYePqmBofzrmMuiSIzLXj_xz_cFgzKNu/view"
+            }
+          ]
+        },
+        {
+          "label": "第二堂",
+          "title": "強身健體系列: 衝浪",
+          "speaker": null,
+          "passage": null,
+          "audio": null,
+          "slides": null,
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null
+        }
+      ],
+      "audio": null,
+      "slides": "https://drive.google.com/file/d/1WYePqmBofzrmMuiSIzLXj_xz_cFgzKNu/view",
+      "transcript": null
+    },
+    {
+      "week": "2026-11-01",
+      "title": "被誤會的巴別塔！你真的讀懂了嗎？",
+      "speaker": "惠雯",
+      "sessions": [
+        {
+          "label": "第一堂",
+          "title": "被誤會的巴別塔！你真的讀懂了嗎？",
+          "speaker": "惠雯",
+          "passage": "創11",
+          "audio": null,
+          "slides": "https://drive.google.com/file/d/1OZLs6dqEk5x9neMiHgSQzu-6-nWJl-bJ/view",
+          "sermonSlides": "https://drive.google.com/file/d/1Qlm9bS431Z2KNabaXz0Q3wfs4m3EE9sY/view",
+          "transcript": null,
+          "youtube": null,
+          "materials": [
+            {
+              "name": "20261101聖餐and青崇報告PPT.pptx",
+              "role": "slides",
+              "url": "https://drive.google.com/file/d/1OZLs6dqEk5x9neMiHgSQzu-6-nWJl-bJ/view"
+            },
+            {
+              "name": "20261101 青崇講章 (創11巴別塔).pptx",
+              "role": "sermonSlides",
+              "url": "https://drive.google.com/file/d/1Qlm9bS431Z2KNabaXz0Q3wfs4m3EE9sY/view"
+            }
+          ]
+        },
+        {
+          "label": "第二堂",
+          "title": "創世記6~8章",
+          "speaker": null,
+          "passage": null,
+          "audio": null,
+          "slides": null,
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null
+        }
+      ],
+      "audio": null,
+      "slides": "https://drive.google.com/file/d/1OZLs6dqEk5x9neMiHgSQzu-6-nWJl-bJ/view",
+      "transcript": null,
+      "sermonSlides": "https://drive.google.com/file/d/1Qlm9bS431Z2KNabaXz0Q3wfs4m3EE9sY/view"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "versionCode": 45,
+  "versionName": "0.5.22",
+  "url": "https://home.luminexhealthbiohack.com/public/jhuke-bible/",
+  "mandatory": false,
+  "note": "新增整份讀經計畫清單，可從讀經日期或積分月曆開啟，選一天就去讀。月曆可查看未來與過期日期的經文；公告排版更清楚，日記維持只存在自己的手機、不上傳伺服器。"
+}
