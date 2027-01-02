@@ -1,46 +1,46 @@
 {
-  "week": "2026-12-27",
-  "generatedAt": "2026-12-28T15:08:12.748Z",
+  "week": "2027-01-03",
+  "generatedAt": "2027-01-02T19:11:49.786Z",
   "sermon": {
     "label": "第一堂",
-    "title": "大堂參加受洗典禮",
-    "speaker": "中亮",
-    "passage": null,
+    "title": "所多瑪/蛾摩拉、羅得妻子變鹽柱、摩押人/亞們人",
+    "speaker": "玉㺸",
+    "passage": "創18:16-19:38",
     "audio": null,
-    "slides": "https://drive.google.com/file/d/1Kt-rrOw8_3gkWotxm8TVNBb-4yGDOqp9/view",
+    "slides": "https://docs.google.com/presentation/d/1w8lM5Rmdfzgaq6vw13PSXC2pyliu8bJ9szmNfh-CXQM/preview",
     "sermonSlides": null,
     "transcript": null,
     "youtube": null,
     "materials": [
       {
-        "name": "20261227青崇報告PPT.pptx",
+        "name": "20270103青崇(全)PPT",
         "role": "slides",
-        "url": "https://drive.google.com/file/d/1Kt-rrOw8_3gkWotxm8TVNBb-4yGDOqp9/view"
+        "url": "https://docs.google.com/presentation/d/1w8lM5Rmdfzgaq6vw13PSXC2pyliu8bJ9szmNfh-CXQM/preview"
       }
     ]
   },
   "sessions": [
     {
       "label": "第一堂",
-      "title": "大堂參加受洗典禮",
-      "speaker": "中亮",
-      "passage": null,
+      "title": "所多瑪/蛾摩拉、羅得妻子變鹽柱、摩押人/亞們人",
+      "speaker": "玉㺸",
+      "passage": "創18:16-19:38",
       "audio": null,
-      "slides": "https://drive.google.com/file/d/1Kt-rrOw8_3gkWotxm8TVNBb-4yGDOqp9/view",
+      "slides": "https://docs.google.com/presentation/d/1w8lM5Rmdfzgaq6vw13PSXC2pyliu8bJ9szmNfh-CXQM/preview",
       "sermonSlides": null,
       "transcript": null,
       "youtube": null,
       "materials": [
         {
-          "name": "20261227青崇報告PPT.pptx",
+          "name": "20270103青崇(全)PPT",
           "role": "slides",
-          "url": "https://drive.google.com/file/d/1Kt-rrOw8_3gkWotxm8TVNBb-4yGDOqp9/view"
+          "url": "https://docs.google.com/presentation/d/1w8lM5Rmdfzgaq6vw13PSXC2pyliu8bJ9szmNfh-CXQM/preview"
         }
       ]
     },
     {
       "label": "第二堂",
-      "title": "吃喝玩樂躺平系列: 出遊或桌遊",
+      "title": "團契小組",
       "speaker": null,
       "passage": null,
       "audio": null,
@@ -72,6 +72,45 @@
   },
   "standing": null,
   "past": [
+    {
+      "week": "2026-12-27",
+      "title": "大堂參加受洗典禮",
+      "speaker": "中亮",
+      "sessions": [
+        {
+          "label": "第一堂",
+          "title": "大堂參加受洗典禮",
+          "speaker": "中亮",
+          "passage": null,
+          "audio": null,
+          "slides": "https://drive.google.com/file/d/1Kt-rrOw8_3gkWotxm8TVNBb-4yGDOqp9/view",
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null,
+          "materials": [
+            {
+              "name": "20261227青崇報告PPT.pptx",
+              "role": "slides",
+              "url": "https://drive.google.com/file/d/1Kt-rrOw8_3gkWotxm8TVNBb-4yGDOqp9/view"
+            }
+          ]
+        },
+        {
+          "label": "第二堂",
+          "title": "吃喝玩樂躺平系列: 出遊或桌遊",
+          "speaker": null,
+          "passage": null,
+          "audio": null,
+          "slides": null,
+          "sermonSlides": null,
+          "transcript": null,
+          "youtube": null
+        }
+      ],
+      "audio": null,
+      "slides": "https://drive.google.com/file/d/1Kt-rrOw8_3gkWotxm8TVNBb-4yGDOqp9/view",
+      "transcript": null
+    },
     {
       "week": "2026-12-20",
       "title": "聖誕節交換party",
@@ -382,51 +421,6 @@
       "audio": null,
       "slides": "https://drive.google.com/file/d/1WYePqmBofzrmMuiSIzLXj_xz_cFgzKNu/view",
       "transcript": null
-    },
-    {
-      "week": "2026-11-01",
-      "title": "被誤會的巴別塔！你真的讀懂了嗎？",
-      "speaker": "惠雯",
-      "sessions": [
-        {
-          "label": "第一堂",
-          "title": "被誤會的巴別塔！你真的讀懂了嗎？",
-          "speaker": "惠雯",
-          "passage": "創11",
-          "audio": null,
-          "slides": "https://drive.google.com/file/d/1OZLs6dqEk5x9neMiHgSQzu-6-nWJl-bJ/view",
-          "sermonSlides": "https://drive.google.com/file/d/1Qlm9bS431Z2KNabaXz0Q3wfs4m3EE9sY/view",
-          "transcript": null,
-          "youtube": null,
-          "materials": [
-            {
-              "name": "20261101聖餐and青崇報告PPT.pptx",
-              "role": "slides",
-              "url": "https://drive.google.com/file/d/1OZLs6dqEk5x9neMiHgSQzu-6-nWJl-bJ/view"
-            },
-            {
-              "name": "20261101 青崇講章 (創11巴別塔).pptx",
-              "role": "sermonSlides",
-              "url": "https://drive.google.com/file/d/1Qlm9bS431Z2KNabaXz0Q3wfs4m3EE9sY/view"
-            }
-          ]
-        },
-        {
-          "label": "第二堂",
-          "title": "創世記6~8章",
-          "speaker": null,
-          "passage": null,
-          "audio": null,
-          "slides": null,
-          "sermonSlides": null,
-          "transcript": null,
-          "youtube": null
-        }
-      ],
-      "audio": null,
-      "slides": "https://drive.google.com/file/d/1OZLs6dqEk5x9neMiHgSQzu-6-nWJl-bJ/view",
-      "transcript": null,
-      "sermonSlides": "https://drive.google.com/file/d/1Qlm9bS431Z2KNabaXz0Q3wfs4m3EE9sY/view"
     }
   ]
 }
